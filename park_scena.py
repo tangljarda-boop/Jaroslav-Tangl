@@ -18,7 +18,8 @@ from mathutils import Matrix, Vector
 
 OUT = os.environ.get("PARK_OUT", os.path.join(os.getcwd(), "park_out"))
 os.makedirs(OUT, exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if not os.environ.get("KEEP_SCENE"):  # KEEP_SCENE=1: park se přidá do už existující scény (video_system.py)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 random.seed(7)
 
@@ -226,7 +227,8 @@ r.resolution_x, r.resolution_y = 1280, 720
 r.engine = "CYCLES"
 scene.cycles.device, scene.cycles.samples = "CPU", 48
 scene.cycles.use_denoising = True
-r.filepath = os.path.join(OUT, "park_nahled.png")
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "park.blend"))
-bpy.ops.render.render(write_still=True)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "park.glb"), export_apply=True)
+if not os.environ.get("KEEP_SCENE"):
+    r.filepath = os.path.join(OUT, "park_nahled.png")
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "park.blend"))
+    bpy.ops.render.render(write_still=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "park.glb"), export_apply=True)

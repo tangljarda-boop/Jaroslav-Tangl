@@ -692,7 +692,8 @@ bpy.context.view_layer.objects.active = man_arm
 animate_biped(man_arm, 80)
 animate_biped(woman_arm, 48)
 animate_cat(cat_arm)
-build_scene()
+if not os.environ.get("NO_STAGE"):  # NO_STAGE=1: bez podlahy/světel/kamery (video_system.py si je staví sám)
+    build_scene()
 
 if OUT:
     os.makedirs(OUT, exist_ok=True)
