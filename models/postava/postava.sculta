@@ -1,0 +1,49 @@
+# Low-poly postava v T-póze, 1,80 m, Z nahoru, předek = -Y (Sculta-Pipe)
+# Spuštění: npx -y sculta-3d eval --strict --scene --out postava.glb < postava.sculta
+def oct(rx,ry,cx=0,cy=0)=[(cx+rx*cos(i*pi/4+pi/8), cy+ry*sin(i*pi/4+pi/8)) for i in range(8)]
+def fsec(hx,hy)=[(-hx,-hy*0.6),(-hx*0.6,-hy),(hx*0.6,-hy),(hx,-hy*0.6),(hx,hy*0.6),(hx*0.6,hy),(-hx*0.6,hy),(-hx,hy*0.6)]
+
+# --- hlava, vlasy, vousy, brýle, krk
+hlava = union([loft([(1.53,oct(0.055,0.06,0,-0.03)),(1.57,oct(0.085,0.09,0,-0.01)),(1.64,oct(0.09,0.105)),(1.72,oct(0.092,0.105)),(1.79,oct(0.075,0.09))]), box(0.025,0.04,0.045,at=(0,-0.105,1.645))] + [box(0.02,0.04,0.055,at=(s*0.095,0.01,1.67)) for s in [-1,1]]) | mat("kuze", color=(0.87,0.66,0.52), roughness=0.7)
+vlasy = loft([(1.70,oct(0.098,0.112,0,0.008)),(1.78,oct(0.096,0.113,0,0.005)),(1.84,oct(0.068,0.088))]) | mat("vlasy", color=(0.36,0.23,0.14), roughness=0.9)
+vousy = loft([(1.525,oct(0.06,0.066,0,-0.031)),(1.57,oct(0.09,0.097,0,-0.011)),(1.635,oct(0.095,0.11))]) | intersect(box(0.3,0.15,0.2,at=(0,-0.075,1.58))) | mat("vousy", color=(0.30,0.20,0.13), roughness=0.95)
+bryle = union([box(0.062,0.012,0.04,at=(s*0.045,-0.103,1.685)) for s in [-1,1]] + [box(0.03,0.01,0.008,at=(0,-0.104,1.697))] + [box(0.006,0.11,0.008,at=(s*0.093,-0.05,1.697)) for s in [-1,1]]) | mat("bryle", color=(0.02,0.02,0.02), metallic=0.3, roughness=0.15)
+krk = cyl(0.055,0.10,segs=8,at=(0,0.005,1.52)) | mat("kuze", color=(0.87,0.66,0.52), roughness=0.7)
+
+# --- tričko (trup + samostatné rukávy)
+def rukav(s)=loft([(0,oct(0.068,0.068)),(0.03,oct(0.068,0.068)),(0.07,oct(0.067,0.067)),(0.24,oct(0.063,0.063))]) | rot(0,s*90,0) | move(s*0.17,0,1.395) | mat("tricko_cerne", color=(0.05,0.05,0.055), roughness=0.85)
+tricko = loft([(0.93,oct(0.195,0.118)),(1.15,oct(0.20,0.12)),(1.32,oct(0.215,0.125)),(1.44,oct(0.22,0.11)),(1.49,oct(0.14,0.09))]) | mat("tricko_cerne", color=(0.05,0.05,0.055), roughness=0.85)
+rukav_L = rukav(1)
+rukav_R = rukav(-1)
+
+# --- paže, dlaně, prsty (3 články), palce
+def ruka(s)=union([cyl(0.045,0.17,segs=8,axis=x,at=(s*0.45,0,1.395)), cyl(0.039,0.25,segs=8,axis=x,at=(s*0.64,0,1.395)), loft([(0,fsec(0.016,0.036)),(0.05,fsec(0.016,0.041)),(0.09,fsec(0.013,0.043))]) | rot(0,s*90,0) | move(s*0.76,0,1.39)]) | mat("kuze", color=(0.87,0.66,0.52), roughness=0.7)
+def prst(s,x0,y,a,b,c,w,th)=loft([(0,fsec(th,w)),(a,fsec(th*0.95,w*0.95)),(a+b,fsec(th*0.88,w*0.88)),(a+b+c-0.005,fsec(th*0.8,w*0.82)),(a+b+c,fsec(th*0.45,w*0.5))]) | rot(0,s*90,0) | move(s*x0,y,1.388) | mat("kuze", color=(0.87,0.66,0.52), roughness=0.7)
+def palec(s)=loft([(0,fsec(0.0105,0.012)),(0.03,fsec(0.0105,0.0115)),(0.058,fsec(0.0095,0.0105)),(0.077,fsec(0.0085,0.0092)),(0.082,fsec(0.0045,0.005))]) | rot(0,s*90,0) | rot(0,0,-s*30) | move(s*0.772,-0.022,1.384) | mat("kuze", color=(0.87,0.66,0.52), roughness=0.7)
+ruka_L = ruka(1)
+ruka_R = ruka(-1)
+f_index_L = prst(1,0.845,-0.0315,0.03,0.025,0.02,0.0095,0.0085)
+f_middle_L = prst(1,0.848,-0.0105,0.033,0.028,0.022,0.0095,0.0085)
+f_ring_L = prst(1,0.845,0.0105,0.031,0.026,0.021,0.009,0.0082)
+f_pinky_L = prst(1,0.838,0.031,0.025,0.02,0.017,0.0085,0.0078)
+thumb_L = palec(1)
+f_index_R = prst(-1,0.845,-0.0315,0.03,0.025,0.02,0.0095,0.0085)
+f_middle_R = prst(-1,0.848,-0.0105,0.033,0.028,0.022,0.0095,0.0085)
+f_ring_R = prst(-1,0.845,0.0105,0.031,0.026,0.021,0.009,0.0082)
+f_pinky_R = prst(-1,0.838,0.031,0.025,0.02,0.017,0.0085,0.0078)
+thumb_R = palec(-1)
+
+# --- kalhoty
+kalhoty = union([loft([(0.085,oct(0.05,0.055,s*0.105,0)),(0.48,oct(0.062,0.066,s*0.105,0)),(0.88,oct(0.092,0.092,s*0.1,0))]) for s in [-1,1]] + [loft([(0.80,oct(0.12,0.07)),(0.88,oct(0.185,0.112)),(1.0,oct(0.19,0.115))])]) | mat("kalhoty_cerne", color=(0.035,0.035,0.04), roughness=0.8)
+
+# --- tenisky: podrážka, svršek (půdorys ∩ bokorys ∩ čelní profil), tkaničky
+def fp(x0,k)=[(x0+k*dx, -0.046+k*(y+0.046)) for (dx,y) in [(0.0,0.095),(-0.03,0.09),(-0.046,0.07),(-0.05,0.03),(-0.053,-0.04),(-0.055,-0.09),(-0.05,-0.135),(-0.037,-0.168),(-0.018,-0.183),(0.0,-0.187),(0.018,-0.183),(0.037,-0.168),(0.05,-0.135),(0.055,-0.09),(0.053,-0.04),(0.05,0.03),(0.046,0.07),(0.03,0.09)]]
+def svrsek(x0)=extrude2d(fp(x0,0.965),0.02,0.14) | intersect(extrude2d([(-0.19,0.02),(0.10,0.02),(0.10,0.07),(0.093,0.105),(0.08,0.117),(0.05,0.112),(0.02,0.10),(-0.005,0.097),(-0.03,0.106),(-0.12,0.068),(-0.155,0.058),(-0.178,0.045),(-0.19,0.03)],x0-0.07,x0+0.07) | rot(90,0,90)) | intersect(extrude2d([(x0-0.056,0.015),(x0+0.056,0.015),(x0+0.056,0.06),(x0+0.04,0.105),(x0+0.015,0.128),(x0-0.015,0.128),(x0-0.04,0.105),(x0-0.056,0.06)],-0.15,0.25) | rot(90,0,0)) | mat("boty_bile", color=(0.96,0.96,0.95), roughness=0.55)
+def podrazka(x0)=extrude2d(fp(x0,1.0),0,0.026) | mat("podrazka", color=(0.80,0.80,0.78), roughness=0.8)
+def tkanicky(x0)=[box(0.042,0.007,0.004,at=(x0,y,0.105+0.411*(y+0.03)+0.0015),rot=(22,0,0)) for y in [-0.045,-0.065,-0.085,-0.105]] | mat("tkanicky", color=(0.72,0.72,0.72), roughness=0.9)
+bota_L = svrsek(0.105)
+bota_R = svrsek(-0.105)
+podrazka_L = podrazka(0.105)
+podrazka_R = podrazka(-0.105)
+tkanicky_L = tkanicky(0.105)
+tkanicky_R = tkanicky(-0.105)
