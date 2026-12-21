@@ -93,7 +93,6 @@ class Mesher:
         self.n_uid = 0
         self.bones = bones
         self.mats = []
-        self.fingers = []            # (strana, vrcholy, klouby) pro tvarové klíče Pest_L / Pest_R
 
     def tag(self, v):
         if not v[self.uid]:
@@ -169,11 +168,10 @@ class Mesher:
 
 
     def hand(self, wrist, d, palm, sd, m, s=1.0):
-        """Ruka s dlaní, čtyřmi prsty a palcem. d = směr prstů, palm = kam míří dlaň; palec míří dopředu (-Y)."""
+        """Ruka s dlaní, čtyřmi prsty (3 články) a palcem (2 články); každý článek má svou kost."""
         w, d, palm, th = Vector(wrist), Vector(d).normalized(), Vector(palm).normalized(), Vector((0, -1, 0))
-        bone = "hand" + sd
 
-        def seg(p0, p1, w0, w1, t0, t1, side, joints=None):
+        def seg(p0, p1, w0, w1, t0, t1, side, bone):
             ax = (p1 - p0).normalized()
             nrm = ax.cross(side).normalized()
             vs = [self.bm.verts.new(p + side * (a * ww) + nrm * (b * tt))
@@ -182,25 +180,120 @@ class Mesher:
                   ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
             bmesh.ops.recalc_face_normals(self.bm, faces=fs)
             self._done({"verts": vs}, bone, m)
-            if joints:
-                self.fingers.append((sd, [self.tag(v) for v in vs], joints))
 
-        seg(w - d * .012 * s, w + d * .080 * s, .024 * s, .038 * s, .019 * s, .015 * s, th)
-        axis = d.cross(palm)                      # kladná rotace kolem osy = prsty k dlani
-        for i, ln in enumerate((.072, .080, .075, .060)):
-            off = th * ((.0285 - .019 * i) * s)
-            dd = (d + th * (.10 - .067 * i)).normalized()
-            k0 = w + d * .077 * s + off
-            k1 = k0 + dd * ln * .55 * s
-            seg(k0, k1, .0085 * s, .0085 * s, .0095 * s, .0090 * s, th, [(k0, axis, 80)])
-            seg(k1, k1 + dd * ln * .50 * s, .0082 * s, .0060 * s, .0088 * s, .0062 * s, th, [(k1, axis, 100), (k0, axis, 80)])
-        t0 = w + d * .018 * s + th * .020 * s
-        td = (d * .62 + th * .74 + palm * .22).normalized()
-        t1 = t0 + td * .042 * s
-        side = td.cross(palm).normalized()
-        seg(t0, t1, .0125 * s, .0105 * s, .0120 * s, .0100 * s, side, [(t0, axis, 35)])
-        seg(t1, t1 + (td + d * .5).normalized() * .034 * s, .0103 * s, .0070 * s, .0098 * s, .0070 * s, side,
-            [(t1, palm, -55 if sd == ".L" else 55), (t0, axis, 35)])
+        seg(w - d * .012 * s, w + d * .080 * s, .024 * s, .038 * s, .019 * s, .015 * s, th, "hand" + sd)
+        for nm, pts, axs, _ in prsty(w, d, palm, sd, s):
+            thumb = nm == "palec"
+            W = (.0125, .0105, .0070) if thumb else (.0086, .0084, .0078, .0060)
+            T = (.0120, .0100, .0070) if thumb else (.0096, .0090, .0080, .0062)
+            for i in range(len(pts) - 1):
+                side = (pts[1] - pts[0]).normalized().cross(palm).normalized() if thumb else th
+                back = (pts[i + 1] - pts[i]).normalized() * (.003 * s if i else 0)      # přesah kloubu
+                seg(pts[i] - back, pts[i + 1], W[i] * s, W[i + 1] * s, T[i] * s, T[i + 1] * s, side, "%s%d%s" % (nm, i + 1, sd))
+
+
+def prsty(w, d, palm, sd, s):
+    """Klouby prstů: (jméno, body, osy ohybu, podíl ovladače pěsti)."""
+    w, d, palm, th = Vector(w), Vector(d).normalized(), Vector(palm).normalized(), Vector((0, -1, 0))
+    axis, out = d.cross(palm), []
+    for i, (nm, ln) in enumerate((("ukazovak", .072), ("prostrednik", .080), ("prstenik", .075), ("malik", .060))):
+        dd = (d + th * (.10 - .067 * i)).normalized()
+        k = w + d * .077 * s + th * ((.0285 - .019 * i) * s)
+        out.append((nm, [k + dd * ln * s * q for q in (0, .45, .77, 1.05)], [axis] * 3, (.80, .90, .55)))
+    t0 = w + d * .018 * s + th * .020 * s
+    td = (d * .62 + th * .74 + palm * .22).normalized()
+    t1 = t0 + td * .042 * s
+    out.append(("palec", [t0, t1, t1 + (td + d * .5).normalized() * .034 * s], [axis, palm * (-1 if sd == ".L" else 1)], (.35, .55)))
+    return out
+
+
+def kosti_ruky(bones, w, d, palm, sd, s):
+    w, d, palm = Vector(w), Vector(d).normalized(), Vector(palm).normalized()
+    for nm, pts, axs, _ in prsty(w, d, palm, sd, s):
+        for i in range(len(pts) - 1):
+            v = pts[i + 1] - pts[i]
+            bones.append(("%s%d%s" % (nm, i + 1, sd), tuple(pts[i]), tuple(pts[i + 1]),
+                          "%s%d%s" % (nm, i, sd) if i else "hand" + sd, axs[i].cross(v)))
+    up = -palm * .06
+    bones.append(("ovl_pest" + sd, tuple(w + d * .04 * s + up), tuple(w + d * .12 * s + up), "hand" + sd, d.cross(palm).cross(d)))
+
+
+def ovladace(arm):
+    """Ovladače: ovl_pas a ovl_krk (otočení ±90°, krk i nahoru/dolů), ovl_pest.L/.R (ohne všechny prsty).
+    Rozdělí otočení na víc kostí; jednotlivé kosti jde dál natáčet i samostatně."""
+    bpy.context.view_layer.update()
+
+    def ring(name, rad, plane):
+        me = bpy.data.meshes.get(name)
+        if not me:
+            me = bpy.data.meshes.new(name)
+            pts = [(rad * math.cos(2 * math.pi * k / 24), rad * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+            me.from_pydata([(x, 0, y) if plane == "XZ" else (0, x, y) for x, y in pts], [(k, (k + 1) % 24) for k in range(24)], [])
+        return bpy.data.objects.get(name) or bpy.data.objects.new(name, me)
+    pb = arm.pose.bones
+
+    def link(ctrl, bone, infl, osy="XYZ", jmeno="Ovladac"):
+        c = pb[bone].constraints.new("COPY_ROTATION")
+        c.name, c.target, c.subtarget = jmeno, arm, ctrl
+        c.owner_space = c.target_space = "LOCAL"
+        c.use_x, c.use_y, c.use_z = ("X" in osy), ("Y" in osy), ("Z" in osy)
+        c.mix_mode, c.euler_order, c.influence = "BEFORE", "ZXY", infl
+
+    def setup(ctrl, lim, shape, pal):
+        b = pb[ctrl]
+        b.rotation_mode, b.lock_location, b.lock_scale = "ZXY", (True,) * 3, (True,) * 3
+        c = b.constraints.new("LIMIT_ROTATION")
+        c.name, c.owner_space, c.euler_order, c.use_transform_limit = "Rozsah", "LOCAL", "ZXY", True
+        for ax, (lo, hi) in zip("xyz", lim):
+            setattr(c, "use_limit_" + ax, True)
+            setattr(c, "min_" + ax, math.radians(lo))
+            setattr(c, "max_" + ax, math.radians(hi))
+        b.custom_shape, b.use_custom_shape_bone_size = shape, False
+        b.color.palette = b.bone.color.palette = pal
+        b.bone.use_deform = False
+    setup("ovl_pas", ((-25, 25), (-90, 90), (-20, 20)), ring("Ovladac_pas", .26, "XZ"), "THEME09")
+    setup("ovl_krk", ((-40, 40), (-90, 90), (-20, 20)), ring("Ovladac_krk", .20, "XZ"), "THEME04")
+    # náklon hlavně na horní kosti, až po otočení: postava kývá tím směrem, kam se dívá
+    for ctrl, casti in (("ovl_pas", (("pas1", 1 / 3, 0), ("pas2", 1 / 3, .35), ("spine", 1 / 3, .65))),
+                        ("ovl_krk", (("neck", .3, 0), ("krk2", .3, .35), ("head", .4, .65)))):
+        for b, otoc, naklon in casti:
+            if naklon:
+                link(ctrl, b, naklon, "XZ", "Ovladac_naklon")
+            link(ctrl, b, otoc, "Y", "Ovladac_otoceni")
+    if "vlasy_zada1" in pb:                      # při záklonu hlavy visí zadní vlasy dál svisle, neprojdou tělem
+        b = pb["vlasy_zada1"]
+        osa = b.bone.matrix_local.to_3x3().inverted() @ Vector((1, 0, 0))
+        k = max(range(3), key=lambda i: abs(osa[i]))
+        c = b.constraints.new("TRANSFORM")
+        c.name, c.target, c.subtarget = "Zaklon", arm, "ovl_krk"
+        c.owner_space = c.target_space = "LOCAL"
+        c.map_from = c.map_to = "ROTATION"
+        c.from_rotation_mode, c.mix_mode_rot, c.from_min_x_rot = "ZXY", "BEFORE", math.radians(-40)
+        for i, ax in enumerate("xyz"):
+            setattr(c, "map_to_%s_from" % ax, "X")
+            setattr(c, "to_min_%s_rot" % ax, math.radians(40) * osa[i] if i == k else 0)
+    for sd in (".L", ".R"):
+        setup("ovl_pest" + sd, ((-15, 100), (0, 0), (0, 0)), ring("Ovladac_pest", .05, "YZ"), "THEME01")
+        for nm, _, axs, inf in prsty((0, 0, 0), (1, 0, 0), (0, 0, -1), sd, 1):
+            for i in range(len(axs)):
+                link("ovl_pest" + sd, "%s%d%s" % (nm, i + 1, sd), inf[i])
+        pb["ovl_pest" + sd].rotation_euler.x = math.radians(20)      # uvolněná ruka
+
+
+def vahy_pasu(ms, knots):
+    """Plynulé váhy trupu podle výšky: hips -> pas1 -> pas2 -> spine."""
+    names = ("hips", "pas1", "pas2", "spine")
+    ids, si = [ms.bones.index(n) for n in names], ms.bones.index("spine")
+    for v in ms.bm.verts:
+        if si in v[ms.dl]:
+            z = v.co.z
+            v[ms.dl].clear()
+            if z <= knots[0] or z >= knots[3]:
+                v[ms.dl][ids[0 if z <= knots[0] else 3]] = 1.0
+                continue
+            k = max(i for i in range(3) if z >= knots[i])
+            u = (z - knots[k]) / (knots[k + 1] - knots[k])
+            v[ms.dl][ids[k]], v[ms.dl][ids[k + 1]] = 1 - u, u
 
 
 def mir(v):
@@ -221,9 +314,11 @@ def build_armature(name, bones):
     bpy.context.view_layer.objects.active = arm
     arm.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
-    for n, h, t, p in bones:
+    for n, h, t, p, *zv in bones:
         eb = data.edit_bones.new(n)
         eb.head, eb.tail = Vector(h), Vector(t)
+        if zv:
+            eb.align_roll(zv[0])
         if p:
             eb.parent = data.edit_bones[p]
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -234,24 +329,10 @@ def build_armature(name, bones):
 
 def finish(ms, arm, name):
     me = bpy.data.meshes.new(name)
-    idx_of = ms.index_of()
-    curl = [(sd, [idx_of[u] for u in us], js) for sd, us, js in ms.fingers]
     ms.bm.to_mesh(me)
     ms.bm.free()
     me.attributes.remove(me.attributes["uid"])
     obj = bpy.data.objects.new(name, me)
-    if curl:                         # tvarové klíče: 0 = otevřená dlaň, 1 = pěst, ~0.2 = uvolněná ruka
-        obj.shape_key_add(name="Basis")
-        for sd in (".L", ".R"):
-            kb = obj.shape_key_add(name="Pest_" + sd[1], from_mix=False)
-            for s_, idx, js in curl:
-                if s_ == sd:
-                    for i in idx:
-                        c = kb.data[i].co.copy()
-                        for pt, ax, deg in js:
-                            c = Matrix.Rotation(math.radians(deg), 3, ax) @ (c - pt) + pt
-                        kb.data[i].co = c
-            kb.value = .2
     bpy.context.collection.objects.link(obj)
     obj.parent = arm
     for b in ms.bones:
@@ -267,10 +348,15 @@ def finish(ms, arm, name):
 def build_man():
     bones = [
         ("hips", (0, 0, .95), (0, 0, 1.05), None),
-        ("spine", (0, 0, 1.05), (0, 0, 1.25), "hips"),
+        ("pas1", (0, 0, .97), (0, 0, 1.01), "hips"),
+        ("pas2", (0, 0, 1.01), (0, 0, 1.05), "pas1"),
+        ("spine", (0, 0, 1.05), (0, 0, 1.25), "pas2"),
         ("chest", (0, 0, 1.25), (0, 0, 1.45), "spine"),
-        ("neck", (0, 0, 1.45), (0, 0, 1.54), "chest"),
-        ("head", (0, 0, 1.54), (0, 0, 1.80), "neck"),
+        ("neck", (0, 0, 1.45), (0, 0, 1.50), "chest"),
+        ("krk2", (0, 0, 1.50), (0, 0, 1.54), "neck"),
+        ("head", (0, 0, 1.54), (0, 0, 1.80), "krk2"),
+        ("ovl_pas", (0, 0, 1.06), (0, 0, 1.16), "hips"),
+        ("ovl_krk", (0, 0, 1.50), (0, 0, 1.60), "chest"),
     ]
     sym(bones, "shoulder", (.03, 0, 1.43), (.17, 0, 1.415), "chest")
     sym(bones, "upper_arm", (.17, 0, 1.415), (.45, 0, 1.385), "shoulder{s}")
@@ -279,7 +365,12 @@ def build_man():
     sym(bones, "thigh", (.09, 0, .92), (.11, 0, .46), "hips")
     sym(bones, "shin", (.11, 0, .46), (.13, 0, .12), "thigh{s}")
     sym(bones, "foot", (.13, 0, .12), (.13, -.16, .05), "shin{s}")
+    HS = 1.25 if VYRAZ else 1.08
+    ruka = {".L": ((.66, 0, 1.36), (.16, 0, -.025), (-.025, 0, -.16)), ".R": ((-.66, 0, 1.36), (-.16, 0, -.025), (.025, 0, -.16))}
+    for sd, (w_, d_, p_) in ruka.items():
+        kosti_ruky(bones, w_, d_, p_, sd, HS)
     arm = build_armature("Muz", bones)
+    ovladace(arm)
     ms = Mesher([b[0] for b in bones])
 
     skin, hair, beard = mat("muz_kuze", "#E2A383"), mat("muz_vlasy", "#6A4731"), mat("muz_vousy", "#6E5240")
@@ -288,7 +379,9 @@ def build_man():
     tat = mat_tattoo("muz_tetovani", "#E2A383", "#2B2220")
 
     # trup (tričko): vypouklý hrudník, mírně zúžený pas
-    ms.loft([(.92, .168, .115, .125), (1.08, .170, .115, .125), (1.20, .180, .118, .128)], "spine", shirt)
+    ms.loft([(.92, .168, .115, .125), (1.00, .169, .115, .125), (1.04, .1695, .115, .125), (1.08, .170, .115, .125),
+             (1.12, .173, .116, .126), (1.16, .177, .117, .127), (1.20, .180, .118, .128)], "spine", shirt)
+    vahy_pasu(ms, (1.00, 1.06, 1.12, 1.18))
     ms.loft([(1.20, .180, .118, .128), (1.31, .192, .125, .135), (1.43, .205, .118, .122),
              (1.49, .140, .090, .095), (1.51, .075, .070, .075)], "chest", shirt)
     # pánev (kalhoty)
@@ -321,8 +414,7 @@ def build_man():
         ms.cyl(f((.13, 0, 1.425)), f((.335, 0, 1.395)), .078, .066, "upper_arm" + sd, shirt, 8)
         ms.cyl(f((.335, 0, 1.395)), f((.45, 0, 1.385)), .046, .040, "upper_arm" + sd, skin, 6)
         ms.cyl(f((.45, 0, 1.385)), f((.66, 0, 1.36)), .040, .029, "forearm" + sd, skin if sd == ".L" else tat, 6)
-        d = Vector(f((.16, 0, -.025)))
-        ms.hand(f((.66, 0, 1.36)), d, (d.z * (1 if d.x > 0 else -1), 0, -abs(d.x)), sd, skin, 1.25 if VYRAZ else 1.08)
+        ms.hand(*ruka[sd], sd, skin, HS)
     # nohy: kalhoty (mírně rozkročené) + bílé tenisky
     for sd, sg in ((".L", 1), (".R", -1)):
         ms.loft([(.88, .092, .095, .105, sg * .09, 0), (.66, .082, .085, .092, sg * .10, 0), (.46, .066, .070, .072, sg * .11, 0)],
@@ -461,10 +553,15 @@ def build_woman():
     el, wr, hd = sh + a * .27, sh + a * .51, sh + a * .68
     bones = [
         ("hips", (0, 0, .90), (0, 0, .98), None),
-        ("spine", (0, 0, .98), (0, 0, 1.14), "hips"),
+        ("pas1", (0, 0, .90), (0, 0, .94), "hips"),
+        ("pas2", (0, 0, .94), (0, 0, .98), "pas1"),
+        ("spine", (0, 0, .98), (0, 0, 1.14), "pas2"),
         ("chest", (0, 0, 1.14), (0, 0, 1.34), "spine"),
-        ("neck", (0, 0, 1.34), (0, 0, 1.45), "chest"),
-        ("head", (0, 0, 1.45), (0, 0, 1.66), "neck"),
+        ("neck", (0, 0, 1.34), (0, 0, 1.40), "chest"),
+        ("krk2", (0, 0, 1.40), (0, 0, 1.45), "neck"),
+        ("head", (0, 0, 1.45), (0, 0, 1.66), "krk2"),
+        ("ovl_pas", (0, 0, 1.0), (0, 0, 1.10), "hips"),
+        ("ovl_krk", (0, 0, 1.40), (0, 0, 1.50), "chest"),
     ]
     sym(bones, "shoulder", (.03, 0, 1.33), tuple(sh), "chest")
     sym(bones, "upper_arm", tuple(sh), tuple(el), "shoulder{s}")
@@ -480,7 +577,12 @@ def build_woman():
                         ("vlasy_P", ((-.088, -.030, 1.46), (-.090, -.064, 1.36), (-.084, -.076, 1.29), (-.074, -.080, 1.225)))):
             for i in range(3):
                 bones.append((nm + str(i + 1), sc(*pts[i]), sc(*pts[i + 1]), nm + str(i) if i else "head"))
+    HS = 1.08 if ZVYRAZ else .95
+    ruka = {".L": (wr, a, Vector((a.z, 0, -a.x))), ".R": (Vector(mir(wr)), Vector(mir(a)), Vector((-a.z, 0, -a.x)))}
+    for sd, (w_, d_, p_) in ruka.items():
+        kosti_ruky(bones, w_, d_, p_, sd, HS)
     arm = build_armature("Zena", bones)
+    ovladace(arm)
     ms = Mesher([b[0] for b in bones])
 
     skin, hair = mat("zena_kuze", "#E9B698"), mat("zena_vlasy", "#6B4630")
@@ -491,7 +593,8 @@ def build_woman():
     lips = mat("zena_rty", "#B86A66")
 
     # halenka: pas užší, poprsí, rameno
-    ms.loft([(.91, .165, .108, .122), (1.05, .130, .088, .100), (1.14, .140, .100, .100)], "spine", blouse)
+    ms.loft([(.91, .165, .108, .122), (.95, .155, .102, .116), (.985, .146, .097, .109), (1.02, .137, .092, .104), (1.05, .130, .088, .100),
+             (1.08, .133, .092, .100), (1.11, .137, .096, .100), (1.14, .140, .100, .100)], "spine", blouse)
     ms.loft([(1.14, .140, .100, .100), (1.25, .155, .118, .100), (1.31, .165, .108, .095),
              (1.36, .170, .080, .080), (1.40, .068, .055, .060)], "chest", blouse)
     # pánev (džíny)
@@ -512,6 +615,7 @@ def build_woman():
             ms.box((sg * .045, -.098, 1.36), (.040, .014, .095), "chest", blouse, (-8, 0, sg * 22))
     for z, bn in ((1.28, "chest"), (1.20, "chest"), (1.12, "spine"), (1.04, "spine")):
         ms.box((0, -.113 if z > 1.15 else -.098, z), (.012, .008, .012), bn, black)
+    vahy_pasu(ms, (.95, 1.005, 1.06, 1.115))
     # krk + hlava
     ms.loft([(1.37, .034, .034, .038), (1.46, .031, .031, .034)], "neck", skin)
     ms.loft([(1.442, .030, .060, .040), (1.472, .054, .078, .064), (1.515, .070, .084, .084), (1.565, .076, .084, .092),
@@ -597,7 +701,7 @@ def build_woman():
                 ms.ball(f(c_), (.0115, .0115, .0075) if q % 2 else (.0075, .0115, .0115), "forearm" + sd, silver)
         else:
             ms.cyl(f(wr - a * .035), f(wr - a * .008), .032, .032, "forearm" + sd, silver, 8)
-        ms.hand(f(wr), f(a), f((a.z, 0, -a.x)), sd, skin, 1.08 if ZVYRAZ else .95)
+        ms.hand(*ruka[sd], sd, skin, HS)
     # nohy: džíny, ohrnutá manžeta, růžové tenisky s bílou podrážkou
     for sd, sg in ((".L", 1), (".R", -1)):
         ms.loft([(.84, .092, .095, .108, sg * .085, 0), (.66, .082, .085, .092, sg * .092, 0), (.50, .066, .068, .070, sg * .100, 0)],
@@ -703,13 +807,15 @@ class Animator:
     def __init__(self, arm, root):
         self.arm, self.root, self.prev = arm, root, {}
         self.actions = []
-        for pb in arm.pose.bones:
+        volne = ("ovl_", "ukazovak", "prostrednik", "prstenik", "malik", "palec")     # zůstávají pro ruční ovládání
+        self.kosti = [pb for pb in arm.pose.bones if not pb.name.startswith(volne)]
+        for pb in self.kosti:
             pb.rotation_mode = "QUATERNION"
 
     def begin(self, name):
         ad = self.arm.animation_data or self.arm.animation_data_create()
         ad.action = None
-        for pb in self.arm.pose.bones:
+        for pb in self.kosti:
             pb.rotation_quaternion = (1, 0, 0, 0)
             pb.location = (0, 0, 0)
         self.prev = {}
@@ -719,7 +825,7 @@ class Animator:
         ad.action = self.act
 
     def key(self, frame, rots, root_loc=(0, 0, 0)):
-        for pb in self.arm.pose.bones:
+        for pb in self.kosti:
             R = pb.bone.matrix_local.to_3x3()
             q = (R.inverted() @ rots.get(pb.name, Quaternion()).to_matrix() @ R).to_quaternion()
             if pb.name in self.prev:
@@ -952,7 +1058,7 @@ woman, woman_arm = build_woman()
 cat, cat_arm = build_cat()
 man_arm.location.x, woman_arm.location.x, cat_arm.location.x = -1.15, 0.0, 0.95
 bpy.context.view_layer.objects.active = man_arm
-animate_biped(man_arm, 80)
+man_an = {pb.name for pb in animate_biped(man_arm, 80).kosti}
 animate_biped(woman_arm, 48)
 animate_cat(cat_arm)
 if not os.environ.get("NO_STAGE"):  # NO_STAGE=1: bez podlahy/světel/kamery (video_system.py si je staví sám)

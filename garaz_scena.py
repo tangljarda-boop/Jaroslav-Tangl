@@ -418,7 +418,8 @@ FACE = {
 }
 BLINKS = (30, 50, 84, 138)
 
-for pb in man.pose.bones:
+KOSTI = [pb for pb in man.pose.bones if pb.name in G["man_an"]]
+for pb in KOSTI:
     pb.rotation_mode = "QUATERNION"
 man.animation_data_clear()
 prev = {}
@@ -443,7 +444,7 @@ for fr in range(1, END + 1):
         "head": Rx(ch(hpit, fr) * .7 + spring(fr, 58, 5) + spring(fr, 114, -5)) @ Rz(ch(hyaw, fr) * .7) @ Ry(ch(htil, fr)),
     }
     root = V((0, -.19 * work, ch(hipz, fr) + .004 * br))
-    for bn in ("hips", "spine", "chest", "neck", "head", "shoulder.L", "shoulder.R"):
+    for bn in ("hips", "pas1", "pas2", "spine", "chest", "neck", "krk2", "head", "shoulder.L", "shoulder.R"):
         pa = par[bn]
         P[bn] = P[pa] + Gm[pa] @ (hd[bn] - hd[pa]) if pa else hd[bn] + root
         up = 14 * ease(min(1, max(0, (fr - 107) / 6))) if bn == "shoulder.R" else 0
@@ -491,7 +492,7 @@ for fr in range(1, END + 1):
         Gm[sn] = basis(an_ - kn, -fwd) @ basis(hd[ft] - hd[sn], V((0, 1, 0))).transposed()
         Gm[ft] = inv @ Rz(fy)
     # ---- zápis klíčů
-    for pb in man.pose.bones:
+    for pb in KOSTI:
         nm = pb.name
         pa = par[nm]
         q = (Gm[pa].transposed() if pa else Matrix.Identity(3)) @ Gm[nm]
@@ -515,10 +516,9 @@ for fr in range(1, END + 1):
         kb["Soustredeni"].value *= 1 - kb["Mrk"].value
         kb["Soustredeni"].keyframe_insert("value", frame=fr)
     kb["Mrk"].keyframe_insert("value", frame=fr)
-    bk = body.data.shape_keys.key_blocks
-    bk["Pest_R"].value, bk["Pest_L"].value = ch(fistR, fr), ch(fistL, fr)
-    bk["Pest_R"].keyframe_insert("value", frame=fr)
-    bk["Pest_L"].keyframe_insert("value", frame=fr)
+    for bn, v in (("ovl_pest.R", ch(fistR, fr)), ("ovl_pest.L", ch(fistL, fr))):
+        man.pose.bones[bn].rotation_euler.x = math.radians(100 * v)
+        man.pose.bones[bn].keyframe_insert("rotation_euler", frame=fr)
 
 # hadřík pod dlaní (po leštění zůstane ležet na kapotě)
 rag = Obj("Hadrik").ball((0, 0, 0), (.095, .080, .014), mat("hadrik", "#F9C846"), 2).done()

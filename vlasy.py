@@ -85,8 +85,17 @@ def dohoupni(arm, start, end, smycka=False, akce=None):
                 b = pb.bone
                 d0 = b.tail_local - b.head_local
                 t = MCi @ (cile[r][k][i] + Wi @ vych[r, k, i])
-                lim = b.tail_local.y
-                t.y = max(t.y, lim - .004) if RETEZY[r] > 0 else min(t.y, lim + .004)
+                # mimo trup (elipsa): vytlačí se vždy na svou stranu hlavy; funguje i s hlavou otočenou o 90°
+                sila = min(1, max(0, (1.42 - t.z) / .10))
+                if sila:
+                    ry = (B["vlasy_zada3"].tail_local.y if RETEZY[r] > 0 else -B["vlasy_L3"].tail_local.y) - .004
+                    qz = (MCi @ MH).to_quaternion()
+                    u = Quaternion((qz.w, 0, 0, qz.z)).normalized() @ Vector((0, RETEZY[r], 0))
+                    A = (u.x / .185) ** 2 + (u.y / ry) ** 2
+                    H = t.x * u.x / .185 ** 2 + t.y * u.y / ry ** 2
+                    D = H * H - A * ((t.x / .185) ** 2 + (t.y / ry) ** 2 - 1)
+                    if D > 0:
+                        t += u * max(0, (-H + math.sqrt(D)) / A) * sila
                 d = ((MC @ t) - p).normalized()
                 G2 = (G @ d0).rotation_difference(d) @ G
                 Rq = b.matrix_local.to_quaternion()
@@ -97,6 +106,10 @@ def dohoupni(arm, start, end, smycka=False, akce=None):
                 pb.rotation_mode, pb.rotation_quaternion = "QUATERNION", q
                 pb.keyframe_insert("rotation_quaternion", frame=start + k)
                 p, G = p + d * d0.length, G2
+    zaklon = arm.pose.bones[retezy[0] + "1"].constraints.get("Zaklon") if retezy else None
+    if akce is None and zaklon:                                # záklon už je započítaný, neplatí dvakrát
+        zaklon.influence = 0
+        zaklon.keyframe_insert("influence", frame=start)
     akce_ = ad.action
     sc.frame_set(puvodni)
     return akce_
