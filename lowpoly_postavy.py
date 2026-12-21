@@ -23,6 +23,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 OUT = os.environ.get("LOWPOLY_OUT", "")
 PREVIEW = bool(os.environ.get("LOWPOLY_PREVIEW"))
 VYRAZ = bool(os.environ.get("MUZ_VYRAZ"))  # 1 = výrazový muž: velká hlava, viditelné oči, obočí, mimika
+ZVYRAZ = bool(os.environ.get("ZENA_VYRAZ"))  # 1 = výrazová žena ve stejném stylu
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -336,23 +337,26 @@ def build_man():
     return finish(ms, arm, "Muz"), arm
 
 
-# --------------------------------------------------------------------------- výrazový obličej (MUZ_VYRAZ=1)
+# --------------------------------------------------------------------------- výrazový obličej (MUZ_VYRAZ=1, ZENA_VYRAZ=1)
 HEAD_SCALE, HEAD_PIVOT = 1.42, Vector((0, 0, 1.525))
+Z_SCALE, Z_PIVOT = 1.48, Vector((0, 0, 1.445))
 
 
-def big_head(ms):
+def big_head(ms, scale=HEAD_SCALE, pivot=HEAD_PIVOT):
     hi = ms.bones.index("head")
     for v in ms.bm.verts:
         if hi in v[ms.dl]:
-            v.co = HEAD_PIVOT + (v.co - HEAD_PIVOT) * HEAD_SCALE
+            v.co = pivot + (v.co - pivot) * scale
 
 
-def build_face(arm, bones):
+def build_face(arm, bones, zena=False):
     """Oči, víčka, obočí a pusa jako samostatný mesh s tvarovými klíči (0..1):
     Mrk, Soustredeni, PohledL, PohledP, OboNahoru, OboDolu, Usmev, Udiv."""
     ms = Mesher(bones)
     white, iris, black = mat("muz_oko_bila", "#FBF8F0"), mat("muz_duhovka", "#2C6B4C"), mat("muz_cerna", "#060606")
     lid, brow = mat("muz_vicko", "#CF8D6C"), mat("muz_oboci", "#3A2418")
+    if zena:
+        iris, lid, brow = mat("zena_duhovka", "#7B4A22"), mat("zena_vicko", "#D79A80"), mat("zena_oboci", "#3E2415")
     red, teeth = mat("muz_pusa", "#4A1414"), mat("muz_zuby", "#FFFDF6")
     shapes = {k: {} for k in ("Mrk", "Soustredeni", "PohledL", "PohledP", "OboNahoru", "OboDolu", "Usmev", "Udiv")}
 
@@ -387,11 +391,17 @@ def build_face(arm, bones):
             shapes["PohledP"][ms.tag(v)] = v.co + Vector((-.012, .003, .001))
 
         def lidf(k, i, j, c=c):
-            e0 = {None: 36, "Mrk": -50, "Soustredeni": 14}[k]
+            e0 = {None: 50 if zena else 36, "Mrk": -50, "Soustredeni": 14}[k]
             e, a = math.radians(e0 + (90 - e0) * i / 5), math.radians(-90 + 180 * j / 8)
             return (c.x + rx * 1.10 * math.cos(e) * math.sin(a), c.y - .0325 * math.cos(e) * math.cos(a), c.z + rz * 1.12 * math.sin(e))
         grid(lidf, 6, 9, lid, ("Mrk", "Soustredeni"))
-        for v in part(lambda: ms.box((s_ * .042, -.108, 1.705), (.054, .016, .013), "head", brow, (0, s_ * 4, s_ * 14))):
+        if zena:                                          # řasy: tmavý lem víčka, vnější koutek protažený
+            def lash(k, i, j, c=c, s_=s_):
+                x, y, z = lidf(k, 0, j)
+                out = max(0, s_ * (j - 4) / 4)
+                return (x + s_ * .006 * out * i, y - .003 - .004 * i, z + (.0045 + .0065 * out) * i * (-.5 if k == "Mrk" else 1))
+            grid(lash, 2, 9, black, ("Mrk", "Soustredeni"))
+        for v in part(lambda: ms.box((s_ * .042, -.108, 1.705), (.054, .016, .008 if zena else .013), "head", brow, (0, s_ * (-3 if zena else 4), s_ * 14))):
             inner = 1 - min(1, max(0, (abs(v.co.x) - .015) / .054))
             shapes["OboNahoru"][ms.tag(v)] = v.co + Vector((0, -.002, .014 + .003 * inner))
             shapes["OboDolu"][ms.tag(v)] = v.co + Vector((-s_ * .004, -.003, .006 - .024 * inner))
@@ -405,23 +415,40 @@ def build_face(arm, bones):
             s = -1 + j / 5
             x, bulge = s * w, math.sqrt(max(0, 1 - s * s))
             zt, zb = MZ + cor * s * s + up * bulge, MZ + cor * s * s - lo * bulge
+            if part_ == "rty":                            # rty: lem kolem pusy
+                x *= 1.12
+                zt, zb = zt + .0042 * bulge + .001, zb - .0058 * bulge - .001
+                return (x, -.1138 + .36 * abs(x), zt + (zb - zt) * i)
             if part_ == "zuby":
                 zb = zt - (.0085 * bulge if k == "Usmev" else 0)
             return (x, -(.1165 if part_ == "zuby" else .1150) + .36 * abs(x), zt + (zb - zt) * i)
         return f
+    if zena:
+        grid(mouth("rty"), 2, 11, mat("zena_rty_v", "#C9606A"), ("Usmev", "Udiv"))
     grid(mouth("pusa"), 2, 11, red, ("Usmev", "Udiv"))
     grid(mouth("zuby"), 2, 11, teeth, ("Usmev", "Udiv"))
 
     def sc(p):
+        if zena:                                          # přenos na menší hlavu ženy
+            x, y, z = p
+            low = min(1, max(0, (1.660 - z) / .088))
+            q = Vector((x * .86, y * .84 + .007 * low, 1.545 + (z - 1.660) * .82))
+            return Z_PIVOT + (q - Z_PIVOT) * Z_SCALE
         return HEAD_PIVOT + (Vector(p) - HEAD_PIVOT) * HEAD_SCALE
     idx_of = ms.index_of()
     data = {k: {idx_of[u]: sc(p) for u, p in d.items()} for k, d in shapes.items()}
     for v in ms.bm.verts:
         v.co = sc(v.co)
-    obj = finish(ms, arm, "Muz_Oblicej")
+    if zena:                                              # puntíky na mašli (tady nemají obrys)
+        for s_ in (1, -1):
+            for dx, dz in ((.022, 1.664), (.038, 1.682), (.040, 1.656), (.058, 1.698), (.057, 1.672), (.072, 1.686), (.071, 1.659), (.058, 1.647)):
+                q = Vector((s_ * dx, -.0525 - .0078 * min(1, dx / .06) + .5 * max(0, dx - .06), dz))
+                ms.ball(Z_PIVOT + (q - Z_PIVOT) * Z_SCALE, (.0085, .004, .0085), "head", mat("zena_ruzova", "#E970C4"), 2)
+    obj = finish(ms, arm, "Zena_Oblicej" if zena else "Muz_Oblicej")
     obj.shape_key_add(name="Basis")
     for k, d in data.items():
         kb = obj.shape_key_add(name=k, from_mix=False)
+        kb.value = 0                 # Blender 5.3 zakládá nové klíče s hodnotou 1
         for i, p in d.items():
             kb.data[i].co = p
     return obj
@@ -461,45 +488,96 @@ def build_woman():
     ms.loft([(1.14, .140, .100, .100), (1.25, .155, .118, .100), (1.31, .165, .108, .095),
              (1.36, .170, .080, .080), (1.40, .068, .055, .060)], "chest", blouse)
     # pánev (džíny)
-    ms.loft([(.77, .170, .100, .125), (.86, .175, .105, .132), (.95, .150, .098, .112)], "hips", jeans)
+    hw = .012 if ZVYRAZ else 0                             # širší boky podle předlohy
+    ms.loft([(.77, .170 + hw, .100, .125), (.86, .175 + hw, .105, .132), (.95, .150, .098, .112)], "hips", jeans)
     # výstřih do véčka + límec + knoflíky
-    ms.box((0, -.092, 1.345), (.07, .016, .075), "chest", skin, (-8, 0, 0))
-    for sg in (1, -1):
-        ms.box((sg * .045, -.098, 1.36), (.040, .014, .095), "chest", blouse, (-8, 0, sg * 22))
+    if ZVYRAZ:                                             # výstřih do V + límec
+        vs = [ms.bm.verts.new(q) for q in ((-.042, -.070, 1.398), (.042, -.070, 1.398), (0, -.1235, 1.292),
+                                           (-.042, -.040, 1.398), (.042, -.040, 1.398), (0, -.090, 1.292))]
+        fs = [ms.bm.faces.new([vs[i] for i in q]) for q in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0))]
+        bmesh.ops.recalc_face_normals(ms.bm, faces=fs)
+        ms._done({"verts": vs}, "chest", skin)
+        for sg in (1, -1):
+            ms.box((sg * .037, -.098, 1.350), (.030, .012, .105), "chest", white, (-26, sg * 22, sg * 20))
+    else:
+        ms.box((0, -.092, 1.345), (.07, .016, .075), "chest", skin, (-8, 0, 0))
+        for sg in (1, -1):
+            ms.box((sg * .045, -.098, 1.36), (.040, .014, .095), "chest", blouse, (-8, 0, sg * 22))
     for z, bn in ((1.28, "chest"), (1.20, "chest"), (1.12, "spine"), (1.04, "spine")):
         ms.box((0, -.113 if z > 1.15 else -.098, z), (.012, .008, .012), bn, black)
     # krk + hlava
     ms.loft([(1.37, .034, .034, .038), (1.46, .031, .031, .034)], "neck", skin)
     ms.loft([(1.442, .030, .060, .040), (1.472, .054, .078, .064), (1.515, .070, .084, .084), (1.565, .076, .084, .092),
              (1.605, .070, .076, .090), (1.630, .040, .046, .062), (1.642, .016, .020, .030)], "head", skin, n=10)
-    ms.cyl((0, -.080, 1.528), (0, -.098, 1.512), .012, .006, "head", skin, 4)
-    ms.box((0, -.080, 1.474), (.030, .010, .008), "head", lips)
-    for s_ in (1, -1):
-        ms.ball((s_ * .034, -.077, 1.545), (.021, .008, .014), "head", white)
-        ms.ball((s_ * .034, -.083, 1.545), (.012, .006, .012), "head", eye)
-        ms.ball((s_ * .034, -.087, 1.545), (.006, .004, .006), "head", black)
-        ms.box((s_ * .034, -.081, 1.570), (.034, .008, .006), "head", hair, (0, 0, s_ * -8))
-    # vlasy: čepice s pěšinkou, záda, prameny dopředu přes ramena
-    ms.loft([(1.50, .086, .020, .098), (1.55, .090, .050, .102), (1.585, .088, .092, .101),
-             (1.620, .064, .072, .082), (1.645, .024, .030, .036)], "head", hair, n=10)
-    ms.loft([(1.58, .092, .040, .060, 0, .045), (1.40, .125, .035, .050, 0, .095), (1.20, .130, .035, .040, 0, .100),
-             (1.08, .112, .030, .035, 0, .100)], "head", hair)
-    for s_ in (1, -1):
-        ms.loft([(1.58, .042, .036, .036, s_ * .082, -.020), (1.35, .048, .040, .040, s_ * .105, -.030),
-                 (1.10, .050, .040, .040, s_ * .120, -.040)], "head", hair)
-    # mašle s puntíky (stejná jako u kočky)
-    for s_ in (1, -1):
-        ms.ball((s_ * .052, -.020, 1.668), (.050, .014, .030), "head", white, rot=(0, s_ * -16, 0))
-        for dx, dz in ((.030, .008), (.062, -.010), (.050, .020), (.075, .006)):
-            ms.ball((s_ * dx, -.032, 1.668 + dz), (.009, .004, .009), "head", pink)
-    ms.box((0, -.020, 1.666), (.024, .022, .028), "head", white)
+    if ZVYRAZ:
+        ms.cyl((0, -.074, 1.532), (0, -.0985, 1.503), .010, .0085, "head", skin, 4)
+    else:
+        ms.cyl((0, -.080, 1.528), (0, -.098, 1.512), .012, .006, "head", skin, 4)
+    if ZVYRAZ:
+        # vlasy s pěšinkou: vysoké čelo, delší záda do špičky, prameny přes ramena do špičky
+        ms.loft([(1.50, .086, .010, .098), (1.55, .091, .030, .104), (1.588, .089, .058, .104), (1.612, .078, .086, .098),
+                 (1.634, .056, .066, .078), (1.655, .022, .028, .036)], "head", hair, n=10)
+        ms.loft([(1.60, .084, .030, .056, 0, .046), (1.47, .096, .085, .046, 0, .072), (1.36, .108, .062, .036, 0, .090),
+                 (1.26, .094, .024, .030, 0, .098), (1.19, .030, .014, .018, 0, .092)], "head", hair)
+        for s_ in (1, -1):
+            ms.loft([(1.628, .012, .020, .030, s_ * .036, -.036), (1.600, .018, .030, .044, s_ * .066, -.034), (1.555, .017, .026, .070, s_ * .083, -.026),
+                     (1.46, .020, .022, .060, s_ * .088, -.030), (1.36, .027, .020, .036, s_ * .090, -.064),
+                     (1.29, .022, .017, .022, s_ * .084, -.076), (1.225, .005, .005, .006, s_ * .074, -.080)], "head", hair)
+        # velká mašle s puntíky (stejná jako u kočky)
+        for s_ in (1, -1):
+            vs = [ms.bm.verts.new((s_ * x, y, z)) for x, y, z in (
+                (.008, -.052, 1.652), (.008, -.052, 1.672), (.060, -.060, 1.712), (.078, -.052, 1.704), (.080, -.052, 1.650), (.062, -.060, 1.636),
+                (.008, -.030, 1.652), (.008, -.030, 1.672), (.060, -.022, 1.712), (.078, -.030, 1.704), (.080, -.030, 1.650), (.062, -.022, 1.636))]
+            fs = [ms.bm.faces.new(vs[:6]), ms.bm.faces.new(vs[6:][::-1])]
+            fs += [ms.bm.faces.new((vs[i], vs[(i + 1) % 6], vs[6 + (i + 1) % 6], vs[6 + i])) for i in range(6)]
+            bmesh.ops.recalc_face_normals(ms.bm, faces=fs)
+            ms._done({"verts": vs}, "head", white)
+        ms.ball((0, -.044, 1.662), (.014, .018, .015), "head", white)
+        # detaily oblečení: kapsy, stehy a zip na džínách
+        seam = mat("zena_steh", "#1B2E4C")
+        for sg in (1, -1):
+            ms.box((sg * .098, -.0985, .868), (.075, .010, .006), "hips", seam, (0, sg * 34, sg * 24))
+            for dx, dz, w, h in ((0, .036, .076, .005), (-.038, 0, .005, .072), (.038, 0, .005, .072), (0, -.036, .076, .005)):
+                px = .075 + dx
+                ms.box((sg * px, .131 * math.sqrt(1 - (px / .188) ** 2) - .001, .835 + dz), (w, .012, h), "hips", seam, (0, 0, sg * -22))
+        ms.box((0, -.105, .895), (.005, .010, .085), "hips", seam)
+        big_head(ms, Z_SCALE, Z_PIVOT)
+        build_face(arm, [b[0] for b in bones], True)
+    else:
+        ms.box((0, -.080, 1.474), (.030, .010, .008), "head", lips)
+        for s_ in (1, -1):
+            ms.ball((s_ * .034, -.077, 1.545), (.021, .008, .014), "head", white)
+            ms.ball((s_ * .034, -.083, 1.545), (.012, .006, .012), "head", eye)
+            ms.ball((s_ * .034, -.087, 1.545), (.006, .004, .006), "head", black)
+            ms.box((s_ * .034, -.081, 1.570), (.034, .008, .006), "head", hair, (0, 0, s_ * -8))
+        # vlasy: čepice s pěšinkou, záda, prameny dopředu přes ramena
+        ms.loft([(1.50, .086, .020, .098), (1.55, .090, .050, .102), (1.585, .088, .092, .101),
+                 (1.620, .064, .072, .082), (1.645, .024, .030, .036)], "head", hair, n=10)
+        ms.loft([(1.58, .092, .040, .060, 0, .045), (1.40, .125, .035, .050, 0, .095), (1.20, .130, .035, .040, 0, .100),
+                 (1.08, .112, .030, .035, 0, .100)], "head", hair)
+        for s_ in (1, -1):
+            ms.loft([(1.58, .042, .036, .036, s_ * .082, -.020), (1.35, .048, .040, .040, s_ * .105, -.030),
+                     (1.10, .050, .040, .040, s_ * .120, -.040)], "head", hair)
+        # mašle s puntíky (stejná jako u kočky)
+        for s_ in (1, -1):
+            ms.ball((s_ * .052, -.020, 1.668), (.050, .014, .030), "head", white, rot=(0, s_ * -16, 0))
+            for dx, dz in ((.030, .008), (.062, -.010), (.050, .020), (.075, .006)):
+                ms.ball((s_ * dx, -.032, 1.668 + dz), (.009, .004, .009), "head", pink)
+        ms.box((0, -.020, 1.666), (.024, .022, .028), "head", white)
     # ruce: rukáv, kůže, náramek, dlaň
     for sd, f in ((".L", lambda v: v), (".R", mir)):
         ms.cyl(f(sh - a * .02), f(sh + a * .11), .056, .050, "upper_arm" + sd, blouse, 6)
         ms.cyl(f(sh + a * .11), f(el), .047, .037, "upper_arm" + sd, skin, 6)
         ms.cyl(f(el), f(wr), .037, .026, "forearm" + sd, skin, 6)
-        ms.cyl(f(wr - a * .035), f(wr - a * .008), .032, .032, "forearm" + sd, silver, 8)
-        ms.hand(f(wr), f(a), f((a.z, 0, -a.x)), sd, skin, .95)
+        if ZVYRAZ:                                         # řetízkový náramek z článků
+            e1, e2 = Vector((0, -1, 0)), a.cross(Vector((0, -1, 0)))
+            for q in range(10):
+                w_ = 2 * math.pi * q / 10
+                c_ = wr - a * .022 + (e1 * math.cos(w_) + e2 * math.sin(w_)) * .034
+                ms.ball(f(c_), (.0115, .0115, .0075) if q % 2 else (.0075, .0115, .0115), "forearm" + sd, silver)
+        else:
+            ms.cyl(f(wr - a * .035), f(wr - a * .008), .032, .032, "forearm" + sd, silver, 8)
+        ms.hand(f(wr), f(a), f((a.z, 0, -a.x)), sd, skin, 1.08 if ZVYRAZ else .95)
     # nohy: džíny, ohrnutá manžeta, růžové tenisky s bílou podrážkou
     for sd, sg in ((".L", 1), (".R", -1)):
         ms.loft([(.84, .092, .095, .108, sg * .085, 0), (.66, .082, .085, .092, sg * .092, 0), (.50, .066, .068, .070, sg * .100, 0)],
@@ -509,7 +587,10 @@ def build_woman():
         ms.loft([(.175, .056, .056, .058, sg * .105, 0), (.125, .057, .057, .059, sg * .105, 0)], "shin" + sd, jeans2)
         ms.loft([(.00, .050, .125, .115, sg * .105, -.030), (.025, .052, .125, .115, sg * .105, -.030)], "foot" + sd, white)
         ms.loft([(.025, .050, .122, .112, sg * .105, -.030), (.07, .047, .092, .100, sg * .105, -.030),
-                 (.105, .040, .030, .090, sg * .105, -.030)], "foot" + sd, pink)
+                 (.105, .040, .030, .090, sg * .105, -.030)], "foot" + sd, mat("zena_ruzova_svetla", "#F0A6D2") if ZVYRAZ else pink)
+        if ZVYRAZ:                                         # tmavší proužky a jazyk tenisky
+            ms.box((sg * .105, -.092, .088), (.034, .062, .014), "foot" + sd, mat("zena_magenta", "#D91FBF"), (32, 0, 0))
+            ms.box((sg * .105, -.005, .062), (.102, .016, .040), "foot" + sd, mat("zena_magenta", "#D91FBF"), (-28, 0, 0))
     return finish(ms, arm, "Zena"), arm
 
 
