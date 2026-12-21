@@ -208,11 +208,20 @@ for x, y, r in ((-16, -9.5, 1.0), (-18, 8, 2.5), (18, -9, 2.2), (15.5, 17, 3.6))
 world = bpy.data.worlds.new("Obloha")
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
-bg.inputs["Color"].default_value = srgb("#A596A1")
-bg.inputs["Strength"].default_value = 1.0
+nt = world.node_tree                              # modrá obloha: světlý obzor -> sytá modrá nahoře
+tc, sep, ramp = (nt.nodes.new("ShaderNode" + t) for t in ("TexCoord", "SeparateXYZ", "ValToRGB"))
+nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+cr = ramp.color_ramp
+cr.elements[0].position, cr.elements[0].color = 0.0, srgb("#FFE3BD")
+cr.elements[1].position, cr.elements[1].color = 0.55, srgb("#2F7FD6")
+cr.elements.new(.14).color = srgb("#8CC8F2")
+bg.inputs["Strength"].default_value = .75
+scene.view_settings.view_transform = "Khronos PBR Neutral"   # sytější barvy než AgX
 scene.world = world
 sun = bpy.data.objects.new("Slunce", bpy.data.lights.new("Slunce", "SUN"))
-sun.data.energy, sun.data.angle, sun.data.color = 3.2, math.radians(8), (1, .97, .92)
+sun.data.energy, sun.data.angle, sun.data.color = 4.2, math.radians(5), (1, .86, .66)
 sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(-55))
 COLL["Lights"].objects.link(sun)
 cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera"))
