@@ -343,9 +343,9 @@ Z_SCALE, Z_PIVOT = 1.48, Vector((0, 0, 1.445))
 
 
 def big_head(ms, scale=HEAD_SCALE, pivot=HEAD_PIVOT):
-    hi = ms.bones.index("head")
+    hi = [i for i, b in enumerate(ms.bones) if b == "head" or b.startswith("vlasy_")]
     for v in ms.bm.verts:
-        if hi in v[ms.dl]:
+        if any(i in v[ms.dl] for i in hi):
             v.co = pivot + (v.co - pivot) * scale
 
 
@@ -473,6 +473,13 @@ def build_woman():
     sym(bones, "thigh", (.09, 0, .88), (.10, 0, .50), "hips")
     sym(bones, "shin", (.10, 0, .50), (.105, 0, .12), "thigh{s}")
     sym(bones, "foot", (.105, 0, .12), (.105, -.13, .04), "shin{s}")
+    if ZVYRAZ:                                             # kosti vlasů: záda a dva přední prameny
+        sc = lambda x, y, z: tuple(Z_PIVOT + (Vector((x, y, z)) - Z_PIVOT) * Z_SCALE)
+        for nm, pts in (("vlasy_zada", ((0, .072, 1.47), (0, .090, 1.36), (0, .098, 1.26), (0, .092, 1.19))),
+                        ("vlasy_L", ((.088, -.030, 1.46), (.090, -.064, 1.36), (.084, -.076, 1.29), (.074, -.080, 1.225))),
+                        ("vlasy_P", ((-.088, -.030, 1.46), (-.090, -.064, 1.36), (-.084, -.076, 1.29), (-.074, -.080, 1.225)))):
+            for i in range(3):
+                bones.append((nm + str(i + 1), sc(*pts[i]), sc(*pts[i + 1]), nm + str(i) if i else "head"))
     arm = build_armature("Zena", bones)
     ms = Mesher([b[0] for b in bones])
 
@@ -513,16 +520,29 @@ def build_woman():
         ms.cyl((0, -.074, 1.532), (0, -.0985, 1.503), .010, .0085, "head", skin, 4)
     else:
         ms.cyl((0, -.080, 1.528), (0, -.098, 1.512), .012, .006, "head", skin, 4)
+    def strand(rings, nm, first):
+        """Pramen s plynulými vahami: patra od 'first' přebírají kosti nm1..nm3."""
+        n0 = len(ms.bm.verts)
+        ms.loft(rings, "head", hair)
+        ms.bm.verts.ensure_lookup_table()
+        hb = ["head"] + [nm + str(i) for i in (1, 2, 3)]
+        for k in range(first, len(rings)):
+            j = k - first
+            for v in [ms.bm.verts[i] for i in range(n0 + k * 8, n0 + k * 8 + 8)]:
+                v[ms.dl].clear()
+                for b in (hb[min(j, 3)], hb[min(j + 1, 3)]):
+                    v[ms.dl][ms.bones.index(b)] = 1.0 if j >= 3 else .5
+
     if ZVYRAZ:
         # vlasy s pěšinkou: vysoké čelo, delší záda do špičky, prameny přes ramena do špičky
         ms.loft([(1.50, .086, .010, .098), (1.55, .091, .030, .104), (1.588, .089, .058, .104), (1.612, .078, .086, .098),
                  (1.634, .056, .066, .078), (1.655, .022, .028, .036)], "head", hair, n=10)
-        ms.loft([(1.60, .084, .030, .056, 0, .046), (1.47, .096, .085, .046, 0, .072), (1.36, .108, .062, .036, 0, .090),
-                 (1.26, .094, .024, .030, 0, .098), (1.19, .030, .014, .018, 0, .092)], "head", hair)
+        strand([(1.60, .084, .030, .056, 0, .046), (1.47, .096, .085, .046, 0, .072), (1.36, .108, .062, .036, 0, .090),
+                 (1.26, .094, .024, .030, 0, .098), (1.19, .030, .014, .018, 0, .092)], "vlasy_zada", 1)
         for s_ in (1, -1):
-            ms.loft([(1.628, .012, .020, .030, s_ * .036, -.036), (1.600, .018, .030, .044, s_ * .066, -.034), (1.555, .017, .026, .070, s_ * .083, -.026),
+            strand([(1.628, .012, .020, .030, s_ * .036, -.036), (1.600, .018, .030, .044, s_ * .066, -.034), (1.555, .017, .026, .070, s_ * .083, -.026),
                      (1.46, .020, .022, .060, s_ * .088, -.030), (1.36, .027, .020, .036, s_ * .090, -.064),
-                     (1.29, .022, .017, .022, s_ * .084, -.076), (1.225, .005, .005, .006, s_ * .074, -.080)], "head", hair)
+                     (1.29, .022, .017, .022, s_ * .084, -.076), (1.225, .005, .005, .006, s_ * .074, -.080)], "vlasy_L" if s_ > 0 else "vlasy_P", 3)
         # velká mašle s puntíky (stejná jako u kočky)
         for s_ in (1, -1):
             vs = [ms.bm.verts.new((s_ * x, y, z)) for x, y, z in (
