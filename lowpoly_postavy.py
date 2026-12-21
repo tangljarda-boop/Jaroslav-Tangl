@@ -19,11 +19,13 @@ import os
 import bpy
 import bmesh  # noqa: E402 (musí být až po bpy)
 from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 OUT = os.environ.get("LOWPOLY_OUT", "")
 PREVIEW = bool(os.environ.get("LOWPOLY_PREVIEW"))
 VYRAZ = bool(os.environ.get("MUZ_VYRAZ"))  # 1 = výrazový muž: velká hlava, viditelné oči, obočí, mimika
 ZVYRAZ = bool(os.environ.get("ZENA_VYRAZ"))  # 1 = výrazová žena ve stejném stylu
+KVYRAZ = bool(os.environ.get("KOCKA_VYRAZ"))  # 1 = výrazová kočka: přesně podle předlohy, oči, mimika, tlapky na IK
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -157,6 +159,35 @@ class Mesher:
         bmesh.ops.recalc_face_normals(self.bm, faces=faces)
         self._done({"verts": [v for row in vs for v in row]}, bone, m)
 
+    def tube(self, rings, m, n=8):
+        """Těleso podél dráhy v rovině YZ s plynulými váhami. ring = (střed, směr, a, f, b, {kost: váha});
+        a = půlšířka (X), f/b = rozměr na stranu směr × X a na opačnou. Nahoře i dole je ploška, ne hrana."""
+        vs, k0 = [], 1 / math.cos(math.pi / n)
+        for c, d, a, f, b, _ in rings:
+            e = Vector(d).normalized().cross(Vector((1, 0, 0)))
+            row = []
+            for k in range(n):
+                th = 2 * math.pi * (k + .5) / n
+                w = math.cos(th) * k0
+                row.append(self.bm.verts.new(Vector(c) + Vector((a * k0 * math.sin(th), 0, 0)) + e * (w * (f if w > 0 else b))))
+            vs.append(row)
+        fs = [self.bm.faces.new((p[k], p[(k + 1) % n], q[(k + 1) % n], q[k])) for p, q in zip(vs, vs[1:]) for k in range(n)]
+        fs += [self.bm.faces.new(vs[0][::-1]), self.bm.faces.new(vs[-1])]
+        bmesh.ops.recalc_face_normals(self.bm, faces=fs)
+        self._done({"verts": [v for row in vs for v in row]}, next(iter(rings[0][5])), m)
+        for row, rg in zip(vs, rings):
+            for v in row:
+                v[self.dl].clear()
+                for bn, w in rg[5].items():
+                    v[self.dl][self.bones.index(bn)] = w
+
+    def poly(self, pts, faces, bone, m):
+        vs = [self.bm.verts.new(p) for p in pts]
+        fs = [self.bm.faces.new([vs[i] for i in f]) for f in faces]
+        bmesh.ops.recalc_face_normals(self.bm, faces=fs)
+        self._done({"verts": vs}, bone, m)
+        return vs
+
     def cyl(self, p0, p1, r0, r1, bone, m, seg=6, squash=(1, 1)):
         """Komolý kužel z bodu p0 (poloměr r0) do p1 (poloměr r1); squash = zploštění (X, Y)."""
         p0, p1 = Vector(p0), Vector(p1)
@@ -218,9 +249,8 @@ def kosti_ruky(bones, w, d, palm, sd, s):
     bones.append(("ovl_pest" + sd, tuple(w + d * .04 * s + up), tuple(w + d * .12 * s + up), "hand" + sd, d.cross(palm).cross(d)))
 
 
-def ovladace(arm):
-    """Ovladače: ovl_pas a ovl_krk (otočení ±90°, krk i nahoru/dolů), ovl_pest.L/.R (ohne všechny prsty).
-    Rozdělí otočení na víc kostí; jednotlivé kosti jde dál natáčet i samostatně."""
+def nastroje_ovladacu(arm):
+    """Vrátí funkce ring (tvar ovladače), link (kost poslouchá ovladač) a setup (rozsah a vzhled ovladače)."""
     bpy.context.view_layer.update()
 
     def ring(name, rad, plane):
@@ -228,7 +258,7 @@ def ovladace(arm):
         if not me:
             me = bpy.data.meshes.new(name)
             pts = [(rad * math.cos(2 * math.pi * k / 24), rad * math.sin(2 * math.pi * k / 24)) for k in range(24)]
-            me.from_pydata([(x, 0, y) if plane == "XZ" else (0, x, y) for x, y in pts], [(k, (k + 1) % 24) for k in range(24)], [])
+            me.from_pydata([{"XZ": (x, 0, y), "YZ": (0, x, y), "XY": (x, y, 0)}[plane] for x, y in pts], [(k, (k + 1) % 24) for k in range(24)], [])
         return bpy.data.objects.get(name) or bpy.data.objects.new(name, me)
     pb = arm.pose.bones
 
@@ -251,6 +281,14 @@ def ovladace(arm):
         b.custom_shape, b.use_custom_shape_bone_size = shape, False
         b.color.palette = b.bone.color.palette = pal
         b.bone.use_deform = False
+    return ring, link, setup
+
+
+def ovladace(arm):
+    """Ovladače: ovl_pas a ovl_krk (otočení ±90°, krk i nahoru/dolů), ovl_pest.L/.R (ohne všechny prsty).
+    Rozdělí otočení na víc kostí; jednotlivé kosti jde dál natáčet i samostatně."""
+    ring, link, setup = nastroje_ovladacu(arm)
+    pb = arm.pose.bones
     setup("ovl_pas", ((-25, 25), (-90, 90), (-20, 20)), ring("Ovladac_pas", .26, "XZ"), "THEME09")
     setup("ovl_krk", ((-40, 40), (-90, 90), (-20, 20)), ring("Ovladac_krk", .20, "XZ"), "THEME04")
     # náklon hlavně na horní kosti, až po otočení: postava kývá tím směrem, kam se dívá
@@ -789,6 +827,287 @@ def build_cat():
     return finish(ms, arm, "Kocka"), arm
 
 
+# --------------------------------------------------------------------------- výrazová kočka (KOCKA_VYRAZ=1)
+K_SCALE, K_PIVOT = 1.25, Vector((0, -.105, .322))
+K_TLAPKY = {"tlapka_P.L": (.046, -.108, .004), "tlapka_P.R": (-.046, -.108, .004),
+            "tlapka_Z.L": (.050, .092, .004), "tlapka_Z.R": (-.050, .092, .004)}
+K_OCAS = [(.132, .268), (.156, .300), (.161, .345), (.155, .397), (.143, .440), (.135, .478), (.143, .515), (.168, .545)]
+
+
+def hk(p):
+    """Zvětšení hlavy kolem krku."""
+    return K_PIVOT + (Vector(p) - K_PIVOT) * K_SCALE
+
+
+def build_cat_vyraz():
+    b = [
+        ("koren", (0, 0, 0), (0, -.12, 0), None),
+        ("pelvis", (0, .110, .235), (0, .050, .238), "koren"),
+        ("spine", (0, .050, .238), (0, -.015, .238), "pelvis"),
+        ("spine2", (0, -.015, .238), (0, -.070, .240), "spine"),
+        ("chest", (0, -.070, .240), (0, -.135, .250), "spine2"),
+        ("neck", (0, -.105, .265), (0, -.105, .293), "chest"),
+        ("krk2", (0, -.105, .293), (0, -.105, .322), "neck"),
+        ("head", (0, -.105, .322), (0, -.105, .450), "krk2"),
+        ("ovl_krk", (0, -.105, .300), (0, -.105, .380), "chest"),
+        ("ovl_ocas", (0, .150, .290), (0, .150, .350), "pelvis"),
+    ]
+    for i in range(7):
+        b.append(("ocas%d" % (i + 1), (0, *K_OCAS[i]), (0, *K_OCAS[i + 1]), "ocas%d" % i if i else "pelvis"))
+    for sd, f in ((".L", lambda *v: v), (".R", lambda x, y, z: (-x, y, z))):
+        b += [
+            ("ucho" + sd, hk(f(.054, -.110, .415)), hk(f(.084, -.116, .484)), "head"),
+            ("masle" + sd, hk(f(.006, -.170, .452)), hk(f(.070, -.170, .452)), "head"),
+            ("f_upper" + sd, f(.046, -.092, .215), f(.046, -.076, .125), "chest"),
+            ("f_lower" + sd, f(.046, -.076, .125), f(.046, -.094, .034), "f_upper" + sd),
+            ("b_upper" + sd, f(.050, .092, .225), f(.050, .040, .148), "pelvis"),
+            ("b_lower" + sd, f(.050, .040, .148), f(.050, .124, .098), "b_upper" + sd),
+            ("tlapka_P" + sd, f(.046, -.108, .004), f(.046, -.150, .004), "koren"),
+            ("mch_P" + sd, f(.046, -.094, .034), f(.046, -.094, .054), "tlapka_P" + sd),
+            ("tlapka_Z" + sd, f(.050, .092, .004), f(.050, .050, .004), "koren"),
+            ("pata" + sd, f(.050, .100, .016), f(.050, .124, .098), "tlapka_Z" + sd),
+            ("mch_Z" + sd, f(.050, .124, .098), f(.050, .124, .118), "pata" + sd),
+        ]
+    bones = []                                            # osa X každé kosti v rovině YZ = světová X (stejné ovládání všude)
+    for n, h, t, p in b:
+        v = Vector(t) - Vector(h)
+        bones.append((n, h, t, p, Vector((0, -1, 0)) if n.startswith("masle") else Vector((1, 0, 0)).cross(v)))
+    arm = build_armature("Kocka", bones)
+    names = [q[0] for q in bones]
+    ms = Mesher(names)
+    fur, dark = mat("kocka_srst", "#5B443C"), mat("kocka_srst_tmava", "#2B1D19")
+    ear, inner = mat("kocka_ucho", "#7A3F1B"), mat("kocka_ucho_vnitrek", "#B0683C")
+    white = mat("kocka_bila", "#FFFFFF")
+    F, D, U = (0, -1, 0), (0, 0, -1), (0, 0, 1)
+
+    # trup podle předlohy: (y, horní z, dolní z, půlšířka, váhy)
+    trup = [(.151, .262, .208, .040, {"pelvis": 1}), (.134, .286, .172, .066, {"pelvis": 1}), (.087, .300, .150, .082, {"pelvis": 1}),
+            (.050, .302, .143, .084, {"pelvis": .5, "spine": .5}), (.015, .300, .138, .083, {"spine": 1}),
+            (-.015, .297, .135, .083, {"spine": .5, "spine2": .5}), (-.045, .297, .134, .085, {"spine2": 1}),
+            (-.075, .300, .135, .088, {"spine2": .5, "chest": .5}), (-.115, .300, .139, .087, {"chest": 1}),
+            (-.147, .288, .154, .073, {"chest": 1}), (-.166, .262, .188, .046, {"chest": 1})]
+    ms.tube([((0, y, (a + c) / 2), F, w, (a - c) / 2, (a - c) / 2, q) for y, a, c, w, q in trup], fur, 10)
+    # krk
+    ms.tube([((0, y, z), U, a, h, h, q) for z, y, a, h, q in (
+        (.262, -.098, .072, .062, {"chest": 1}), (.286, -.106, .066, .053, {"chest": .5, "neck": .5}), (.304, -.108, .062, .048, {"neck": .4, "krk2": .6}),
+        (.322, -.108, .060, .046, {"krk2": .5, "head": .5}), (.350, -.108, .056, .044, {"head": 1}))], fur, 8)
+    # hlava: řezy zezadu k nosu, každý = pravá půlka obrysu (x, z) shora dolů
+    rezy = [(-.064, ((.034, .418), (.056, .394), (.054, .346), (.030, .326))),
+            (-.098, ((.044, .440), (.080, .406), (.072, .350), (.050, .316))),
+            (-.150, ((.044, .436), (.079, .402), (.071, .348), (.052, .313))),
+            (-.183, ((.038, .414), (.064, .390), (.060, .350), (.042, .315))),
+            (-.201, ((.015, .368), (.028, .358), (.031, .341), (.021, .319))),
+            (-.212, ((.009, .363), (.016, .356), (.015, .342), (.008, .331)))]
+    pts = [hk((x_, y, z)) for y, q in rezy for x_, z in list(q) + [(-x, z) for x, z in q[::-1]]]
+    N = 8
+    ms.poly(pts, [tuple(range(N)), tuple(range(5 * N, 6 * N))] + [(i * N + k, i * N + (k + 1) % N, (i + 1) * N + (k + 1) % N, (i + 1) * N + k)
+                                                                for i in range(5) for k in range(N)], "head", fur)
+    # ocas
+    r_ = (.0235, .0205, .0195, .019, .0185, .018, .017, .011)
+    oc = []
+    for i, (y, z) in enumerate(K_OCAS):
+        p0, p1 = Vector((0, *K_OCAS[max(0, i - 1)])), Vector((0, *K_OCAS[min(7, i + 1)]))
+        w = {"ocas1": 1} if i == 0 else {"ocas7": 1} if i == 7 else {"ocas%d" % i: .5, "ocas%d" % (i + 1): .5}
+        oc.append(((0, y, z), p1 - p0, r_[i], r_[i], r_[i], w))
+    ms.tube(oc, fur, 6)
+    for sd, sg in ((".L", 1), (".R", -1)):
+        # přední noha, zadní noha (y, z, půlšířka, půlhloubka, váhy) a tlapky s tmavou podrážkou
+        for x, rings in ((.046, ((-.098, .235, .034, .046, {"chest": .5, "f_upper": .5}), (-.096, .175, .034, .037, {"f_upper": 1}),
+                                 (-.092, .128, .029, .032, {"f_upper": .5, "f_lower": .5}), (-.092, .088, .025, .026, {"f_lower": 1}),
+                                 (-.094, .034, .0225, .020, {"f_lower": .5, "tlapka_P": .5}), (-.096, .020, .022, .020, {"tlapka_P": 1}))),
+                         (.050, ((.096, .262, .024, .040, {"pelvis": .8, "b_upper": .2}), (.092, .222, .037, .050, {"pelvis": .4, "b_upper": .6}), (.082, .178, .042, .058, {"b_upper": 1}),
+                                 (.082, .142, .037, .047, {"b_upper": .5, "b_lower": .5}), (.111, .104, .029, .034, {"b_lower": .4, "pata": .6}),
+                                 (.114, .084, .026, .027, {"pata": 1}), (.104, .030, .0225, .019, {"pata": .6, "tlapka_Z": .4}),
+                                 (.102, .018, .022, .019, {"tlapka_Z": 1})))):
+            ms.tube([((sg * x, y, z), D, a, h, h, {(k if k in ("chest", "pelvis") else k + sd): w for k, w in q.items()})
+                     for y, z, a, h, q in rings], fur, 8)
+        for x, y, nm in ((.046, -.100, "tlapka_P"), (.050, .098, "tlapka_Z")):
+            for z0, z1, h0, h1, m in ((0, .006, .028, .028, dark), (.006, .029, .027, .015, fur)):
+                ms.loft([(z0, .025, h0, .022, sg * x, y), (z1, .025 if m == dark else .021, h1, .022 if m == dark else .018, sg * x, y)], nm + sd, m, n=8)
+            for dx in (-.0085, .0085):
+                ms.box((sg * x + dx, y - .0205, .014), (.0022, .008, .014), nm + sd, dark, (-29, 0, 0))
+        # ucho: tupý jehlan s vnitřkem
+        q = [hk((sg * x, y, z)) for x, y, z in ((.026, -.134, .428), (.080, -.134, .396), (.080, -.088, .396), (.026, -.086, .428),
+                                               (.077, -.122, .487), (.090, -.120, .482), (.088, -.110, .482), (.078, -.110, .487))]
+        ms.poly(q, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (0, 3, 2, 1)], "ucho" + sd, ear)
+        # mašle: křídlo s vypouklým středem
+        ob = ((.006, .010), (.032, .022), (.056, .038), (.067, .035), (.073, .012), (.072, -.018), (.066, -.034), (.056, -.036), (.032, -.021), (.006, -.010))
+        rot = Matrix.Rotation(math.radians(-13), 3, "X")
+        mp = lambda x, y, z: hk(Vector((sg * x, -.171, .452)) + rot @ Vector((0, y, z)))
+        q = [mp(x, -.004 - .004 * (x < .01), z) for x, z in ob] + [mp(x, .004 + .004 * (x < .01), z) for x, z in ob] + [mp(.050, -.015, 0), mp(.050, .010, 0)]
+        ms.poly(q, [(i, (i + 1) % 10, 20) for i in range(10)] + [(10 + i, 10 + (i + 1) % 10, 21) for i in range(10)]
+                + [(i, (i + 1) % 10, 10 + (i + 1) % 10, 10 + i) for i in range(10)], "masle" + sd, white)
+    ms.ball(hk((0, -.174, .452)), (.0205, .0165, .0170), "head", white, 2)
+    ms.bm.normal_update()
+    bvh = BVHTree.FromBMesh(ms.bm)
+    body = finish(ms, arm, "Kocka")
+    oblicej_kocky(arm, names, bvh, inner)
+    ovladace_kocky(arm)
+    return body, arm
+
+
+def oblicej_kocky(arm, names, bvh, inner):
+    """Oči s víčky, čumák, pusa, vousky a puntíky; tvarové klíče (0..1):
+    Mrk (1 = zavřené oči jako na předloze), Privrene, PohledL, PohledP, Zornice, Usmev, Mnau, Udiv."""
+    ms = Mesher(names)
+    KL = ("Mrk", "Privrene", "PohledL", "PohledP", "Zornice", "Usmev", "Mnau", "Udiv")
+    shapes = {k: {} for k in KL}
+    black, white, eye = mat("kocka_cerna", "#0A0606"), mat("kocka_bila", "#FFFFFF"), mat("kocka_oko", "#F3B21C")
+    lid, pink = mat("kocka_vicko", "#5F473F"), mat("kocka_ruzova", "#F06DB5")
+    red, tongue = mat("kocka_pusa", "#5A1720"), mat("kocka_jazyk", "#E0707C")
+
+    def na(x, z, off=.0015):
+        """Bod na povrchu hlavy při pohledu zepředu (x, z v měřítku předlohy)."""
+        q = hk((x, 0, z))
+        hit = bvh.ray_cast(Vector((q.x, -1, q.z)), Vector((0, 1, 0)))
+        loc, nor = (hit[0], hit[1]) if hit[0] else bvh.find_nearest(Vector((q.x, -.23, q.z)))[:2]
+        return loc + (nor if nor.y < 0 else -nor) * off, nor
+
+    def grid(fn, rows, cols, bone, m, keys):
+        vs = [[ms.bm.verts.new(fn(None, i, j)) for j in range(cols)] for i in range(rows)]
+        for i in range(rows - 1):
+            for j in range(cols - 1):
+                ms.bm.faces.new((vs[i][j], vs[i][j + 1], vs[i + 1][j + 1], vs[i + 1][j]))
+        ms._done({"verts": [v for row in vs for v in row]}, bone, m)
+        for k in keys:
+            for i in range(rows):
+                for j in range(cols):
+                    shapes[k][ms.tag(vs[i][j])] = Vector(fn(k, i, j))
+
+    for s_, sd in ((1, ".L"), (-1, ".R")):
+        c = hk((s_ * .040, -.1785, .385))
+        rx, ry, rz = .0330, .0290, .0345
+
+        def koule(x, z, rad, zvys, m, posun, sirka=None):     # terčík na povrchu oka
+            def vr(dx, dz, sx, sz):
+                def f(a, q):
+                    px, pz = (x + dx) + sx * q * math.cos(a), (z + dz) + sz * q * math.sin(a)
+                    y = -ry * math.sqrt(max(.02, 1 - (px / rx) ** 2 - (pz / rz) ** 2)) - zvys
+                    return Vector((c.x + px, c.y + y, c.z + pz))
+                return f
+            sx, sz = rad
+            var = {None: vr(0, 0, sx, sz)}
+            if posun:
+                var["PohledL"], var["PohledP"] = vr(posun, 0, sx, sz), vr(-posun, 0, sx, sz)
+            for k, v in (sirka or {}).items():
+                var[k] = vr(0, 0, *v)
+            q = [[None] + [(2 * math.pi * i / 12, 1) for i in range(12)] + [(2 * math.pi * i / 12, .55) for i in range(12)]]
+            body = {k: [f(0, 0)] + [f(a, g) for a, g in q[0][1:]] for k, f in var.items()}
+            vs = ms.poly(body[None], [(1 + i, 1 + (i + 1) % 12, 13 + (i + 1) % 12, 13 + i) for i in range(12)]
+                         + [(13 + i, 13 + (i + 1) % 12, 0) for i in range(12)], "head", m)
+            for k, pts in body.items():
+                if k:
+                    for v, p in zip(vs, pts):
+                        shapes[k][ms.tag(v)] = p
+        ms.ball(c, (rx, ry, rz), "head", white, 2)
+        koule(-s_ * .003, -.001, (.0268, .0282), .0013, eye, .0050)
+        koule(-s_ * .003, -.001, (.0125, .0190), .0019, black, .0080, {"Zornice": (.0034, .0215), "Udiv": (.0190, .0215)})
+        koule(-s_ * .003 + .0075, .0095, (.0058, .0058), .0026, white, .0085)
+
+        def vic(e0, a, i, n, dolni=False):
+            """Bod víčka: a = od koutku ke koutku, e0 = sklopení kolem spojnice koutků; vnější koutek je výš."""
+            e = math.radians(e0)
+            e = e - (math.radians(100) + e) * i / n if dolni else e + (math.radians(100) - e) * i / n
+            x, z, t = rx * 1.06 * math.sin(a), rz * 1.06 * math.cos(a) * math.sin(e), math.radians(7 * s_)
+            return Vector((c.x + x * math.cos(t) - z * math.sin(t), c.y - ry * 1.14 * math.cos(a) * math.cos(e) - .0006,
+                           c.z + x * math.sin(t) + z * math.cos(t)))
+        az = lambda j: math.radians(-90 + 180 * j / 10)
+        U0 = {None: 48, "Mrk": -33, "Privrene": 14, "Udiv": 64}
+        grid(lambda k, i, j: vic(U0[k], az(j), i, 5), 6, 11, "head", lid, ("Mrk", "Privrene", "Udiv"))
+        grid(lambda k, i, j: vic(-34 if k else -47, az(j), i, 3, True), 4, 11, "head", lid, ("Mrk",))
+
+        def linka(k, i, j):                                   # tmavý okraj víčka, po zavření obloučky z předlohy
+            ven = max(0, s_ * (j - 5) / 5)
+            p = vic(U0[k] + (9 + 7 * ven) * i, az(j), 0, 5)
+            return c + (p - c) * (1.05 + .02 * i) + Vector((s_ * .006 * ven * i, 0, .003 * ven * i))
+        grid(linka, 2, 11, "head", black, ("Mrk", "Privrene", "Udiv"))
+
+        # pusa: oblouček od středu ke koutku + otevřená tlamička
+        PU = {None: (.0165, -.0034, -.0015), "Usmev": (.0270, -.0070, .0095), "Mnau": (.0165, .0008, -.0040), "Udiv": (.0110, -.0010, -.0040)}
+
+        def oblouk(k, t):
+            w, d, kon = PU[k]
+            return s_ * w * t, .3365 + d * math.sin(math.pi * t) + kon * t * t
+
+        def cara(k, i, j):
+            x, z = oblouk(k, j / 8)
+            return na(x, z - .0024 * (i - .5) * (1 - .4 * j / 8), .0022)[0]
+        grid(cara, 2, 9, "head", black, ("Usmev", "Mnau", "Udiv"))
+
+        def tlama(k, i, j, h={"Mnau": .0205, "Udiv": .0075}, jaz=False):
+            x, z = oblouk(k, j / 8)
+            dol = h.get(k, 0) * math.sqrt(max(0, 1 - (j / 8) ** 2))
+            return na(x * (.72 if jaz else 1), z - dol * ((.52 + .44 * i) if jaz else i), .0014 if jaz else .0008)[0]
+        grid(tlama, 2, 9, "head", red, ("Usmev", "Mnau", "Udiv"))
+        grid(lambda k, i, j: tlama(k, i, j, jaz=True), 2, 9, "head", tongue, ("Usmev", "Mnau", "Udiv"))
+
+        # vousky (kořen, střed, konec) v měřítku předlohy
+        for z0, (mx, mz), (ex, ez) in ((.3545, (.054, .3715), (.080, .3725)), (.3520, (.068, .3660), (.110, .3520)),
+                                       (.3465, (.062, .3500), (.098, .3300)), (.3440, (.048, .3420), (.070, .3200))):
+            a, b_ = na(s_ * .0265, z0, .0005)[0], hk((s_ * ex, -.186, ez))
+            m_ = hk((s_ * mx, -.206, mz))
+            pts = [a * (1 - t) ** 2 + (m_ * 2 - (a + b_) / 2) * 2 * t * (1 - t) + b_ * t * t for t in (0, .25, .5, .75, 1)]
+            for i in range(4):
+                ms.cyl(pts[i], pts[i + 1], .0013 - .00025 * i, .00105 - .00025 * i, "head", white, 4)
+            ms.ball(a, (.002, .002, .002), "head", white)
+        # vnitřek ucha
+        q = [hk((s_ * x, y, z)) for x, y, z in ((.026, -.134, .428), (.080, -.134, .396), (.090, -.120, .482), (.077, -.122, .487))]
+        t = sum(q, Vector()) / 4 + Vector((s_ * .001, 0, -.002))
+        nr = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
+        nr = nr if nr.y < 0 else -nr
+        ms.poly([t + (p - t) * .66 + nr * .0012 for p in q], [(0, 1, 2, 3)], "ucho" + sd, inner)
+        # puntíky na mašli
+        for x, z in ((.021, .0095), (.024, -.0085), (.038, .017), (.040, -.003), (.042, -.021), (.055, .027), (.056, .008), (.057, -.014), (.057, -.0285), (.0665, .021), (.067, -.0035), (.0665, -.024)):
+            p, n_ = na(s_ * x, .452 + z, .0008)
+            n_ = n_ if n_.y < 0 else -n_
+            e1 = n_.cross(Vector((0, 0, 1))).normalized()
+            e2 = n_.cross(e1)
+            r_ = .0056 if abs(z) < .025 and x < .06 else .0046
+            ms.poly([p] + [p + (e1 * math.cos(a) + e2 * math.sin(a)) * r_ for a in (2 * math.pi * i / 10 for i in range(10))],
+                    [(0, 1 + i, 1 + (i + 1) % 10) for i in range(10)], "masle" + sd, pink)
+    # čumák a svislá linka
+    q = [na(x, z, .0035)[0] for x, z in ((-.0115, .3600), (.0115, .3600), (.0095, .3540), (0, .3465), (-.0095, .3540))]
+    zad = [p + Vector((0, .012, 0)) for p in q]
+    ms.poly(q + zad, [(0, 1, 2, 3, 4)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)], "head", black)
+    ms.poly([na(x, z, .0022)[0] for x, z in ((-.0011, .3480), (.0011, .3480), (.0011, .3355), (-.0011, .3355))], [(0, 1, 2, 3)], "head", black)
+
+    idx = ms.index_of()
+    data = {k: {idx[u]: p for u, p in d.items()} for k, d in shapes.items()}
+    obj = finish(ms, arm, "Kocka_Oblicej")
+    obj.shape_key_add(name="Basis")
+    for k in KL:
+        kb = obj.shape_key_add(name=k, from_mix=False)
+        kb.value = 0
+        for i, p in data[k].items():
+            kb.data[i].co = p
+    return obj
+
+
+def ovladace_kocky(arm):
+    """ovl_krk (otočení ±90°, nahoru/dolů), ovl_ocas (stočí nebo vychýlí celý ocas), tlapka_P/Z.L/.R (tlapky na IK:
+    když se pohne tělem – kost pelvis – zůstanou stát na zemi)."""
+    ring, link, setup = nastroje_ovladacu(arm)
+    pb = arm.pose.bones
+    setup("ovl_krk", ((-40, 40), (-90, 90), (-25, 25)), ring("Ovladac_kocka_krk", .15, "XZ"), "THEME04")
+    setup("ovl_ocas", ((-80, 80), (0, 0), (-80, 80)), ring("Ovladac_kocka_ocas", .055, "XZ"), "THEME09")
+    for b, otoc, naklon in (("neck", .3, 0), ("krk2", .3, .35), ("head", .4, .65)):
+        if naklon:
+            link("ovl_krk", b, naklon, "XZ", "Ovladac_naklon")
+        link("ovl_krk", b, otoc, "Y", "Ovladac_otoceni")
+    for i in range(1, 8):
+        link("ovl_ocas", "ocas%d" % i, .15 + .03 * i, "XZ")
+    for sd in (".L", ".R"):
+        for z, kost in (("P", "f_lower"), ("Z", "b_lower")):
+            c = pb[kost + sd].constraints.new("IK")
+            c.name, c.target, c.subtarget, c.chain_count, c.use_stretch, c.iterations = "Tlapka", arm, "mch_%s%s" % (z, sd), 2, False, 200
+            pb[kost + sd].lock_ik_y = pb[kost + sd].lock_ik_z = True
+            t = pb["tlapka_%s%s" % (z, sd)]
+            t.custom_shape, t.use_custom_shape_bone_size = ring("Ovladac_kocka_tlapka", .042, "XY"), False
+            t.color.palette = t.bone.color.palette = "THEME01"
+            pb["mch_%s%s" % (z, sd)].bone.hide = True
+            pb["mch_%s%s" % (z, sd)].bone.use_deform = False
+
+
 # =========================================================================== ANIMACE
 def E(x=0, y=0, z=0):
     return Euler((math.radians(x), math.radians(y), math.radians(z)), "XYZ").to_quaternion()
@@ -804,10 +1123,10 @@ def Q(*ops):
 class Animator:
     """Pózy zadávám jako rotace ve světových osách; převod do lokálního prostoru kosti je tady."""
 
-    def __init__(self, arm, root):
+    def __init__(self, arm, root, krome=()):
         self.arm, self.root, self.prev = arm, root, {}
         self.actions = []
-        volne = ("ovl_", "ukazovak", "prostrednik", "prstenik", "malik", "palec")     # zůstávají pro ruční ovládání
+        volne = ("ovl_", "ukazovak", "prostrednik", "prstenik", "malik", "palec", *krome)     # zůstávají pro ruční ovládání
         self.kosti = [pb for pb in arm.pose.bones if not pb.name.startswith(volne)]
         for pb in self.kosti:
             pb.rotation_mode = "QUATERNION"
@@ -824,7 +1143,8 @@ class Animator:
         self.act.use_fake_user = True
         ad.action = self.act
 
-    def key(self, frame, rots, root_loc=(0, 0, 0)):
+    def key(self, frame, rots, root_loc=(0, 0, 0), locs=None):
+        locs = {self.root: root_loc, **(locs or {})}              # posuny kostí ve světových osách
         for pb in self.kosti:
             R = pb.bone.matrix_local.to_3x3()
             q = (R.inverted() @ rots.get(pb.name, Quaternion()).to_matrix() @ R).to_quaternion()
@@ -833,8 +1153,8 @@ class Animator:
             self.prev[pb.name] = q
             pb.rotation_quaternion = q
             pb.keyframe_insert("rotation_quaternion", frame=frame)
-            if pb.name == self.root:
-                pb.location = R.inverted() @ Vector(root_loc)
+            if pb.name in locs:
+                pb.location = R.inverted() @ Vector(locs[pb.name])
                 pb.keyframe_insert("location", frame=frame)
 
     def end(self, length, cyclic=True):
@@ -1009,6 +1329,161 @@ def animate_cat(arm):
     return an
 
 
+def animate_cat_vyraz(arm):
+    """Idle, Walk (čtyřdobý krok), Jump (parabola podle gravitace), Sed. Tlapky vede IK, takže neprokluzují."""
+    an = Animator(arm, "pelvis", ("f_", "b_", "mch_"))
+    STOJI = {k: (0, 0, 0) for k in K_TLAPKY}                 # i stojící tlapky se klíčují, jinak zdědí polohu z jiné akce
+    P0 = arm.data.bones["pelvis"].head_local.copy()
+    T0 = {k: Vector(v) for k, v in K_TLAPKY.items()}
+
+    def ocas(x=0, z=0, faze=0, vlna=0, t=0, konec=0):
+        """x = sklon dozadu (+ dopředu), z = výchylka do strany, vlna = vlnění postupující ke špičce."""
+        return {"ocas%d" % i: E(x=x / 7 + konec * max(0, i - 4) / 3, y=z / 7 + vlna * (.35 + .12 * i) * S(t, faze - .55 * i)) for i in range(1, 8)}
+
+    # ---- Idle (3 s): dýchání, vlnění ocasu, rozhlédnutí, cuknutí ucha
+    an.begin("Idle")
+    for i in range(37):
+        t = i / 36
+        d = S(2 * t)
+        r = ocas(vlna=9, t=t)
+        r["chest"], r["neck"] = E(x=-.9 * d), E(x=.9 * d)
+        r["head"] = Q(("z", 7 * S(t)), ("y", 2.5 * S(t, .8)), ("x", 1.5 * S(t, 1.7)))
+        r["ucho.L"] = E(z=-16 * math.exp(-((t - .30) / .018) ** 2) - 9 * math.exp(-((t - .37) / .018) ** 2))
+        r["ucho.R"] = E(z=16 * math.exp(-((t - .72) / .018) ** 2))
+        r["masle.L"], r["masle.R"] = E(y=1.5 * S(t, .3)), E(y=-1.5 * S(t, .3))
+        an.key(1 + 2 * i, r, (0, 0, .0016 * d), STOJI)
+    an.end(73)
+
+    # ---- Walk (1 s): pravidelný čtyřdobý krok, noha stojí 64 % cyklu a jede dozadu stálou rychlostí
+    an.begin("Walk")
+    krok, stoj = .120, .64
+    for i in range(25):
+        t = i / 24
+        locs, r = {}, ocas(x=-6, vlna=9, t=t)
+        for nm, ph in (("tlapka_Z.L", 0), ("tlapka_P.L", .25), ("tlapka_Z.R", .5), ("tlapka_P.R", .75)):
+            u, zad = (t - ph) % 1, "_Z" in nm
+            if u < stoj:
+                y, z, rx = krok * (u / stoj - .5), 0, 0
+                if zad:
+                    r["pata" + nm[-2:]] = E(x=16 * max(0, u / stoj - .55) / .45)      # pata se před odrazem zvedá
+            else:
+                q = (u - stoj) / (1 - stoj)
+                e = q * q * (3 - 2 * q)
+                y, z, rx = krok * (.5 - e), .034 * math.sin(math.pi * q) ** 1.2, 34 * math.sin(math.pi * q) * (1 - q)
+                if zad:
+                    r["pata" + nm[-2:]] = E(x=16 * (1 - q) ** 2)
+            r[nm], locs[nm] = E(x=rx), (0, y, z)
+        r["pelvis"], r["spine"], r["chest"] = Q(("z", 2.5 * S(t)), ("y", 2.2 * S(t, .5))), E(z=-2.5 * S(t)), Q(("z", -2.5 * S(t, -.6)), ("y", 2 * S(t, 2)))
+        r["neck"] = E(x=2 * S(2 * t, .6))
+        r["head"] = Q(("z", 2.5 * S(t, -.6)), ("x", -2 * S(2 * t, .6)))
+        r["masle.L"], r["masle.R"] = E(y=5 * S(2 * t, -.8)), E(y=-5 * S(2 * t, -.8))
+        r["ucho.L"], r["ucho.R"] = E(x=3 * S(2 * t, -.6)), E(x=3 * S(2 * t, -.6))
+        an.key(1 + i, r, (0, 0, -.007 + .004 * S(2 * t, .4)), locs)
+    an.end(25)
+
+    # ---- Jump: přikrčení, odraz zadníma nohama, parabola (g = 9,81), dopad nejdřív předníma, usazení
+    an.begin("Jump")
+    odraz, let, KON = 17, 12, -.86                          # KON = o kolik dopředu kočka doskočí
+    g = 9.81 / 24 ** 2                                       # tíhové zrychlení v m/snímek²
+    dopad, konec = odraz + let, 54
+
+    def mix(ks, f):
+        for (a, va), (b_, vb) in zip(ks, ks[1:]):
+            if f <= b_:
+                u = min(1, max(0, (f - a) / (b_ - a)))
+                u = u * u * (3 - 2 * u)
+                return va + (vb - va) * u
+        return ks[-1][1]
+    def telo(f):
+        """Posun těžiště a náklon trupu: přikrčení, zrychlující odraz, parabola, stlačení po dopadu."""
+        sklon = mix([(1, 0), (9, 5), (13, 6), (17, -26), (23, -2), (28, 17), (29, 16), (32, 4), (38, 0)], f)
+        if f <= 13:
+            return mix([(1, 0), (9, .035), (13, .035)], f), mix([(1, 0), (9, -.080), (13, -.086)], f), sklon
+        if f <= odraz:
+            q = ((f - 13) / 4) ** 2
+            return .035 - .105 * q, -.086 + .121 * q, sklon
+        y1 = KON + .075
+        if f <= dopad:
+            t = f - odraz
+            return -.070 + (y1 + .070) * t / let, .035 + g / 2 * t * (let - t) - .030 * t / let, sklon
+        k = f - dopad
+        return KON + .075 * math.exp(-k / 1.5), .005 * math.exp(-k) - .090 * k * math.exp(-k / 2.2) * min(1, (konec - f) / 8), sklon
+
+    def vuci_telu(p0, posun, f):
+        """Poloha tlapky v souřadnicích trupu."""
+        y, z, sk = telo(f)
+        return Matrix.Rotation(math.radians(-sk), 3, "X") @ (p0 + Vector(posun) - P0 - Vector((0, y, z)))
+    for f in range(1, konec + 1):
+        u = min(1, max(0, (f - odraz) / let))
+        dy, dz, sklon = telo(f)
+        B, r, locs = Matrix.Rotation(math.radians(sklon), 3, "X"), {"pelvis": E(x=sklon)}, {}
+        hrb = mix([(1, 0), (10, 7), (17, -6), (23, 6), (29, -4), (34, 7), (44, 0)], f)
+        r["spine"], r["spine2"], r["chest"] = E(x=-hrb), E(x=hrb * .5), E(x=hrb)
+        r["neck"], r["head"] = E(x=-sklon * .35 - hrb * .3), E(x=-sklon * .5 + mix([(1, 0), (12, -8), (17, 0), (29, 4), (33, 9), (44, 0)], f))
+        for nm, p0 in T0.items():
+            zad, sd = "_Z" in nm, nm[-2:]
+            f0, f1 = (odraz, dopad + 3) if zad else (odraz - 3, dopad)           # kdy noha opustí zem a kdy dopadne
+            if f <= f0 or f >= f1:
+                locs[nm], rx = Vector((0, 0 if f <= f0 else KON, 0)), 0
+            else:                                                                 # ve vzduchu se drží trupu, uprostřed se skrčí
+                w = (f - f0) / (f1 - f0)
+                e, o = w * w * (3 - 2 * w), math.sin(math.pi * w)
+                of = vuci_telu(p0, (0, 0, 0), f0).lerp(vuci_telu(p0, (0, KON, 0), f1), e)
+                of += Vector((0, -.020 * o, .050 * o)) if zad else Vector((0, -.010 * o, .055 * o))
+                locs[nm] = P0 + Vector((0, dy, dz)) + B @ of - p0
+                locs[nm].z = max(0, locs[nm].z)
+                rx = 60 * (1 - w) ** 2 * min(1, w * 6) + 10 * o if zad else 50 * math.sin(math.pi * min(1, w * 1.1)) * (w < .91)
+            r[nm] = E(x=rx)
+            if zad:
+                r["pata" + sd] = E(x=mix([(1, 0), (9, -20), (13, -20), (17, 24), (22, 0), (dopad + 3, 0), (dopad + 6, -16), (44, 0)], f))
+        r.update(ocas(x=mix([(1, 0), (11, -30), (17, -75), (22, -90), (29, -20), (33, 30), (39, -22), (45, 8), (54, 0)], f),
+                      vlna=5 * u * (1 - u) * 4, t=u, konec=mix([(1, 0), (13, -10), (19, 18), (25, -8), (31, 22), (37, -14), (44, 5), (54, 0)], f)))
+        us = mix([(1, 0), (13, 6), (20, -26), (28, -14), (32, 12), (37, -6), (44, 0)], f)
+        r["ucho.L"], r["ucho.R"] = E(x=us), E(x=us)
+        mv = mix([(1, 0), (17, 10), (23, -14), (29, -8), (32, 20), (37, -11), (42, 6), (50, 0)], f)
+        r["masle.L"], r["masle.R"] = E(y=mv), E(y=-mv)
+        an.key(f, r, (0, dy, dz), locs)
+    an.end(konec + 1)
+
+    def ocas_na_zemi(posun, sklon):
+        """Natočení ocasu tak, aby v sedu ležel na zemi a ovinul se kolem levého boku k předním tlapkám."""
+        kosti = [arm.data.bones["ocas%d" % i] for i in range(1, 8)]
+        G = Matrix.Rotation(math.radians(sklon), 3, "X").to_quaternion()
+        p, out = P0 + Vector(posun) + G @ (kosti[0].head_local - P0), {}
+        for bn, az in zip(kosti, (12, 38, 68, 98, 128, 152, 170)):
+            d0 = bn.tail_local - bn.head_local
+            el = max(math.radians(-58), math.asin(max(-1, min(1, (.0250 - p.z) / d0.length))))
+            az = math.radians(az)
+            d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+            G2 = (G @ d0).rotation_difference(d) @ G
+            out[bn.name], p, G = G.inverted() @ G2, p + d * d0.length, G2
+        return out
+
+    # ---- Sed: posadí se, ocas ovine k tlapkám, pak zůstane sedět
+    an.begin("Sed")
+    ovin = ocas_na_zemi((0, .010, -.146), -47)
+    for i in range(25):
+        f = 1 + 2 * i
+        v = mix([(1, 0), (27, 1)], f)
+        dob = math.exp(-max(0, f - 27) / 5) * math.sin(max(0, f - 27) * .5)
+        sk = -47 * v
+        r = {"pelvis": E(x=sk), "spine": E(x=6 * v), "spine2": E(x=6 * v), "chest": E(x=9 * v), "neck": E(x=12 * v), "head": E(x=14 * v + 3 * dob)}
+        locs = {}
+        for sd, sg in ((".L", 1), (".R", -1)):
+            kr = mix([(1, 0), (13, 0), (21, 1)] if sg > 0 else [(1, 0), (7, 0), (15, 1)], f)
+            zv = .022 * math.sin(math.pi * kr)
+            locs["tlapka_P" + sd] = (-sg * .010 * kr, .052 * kr, zv)
+            locs["tlapka_Z" + sd] = (sg * .012 * v, -.062 * v, 0)
+            r["pata" + sd] = E(x=-60 * v)
+        vo = mix([(1, 0), (35, 1)], f)
+        r.update({kn: Quaternion().slerp(q, vo) @ E(y=9 * vo * (1 - vo) * j) for j, (kn, q) in enumerate(ovin.items())})
+        r["masle.L"], r["masle.R"] = E(y=8 * dob), E(y=-8 * dob)
+        an.key(f, r, (0, .010 * v, -.146 * v - .003 * dob), locs)
+    an.end(49)
+    an.to_nla("Idle")
+    return an
+
+
 # =========================================================================== SCÉNA
 def add_light(name, kind, loc, energy, color=(1, 1, 1), size=3):
     ld = bpy.data.lights.new(name, kind)
@@ -1055,12 +1530,12 @@ def build_scene():
 
 man, man_arm = build_man()
 woman, woman_arm = build_woman()
-cat, cat_arm = build_cat()
+cat, cat_arm = build_cat_vyraz() if KVYRAZ else build_cat()
 man_arm.location.x, woman_arm.location.x, cat_arm.location.x = -1.15, 0.0, 0.95
 bpy.context.view_layer.objects.active = man_arm
 man_an = {pb.name for pb in animate_biped(man_arm, 80).kosti}
 animate_biped(woman_arm, 48)
-animate_cat(cat_arm)
+(animate_cat_vyraz if KVYRAZ else animate_cat)(cat_arm)
 if not os.environ.get("NO_STAGE"):  # NO_STAGE=1: bez podlahy/světel/kamery (video_system.py si je staví sám)
     build_scene()
 
