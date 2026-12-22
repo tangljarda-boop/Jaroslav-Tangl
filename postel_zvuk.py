@@ -91,7 +91,7 @@ vzor(15.0, 18.2, .16, PLIZ, .13, [45, 45, 40, 40])
 vzor(18.9, 23.4, .125, [57, 57, 60, 57, 57, 57, 63, 62], .15, [45, 45, 44, 44])
 vzor(25.9, 28.0, .11, [57, 60, 63, 66, 69, 66, 63, 60], .17, [45, 44, 43, 42])
 for t0, n, d in ((28.6, 76, .8), (29.4, 74, .5), (29.9, 72, .8), (30.8, 71, .55), (31.35, 69, 1.0), (32.4, 72, .7), (33.1, 71, .5), (33.6, 68, .55), (34.15, 69, 1.1)):
-    add(hudba, t0, housle(nota(n), d), .055)
+    add(hudba, t0, housle(nota(n), d), .15)
 vzor(36.0, 38.5, .10, [57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81], .14)
 vzor(44.0, 47.6, .11, [69, 72, 75, 72, 69, 66, 63, 66], .15, [45, 39, 45, 38])
 for t0, n in ((47.8, 57), (48.35, 56), (48.9, 55), (49.5, 53)):
@@ -221,7 +221,7 @@ if hlas.any():
     duck = 1 - .55 * np.clip(ob / .03, 0, 1)
 else:
     duck = 1
-mix = hlas + (hudba * .55 + efekty * .62) * duck
+mix = hlas + (hudba * .55 + efekty * .75) * duck
 mix[-int(.03 * SR):] *= np.linspace(1, 0, int(.03 * SR))      # tvrdý konec bez lupnutí
 wav = os.path.join(D, "zvuk.wav")
 with wave.open(wav, "wb") as w:
@@ -237,8 +237,8 @@ def hlasitost(filtr):
 
 zisk = 0.
 for _ in range(4):                                            # dorovnat na −14 LUFS i po limiteru
-    zisk += -14 - hlasitost(f"volume={zisk}dB,alimiter=limit=0.8:level=0:attack=2:release=60,")[0]
-af = f"volume={zisk}dB,alimiter=limit=0.8:level=0:attack=2:release=60"
+    zisk += -14 - hlasitost(f"volume={zisk}dB,alimiter=limit=0.76:level=0:attack=2:release=60,")[0]
+af = f"volume={zisk}dB,alimiter=limit=0.76:level=0:attack=2:release=60"
 print("HLASITOST LUFS, špička:", hlasitost(af + ","))
 
 # ---------------------------------------------------------------------------- titulky: jedno slovo, bílé s tlustým černým okrajem
@@ -249,7 +249,7 @@ PlayResX: 1080
 PlayResY: 1920
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
-Style: S,Inter Black,92,&H00FFFFFF,&H00100C0A,&H80000000,0,1,9,3,8,60,60,1150
+Style: S,Inter Black,92,&H00FFFFFF,&H00100C0A,&H80000000,0,1,9,3,8,60,60,1235
 [Events]
 Format: Layer, Start, End, Style, Text
 """
