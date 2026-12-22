@@ -1,0 +1,100 @@
+# Low-poly postava „Taxi“ – bez vousů, šedá mikina, modré džíny a taxi kšiltovka
+# A-póza (paže 45° pod vodorovnou), výška 1,82 m s kšiltovkou, stylizovaná velká hlava podle předlohy
+# Sculta-Pipe: osa Z nahoru, předek = -Y, levá strana postavy = +X (_L)
+# Barvy jsou lineární (glTF); džíny = #1560BD, tmavé prošití = #354B6D
+def oct(rx,ry,cx=0,cy=0)=[(cx+rx*cos(i*pi/4+pi/8), cy+ry*sin(i*pi/4+pi/8)) for i in range(8)]
+def fsec(hx,hy)=[(-hx,-hy*0.6),(-hx*0.6,-hy),(hx*0.6,-hy),(hx,-hy*0.6),(hx,hy*0.6),(hx*0.6,hy),(-hx*0.6,hy),(-hx,hy*0.6)]
+def sec(rx,ry,cy)=[(rx*a, cy+ry*b) for (a,b) in [(-0.6,-1),(0.6,-1),(0.95,-0.62),(1,0.1),(0.82,0.78),(0,1),(-0.82,0.78),(-1,0.1),(-0.95,-0.62)]]
+def ell(rx,rz,cx,cz)=[(cx+rx*cos(2*pi*i/12), cz+rz*sin(2*pi*i/12)) for i in range(12)]
+def plate(poly,yb,yf)=extrude2d(poly,-yb,-yf) | rot(90,0,0)
+
+# ---------- hlava: velká kreslená, plochá přední část obličeje (y = -0.115 mezi z 1.60 a 1.70)
+def hlava_tvar(d)=loft([(1.462,sec(0.068+d,0.05+d,-0.04)),(1.485,sec(0.1+d,0.086+d,-0.026)),(1.525,sec(0.116+d,0.103+d,-0.01)),(1.56,sec(0.12+d,0.11+d,-0.004)),(1.60,sec(0.125+d,0.115+d,0)),(1.70,sec(0.125+d,0.115+d,0)),(1.75,sec(0.112+d,0.108+d,0.004)),(1.785,sec(0.075+d,0.075+d,0.008)),(1.80,sec(0.03+d,0.03+d,0.01))])
+hlava = hlava_tvar(0) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+usi = [box(0.024,0.045,0.062,at=(s*0.128,0.022,1.645)) for s in [-1,1]] | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+krk = cyl(0.056,0.10,segs=8,at=(0,0.012,1.43)) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+nos = loft([(1.583,[(-0.021,-0.11),(0,-0.149),(0.021,-0.11)]),(1.645,[(-0.008,-0.11),(0,-0.121),(0.008,-0.11)])]) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+
+# ---------- oči: černý obrys, bělmo, zelená duhovka, zornice, odlesk
+oci_obrys = [plate(ell(0.0335,0.0315,s*0.045,1.643),-0.109,-0.1175) for s in [-1,1]] | mat("obrys", color=(0.01,0.01,0.012), roughness=0.5)
+oci = [plate(ell(0.0295,0.0278,s*0.045,1.643),-0.109,-0.1195) for s in [-1,1]] | mat("oci_bile", color=(0.92,0.92,0.9), roughness=0.35)
+duhovky = [plate(ell(0.0168,0.0172,s*0.045+0.003,1.646),-0.109,-0.1207) for s in [-1,1]] | mat("duhovky_zelene", color=(0.03,0.32,0.05), roughness=0.3)
+zornice = [plate(ell(0.0085,0.0088,s*0.045+0.003,1.646),-0.109,-0.1217) for s in [-1,1]] | mat("zornice", color=(0.01,0.01,0.01), roughness=0.2)
+odlesky = [plate(ell(0.0038,0.0038,s*0.045+0.009,1.653),-0.109,-0.1224) for s in [-1,1]] | mat("odlesk", color=(1,1,1), roughness=0.1)
+oboci = [box(0.058,0.014,0.012,at=(s*0.046,-0.117,1.688),rot=(0,-s*7,0)) for s in [-1,1]] | mat("oboci", color=(0.20,0.085,0.035), roughness=0.95)
+
+# ---------- usmátá pusa se zuby a rty, krátké vlasy pod kšiltovkou
+rty = plate([(-0.052,1.558),(-0.046,1.537),(-0.032,1.518),(-0.013,1.509),(0.013,1.509),(0.032,1.518),(0.046,1.537),(0.052,1.558),(0,1.561)],-0.104,-0.1166) | mat("rty", color=(0.55,0.17,0.12), roughness=0.55)
+pusa = plate([(-0.046,1.554),(-0.041,1.538),(-0.029,1.522),(-0.012,1.514),(0.012,1.514),(0.029,1.522),(0.041,1.538),(0.046,1.554)],-0.104,-0.1176) | mat("pusa", color=(0.32,0.012,0.018), roughness=0.6)
+zuby = plate([(-0.037,1.543),(0.037,1.543),(0.041,1.554),(-0.041,1.554)],-0.104,-0.1186) | mat("zuby", color=(0.88,0.86,0.82), roughness=0.3)
+vlasy = union([hlava_tvar(0.005) | intersect(box(0.4,0.24,0.14,at=(0,0.085,1.65))), hlava_tvar(0.005) | intersect(box(0.4,0.2,0.07,at=(0,0.13,1.555)))]) | mat("vlasy", color=(0.20,0.085,0.035), roughness=0.95)
+
+# ---------- taxi kšiltovka: žlutá koruna, šachovnicový pruh, nápis TAXI, zakřivený kšilt
+def koruna(d)=loft([(1.712-d,sec(0.136+d,0.128+d,0.004)),(1.745,sec(0.134+d,0.127+d,0.004)),(1.785,sec(0.115+d,0.11+d,0.008)),(1.81,sec(0.075+d,0.075+d,0.012)),(1.822+d,sec(0.02+d,0.02+d,0.014))])
+cepice = koruna(0) | mat("taxi_zluta", color=(0.95,0.58,0.004), roughness=0.6)
+knoflik = cyl(0.012,0.008,segs=8,at=(0,0.014,1.824)) | mat("taxi_cerna", color=(0.012,0.012,0.012), roughness=0.6)
+def klin(k)=[(0.1*cos(2*pi*k/40),0.004+0.1*sin(2*pi*k/40)),(0.3*cos(2*pi*k/40),0.004+0.3*sin(2*pi*k/40)),(0.3*cos(2*pi*(k+1)/40),0.004+0.3*sin(2*pi*(k+1)/40)),(0.1*cos(2*pi*(k+1)/40),0.004+0.1*sin(2*pi*(k+1)/40))]
+def kostka(k,r)=koruna(0.0025) | intersect(extrude2d(klin(k),1.70+r*0.0225,1.7225+r*0.0125))
+kostky_cerne_1 = [kostka(2*i,0) for i in range(20)] | mat("taxi_cerna", color=(0.012,0.012,0.012), roughness=0.6)
+kostky_cerne_2 = [kostka(2*i+1,1) for i in range(20)] | mat("taxi_cerna", color=(0.012,0.012,0.012), roughness=0.6)
+kostky_bile_1 = [kostka(2*i+1,0) for i in range(20)] | mat("taxi_bila", color=(0.9,0.9,0.88), roughness=0.6)
+kostky_bile_2 = [kostka(2*i,1) for i in range(20)] | mat("taxi_bila", color=(0.9,0.9,0.88), roughness=0.6)
+def pismeno(poly)=koruna(0.0025) | intersect(plate(poly,0.0,-0.3))
+napis = [pismeno(p) for p in [[(-0.053,1.766),(-0.031,1.766),(-0.031,1.773),(-0.053,1.773)],[(-0.0452,1.742),(-0.0388,1.742),(-0.0388,1.767),(-0.0452,1.767)],[(-0.024,1.742),(-0.0175,1.742),(-0.0095,1.773),(-0.0155,1.773)],[(-0.0005,1.742),(0.006,1.742),(-0.0025,1.773),(-0.0085,1.773)],[(-0.018,1.75),(-0.001,1.75),(-0.001,1.7555),(-0.018,1.7555)],[(0.013,1.742),(0.0205,1.742),(0.041,1.773),(0.0335,1.773)],[(0.0335,1.742),(0.041,1.742),(0.0205,1.773),(0.013,1.773)],[(0.0465,1.742),(0.053,1.742),(0.053,1.773),(0.0465,1.773)]]] | mat("taxi_cerna", color=(0.012,0.012,0.012), roughness=0.6)
+def kshilt(dz)=sheet([[(-0.13,-0.067,1.712+dz),(-0.112,-0.093,1.714+dz),(-0.08,-0.119,1.716+dz),(0,-0.12,1.716+dz),(0.08,-0.119,1.716+dz),(0.112,-0.093,1.714+dz),(0.13,-0.067,1.712+dz)],[(-0.138,-0.10,1.70+dz),(-0.118,-0.155,1.703+dz),(-0.075,-0.185,1.707+dz),(0,-0.195,1.708+dz),(0.075,-0.185,1.707+dz),(0.118,-0.155,1.703+dz),(0.138,-0.10,1.70+dz)],[(-0.128,-0.118,1.684+dz),(-0.102,-0.185,1.69+dz),(-0.06,-0.222,1.695+dz),(0,-0.232,1.698+dz),(0.06,-0.222,1.695+dz),(0.102,-0.185,1.69+dz),(0.128,-0.118,1.684+dz)]],t=0.007)
+stitek = kshilt(0) | mat("taxi_zluta", color=(0.95,0.58,0.004), roughness=0.6)
+stitek_spodek = kshilt(-0.005) | mat("taxi_cerna", color=(0.012,0.012,0.012), roughness=0.6)
+
+# ---------- mikina: volný trup, žebrovaný lem, klokaní kapsa, kapuce na zádech, límec, šňůrky
+def trup(d)=loft([(0.858,oct(0.207+d,0.143+d)),(0.95,oct(0.21+d,0.145+d)),(1.10,oct(0.212+d,0.142+d)),(1.25,oct(0.222+d,0.14+d)),(1.34,oct(0.222+d,0.13+d)),(1.40,oct(0.17+d,0.105+d)),(1.445,oct(0.10+d,0.085+d))])
+mikina = trup(0) | mat("mikina_seda", color=(0.30,0.30,0.31), roughness=0.95)
+lem_mikiny = loft([(0.80,oct(0.20,0.137)),(0.865,oct(0.203,0.139))]) | mat("mikina_zebrovani", color=(0.235,0.235,0.245), roughness=0.95)
+kapsa = trup(0.007) | intersect(plate([(-0.14,0.885),(0.14,0.885),(0.10,1.06),(-0.10,1.06)],0.0,-0.3)) | mat("mikina_seda", color=(0.30,0.30,0.31), roughness=0.95)
+kapuce = loft([(1.30,oct(0.10,0.03,0,0.12)),(1.36,oct(0.16,0.07,0,0.10)),(1.44,oct(0.155,0.085,0,0.075)),(1.50,oct(0.12,0.07,0,0.08)),(1.535,oct(0.06,0.04,0,0.09))]) | mat("mikina_seda", color=(0.30,0.30,0.31), roughness=0.95)
+limec = loft([(1.39,oct(0.125,0.12)),(1.43,oct(0.13,0.125,0,0.005)),(1.47,oct(0.105,0.10,0,0.02))]) | cut(cyl(0.062,0.2,segs=8,at=(0,0.01,1.45))) | cut(plate([(-0.055,1.48),(0,1.405),(0.055,1.48)],0.0,-0.3)) | mat("mikina_zebrovani", color=(0.235,0.235,0.245), roughness=0.95)
+snurky = [box(0.0065,0.0065,0.19,at=(s*0.032,-0.129,1.31),rot=(-5,0,0)) for s in [-1,1]] | mat("snurky", color=(0.85,0.85,0.83), roughness=0.8)
+koncovky = [box(0.0088,0.0088,0.024,at=(s*0.032,-0.1377,1.203),rot=(-5,0,0)) for s in [-1,1]] | mat("kov", color=(0.55,0.55,0.57), metallic=0.8, roughness=0.35)
+def rukav(s)=loft([(-0.04,oct(0.075,0.075)),(0.02,oct(0.078,0.078)),(0.12,oct(0.072,0.072)),(0.24,oct(0.066,0.066)),(0.30,oct(0.064,0.064)),(0.44,oct(0.057,0.057)),(0.465,oct(0.055,0.055))]) | rot(0,s*135,0) | move(s*0.185,0,1.37) | mat("mikina_seda", color=(0.30,0.30,0.31), roughness=0.95)
+def manzeta(s)=loft([(0.455,oct(0.048,0.048)),(0.505,oct(0.0435,0.0435))]) | rot(0,s*135,0) | move(s*0.185,0,1.37) | mat("mikina_zebrovani", color=(0.235,0.235,0.245), roughness=0.95)
+rukav_L = rukav(1)
+rukav_R = rukav(-1)
+manzeta_L = manzeta(1)
+manzeta_R = manzeta(-1)
+
+# ---------- ruce: zápěstí, dlaň, prsty (3 články), palec
+def ruka(s)=union([loft([(0.44,oct(0.036,0.036)),(0.505,oct(0.032,0.034))]), loft([(0.495,fsec(0.016,0.034)),(0.54,fsec(0.017,0.042)),(0.60,fsec(0.014,0.044))])]) | rot(0,s*135,0) | move(s*0.185,0,1.37) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+def prst(s,x0,y,a,b,c,w,th)=loft([(0,fsec(th,w)),(a,fsec(th*0.95,w*0.95)),(a+b,fsec(th*0.88,w*0.88)),(a+b+c-0.005,fsec(th*0.8,w*0.82)),(a+b+c,fsec(th*0.45,w*0.5))]) | rot(0,s*135,0) | move(s*(0.185+x0*0.7071),y,1.37-x0*0.7071) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+def palec(s)=loft([(0,fsec(0.0105,0.012)),(0.03,fsec(0.0105,0.0115)),(0.058,fsec(0.0095,0.0105)),(0.077,fsec(0.0085,0.0092)),(0.082,fsec(0.0045,0.005))]) | rot(0,s*90,0) | rot(0,0,-s*30) | rot(0,s*45,0) | move(s*(0.185+0.535*0.7071),-0.03,1.37-0.535*0.7071) | mat("kuze", color=(0.82,0.49,0.35), roughness=0.7)
+ruka_L = ruka(1)
+ruka_R = ruka(-1)
+f_index_L = prst(1,0.598,-0.0315,0.032,0.026,0.021,0.0095,0.0088)
+f_middle_L = prst(1,0.601,-0.0105,0.035,0.029,0.023,0.0095,0.0088)
+f_ring_L = prst(1,0.598,0.0105,0.033,0.027,0.022,0.009,0.0085)
+f_pinky_L = prst(1,0.59,0.031,0.026,0.021,0.018,0.0085,0.008)
+thumb_L = palec(1)
+f_index_R = prst(-1,0.598,-0.0315,0.032,0.026,0.021,0.0095,0.0088)
+f_middle_R = prst(-1,0.601,-0.0105,0.035,0.029,0.023,0.0095,0.0088)
+f_ring_R = prst(-1,0.598,0.0105,0.033,0.027,0.022,0.009,0.0085)
+f_pinky_R = prst(-1,0.59,0.031,0.026,0.021,0.018,0.0085,0.008)
+thumb_R = palec(-1)
+
+# ---------- džíny #1560BD: rovné nohavice, sedlo, zadní kapsy, tmavší zahnutý lem
+def noha(s,d)=loft([(0.055,oct(0.064+d,0.068+d,s*0.115,-0.004)),(0.12,oct(0.058+d,0.062+d,s*0.114,0)),(0.30,oct(0.061+d,0.064+d,s*0.112,0.003)),(0.46,oct(0.066+d,0.067+d,s*0.109,0)),(0.56,oct(0.069+d,0.071+d,s*0.107,-0.002)),(0.68,oct(0.086+d,0.09+d,s*0.102,0.002)),(0.78,oct(0.096+d,0.098+d,s*0.096,0.006)),(0.86,oct(0.094+d,0.10+d,s*0.092,0.004))])
+def panev()=loft([(0.735,oct(0.09,0.06)),(0.78,oct(0.17,0.112,0,0.004)),(0.86,oct(0.19,0.12,0,0.004)),(0.95,oct(0.185,0.115))])
+dziny = union([noha(1,0), noha(-1,0), panev()]) | mat("dziny", color=(0.0075,0.117,0.509), roughness=0.85)
+kapsy_dziny = [noha(s,0.005) | intersect(box(0.075,0.1,0.09,at=(s*0.1,0.09,0.745))) for s in [-1,1]] | mat("dziny_tmave", color=(0.036,0.07,0.147), roughness=0.85)
+def lem_dzin(s)=loft([(0.05,oct(0.067,0.071,s*0.115,-0.004)),(0.075,oct(0.066,0.07,s*0.115,-0.003))]) | mat("dziny_tmave", color=(0.036,0.07,0.147), roughness=0.85)
+lem_dzin_L = lem_dzin(1)
+lem_dzin_R = lem_dzin(-1)
+
+# ---------- bílé tenisky: podrážka, svršek (půdorys ∩ bokorys ∩ čelní profil), tkaničky
+def fp(x0,k)=[(x0+k*dx, -0.046+k*(y+0.046)) for (dx,y) in [(0.0,0.095),(-0.03,0.09),(-0.046,0.07),(-0.05,0.03),(-0.053,-0.04),(-0.055,-0.09),(-0.05,-0.135),(-0.037,-0.168),(-0.018,-0.183),(0.0,-0.187),(0.018,-0.183),(0.037,-0.168),(0.05,-0.135),(0.055,-0.09),(0.053,-0.04),(0.05,0.03),(0.046,0.07),(0.03,0.09)]]
+def svrsek(x0)=extrude2d(fp(x0,0.965),0.02,0.14) | intersect(extrude2d([(-0.19,0.02),(0.10,0.02),(0.10,0.07),(0.093,0.105),(0.08,0.117),(0.05,0.112),(0.02,0.10),(-0.005,0.097),(-0.03,0.106),(-0.12,0.068),(-0.155,0.058),(-0.178,0.045),(-0.19,0.03)],x0-0.07,x0+0.07) | rot(90,0,90)) | intersect(extrude2d([(x0-0.056,0.015),(x0+0.056,0.015),(x0+0.056,0.06),(x0+0.04,0.105),(x0+0.015,0.128),(x0-0.015,0.128),(x0-0.04,0.105),(x0-0.056,0.06)],-0.15,0.25) | rot(90,0,0)) | mat("boty_bile", color=(0.86,0.86,0.85), roughness=0.55)
+def podrazka(x0)=extrude2d(fp(x0,1.0),0,0.026) | mat("podrazka", color=(0.62,0.62,0.6), roughness=0.8)
+def tkanicky(x0)=[box(0.042,0.007,0.004,at=(x0,y,0.105+0.411*(y+0.03)+0.0015),rot=(22,0,0)) for y in [-0.045,-0.065,-0.085,-0.105]] | mat("tkanicky", color=(0.5,0.5,0.5), roughness=0.9)
+bota_L = svrsek(0.115)
+bota_R = svrsek(-0.115)
+podrazka_L = podrazka(0.115)
+podrazka_R = podrazka(-0.115)
+tkanicky_L = tkanicky(0.115)
+tkanicky_R = tkanicky(-0.115)
