@@ -81,6 +81,13 @@ class Plachta:
 
 
 STARE = Plachta("Prosteradlo_stare", 30, 34, 1.78, 1.9, BEZO, OCE, 4)
+# při předělu letí staré prostěradlo těsně u výplňového světla a přepálilo by obraz: to ho vynechá a svítí na něj jen slabá kopie
+BEZ_STARE, JEN_STARE = (bpy.data.collections.new(n) for n in ("Bez_stareho", "Jen_stare"))
+for c_, st_ in ((BEZ_STARE, "EXCLUDE"), (JEN_STARE, "INCLUDE")):
+    c_.objects.link(STARE.o)
+    c_.collection_objects[0].light_linking.link_state = st_
+L_predel = lampa("Predel_sv", "AREA", (.9, -3.9, 2.3), (-.2, 0, .9), 0, "#FFD9AE", size=1.8)
+L_predel.light_linking.receiver_collection = JEN_STARE
 NOVE = Plachta("Prosteradlo_nove", 34, 38, 1.8, 2.16, ZLU, BILA, 99, True)
 rng = np.random.default_rng(2)
 VLN = [(rng.uniform(4, 13), rng.uniform(4, 13), rng.uniform(0, 6)) for _ in range(5)]
@@ -368,6 +375,8 @@ def C1(t):
     A.poza(videt=False)
     NOVE.set(SIM["C"][snim(t, 11.3, "C")])
     STARE.set(mavnuti(t) if t < 11.62 else None)
+    L_vypln.light_linking.receiver_collection = BEZ_STARE if t < 11.62 else None
+    L_predel.data.energy = 13 if t < 11.62 else 0
     kamera(k(t, (11.3, (.75, -3.9, 1.55)), (13.4, (.55, -3.7, 1.55), "l"), (15.0, (.3, -3.0, 1.35))), k(t, (11.3, (-.38, 0, 1.05)), (13.4, (-.38, 0, 1.02)), (15.0, (-.52, -.05, .98))), 56, ruka=.003, t=t)
 
 
@@ -491,7 +500,8 @@ def Kocour_D(t):
         A.poza(kde=(x, -.08, TOP), yaw=-90, akce=("Walk", f), mavni=(6, t * 3))
     else:
         w_ = k(t, (41.3, 0.), (41.5, 1.))
-        A.poza(kde=(x, -.08, TOP), yaw=-90, akce=("Walk", f if t < 41.3 else 1 + (.9 * 24) % 24), mix=("Idle", 1, w_), telo=(0, -.02 * w_, -.02 * w_, 10 * w_), krk=(0, 34 * w_, 0), hl=(0, 12 * w_, k(t, (42.3, 0.), (42.6, 14.))), Mrk=mrk(t, 42.0, 43.75), Mnau=.8 * puls(t, 43.05, .12, .22, .22), Usmev=k(t, (43.5, 0.), (43.7, 1.)), mavni=(8, t * 3))
+        zved = k(t, (42.88, 0.), (43.08, 1.), (43.5, 1.), (43.75, .5))    # zvedne hlavu, ať je při „mňau“ vidět tlamička
+        A.poza(kde=(x, -.08, TOP), yaw=-90, akce=("Walk", f if t < 41.3 else 1 + (.9 * 24) % 24), mix=("Idle", 1, w_), telo=(0, -.02 * w_, -.02 * w_, 10 * w_), krk=(0, 34 * w_ - 30 * zved, 0), hl=(0, 12 * w_ - 16 * zved, k(t, (42.3, 0.), (42.6, 14.))), Mrk=mrk(t, 42.0, 43.75), Mnau=.8 * puls(t, 43.05, .12, .22, .22), Usmev=k(t, (43.5, 0.), (43.7, 1.)), mavni=(8, t * 3))
 
 
 def kap(t, a, b, zdroj):
@@ -816,8 +826,8 @@ elif argv[0] == "render":
     cas = [float(x) for x in st.split(",")] if st else [f / FPS for f in range(int(KONEC * FPS))]
     part, parts = int(argv[1]), int(argv[2])
     for i, t in list(enumerate(cas))[part::parts]:
-        nastav(t)
-        bpy.context.view_layer.update()
         r.filepath = f"{OUT}/st_{t:06.2f}.png" if st else f"{OUT}/snimky/{i:04d}.png"
         if st or not os.path.exists(r.filepath):
+            nastav(t)
+            bpy.context.view_layer.update()
             bpy.ops.render.render(write_still=True)
