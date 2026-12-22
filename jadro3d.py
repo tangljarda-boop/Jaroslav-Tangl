@@ -98,6 +98,10 @@ class Muz:
                 o.modifiers["Armature"].object = self.arm
             for c in (c for b in self.arm.pose.bones for c in b.constraints if getattr(c, "target", None) == stara):
                 c.target = self.arm
+        self.priprav(self.face)
+
+    def priprav(self, tvar):
+        """Odpojí animace, zapamatuje klidovou kostru a vynuluje pózu; tvar = objekt s výrazy obličeje."""
         if self.arm.animation_data:
             odpoj(self.arm)
         self.P = self.arm.pose.bones
@@ -111,7 +115,7 @@ class Muz:
                 b.rotation_quaternion = (1, 0, 0, 0)
             else:
                 b.rotation_euler = (0, 0, 0)
-        self.keys = self.face.data.shape_keys.key_blocks
+        self.keys = tvar.data.shape_keys.key_blocks
 
     def poza(self, hip=(0, 0, .95), yaw=0, pitch=0, roll=0, bend=0, twist=0, side=0, look=None, hlava=(0, 0), tilt=0,
              L=None, R=None, Ld=None, Rd=None, Lp=None, Rp=None, Lpole=None, Rpole=None, pest=(18, 18), fL=None, fR=None,
@@ -433,6 +437,12 @@ r.threads_mode, r.threads = "FIXED", int(os.environ.get("VLAKNA", 2))
 sc.view_settings.view_transform = "Standard"
 r.resolution_x, r.resolution_y, r.image_settings.file_format = 1080, 1920, "PNG"
 FPS, KONEC = 24, 60.0
+
+
+def tel(x, y, yaw, p):
+    """Bod v prostoru těla (vpravo/vlevo, dopředu záporně, výška) → svět."""
+    q = Rz(yaw) @ V((p[0], p[1], 0))
+    return V((x + q.x, y + q.y, p[2]))
 
 
 def mrk(t, *kdy):

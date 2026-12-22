@@ -24,12 +24,6 @@ ZED_J = (-1.2, .0)
 
 
 # ---------------------------------------------------------------------------- drobní pomocníci
-def tel(x, y, yaw, p):
-    """Bod v prostoru těla (vpravo/vlevo, dopředu záporně, výška) → svět."""
-    q = Rz(yaw) @ V((p[0], p[1], 0))
-    return V((x + q.x, y + q.y, p[2]))
-
-
 def mluv(t, a, b):
     """Pusa při mluvení: slabiky ~5 za sekundu."""
     if not a < t < b:
