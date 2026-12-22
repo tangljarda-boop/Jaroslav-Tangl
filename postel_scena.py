@@ -15,9 +15,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from postel_jadro import *          # noqa: E402,F403
 from postel_latka import Latka      # noqa: E402
 
-OUT = os.environ.get("POSTEL_OUT", os.path.join(HERE, "postel_out"))
+OUT = os.environ.setdefault("POSTEL_OUT", os.path.join(HERE, "postel_out"))
 os.makedirs(OUT + "/snimky", exist_ok=True)
-FPS, KONEC = 24, 60.0
 J, A = Muz(), Kocour()
 # začátky a konce vět vypravěče [s]
 VETY = [(.35, 4.63), (5.5, 7.22), (8.3, 10.42), (12.0, 13.8), (15.4, 18.33), (19.3, 25.83), (28.2, 34.47), (37.55, 39.27), (41.3, 43.57), (45.4, 49.68), (54.1, 58.07)]
@@ -29,10 +28,6 @@ def tel(x, y, yaw, p):
     """Bod v prostoru těla (vpravo/vlevo, dopředu záporně, výška) → svět."""
     q = Rz(yaw) @ V((p[0], p[1], 0))
     return V((x + q.x, y + q.y, p[2]))
-
-
-def mrk(t, *kdy):
-    return max([0.] + [puls(t, a, .06, .04, .08) for a in kdy])
 
 
 def mluv(t, a, b):
@@ -409,12 +404,6 @@ def tahy(t):
           (34.4, -.02), (35.2, -.05), (35.7, -.06), (36.2, .0), (36.8, .1), (T_PUST, .14))
     c = k(t, (18.9, 0.), (24.0, 0.), (25.9, .0), (26.4, .13, "o"), (26.65, .13), (26.95, -.10, "o"), (27.25, -.10), (27.75, .15, "o"), (28.2, .1), (28.7, 0.), (34.9, 0.), (35.2, -.04), (35.7, -.05), (36.2, .0), (36.8, .06), (T_PUST, .08))
     return float(j), float(c)
-
-
-def smes(a, b, w):
-    """Plynulý přechod mezi dvěma pózami (slovníky čísel a trojic)."""
-    m = lambda p, q: tuple(m(x, y) for x, y in zip(p, q)) if hasattr(q, "__len__") else p * (1 - w) + q * w
-    return {n: m(a[n], b[n]) if n in a else b[n] for n in b}
 
 
 def Jarpos_D(t):
@@ -814,20 +803,6 @@ def simuluj(jen=None):
 
 
 A.rest_inv = A.arm.data.bones["head"].matrix_local.inverted()
-
-
-def renderuj(nastav, part, parts):
-    """Vyrenderuje každý parts-tý snímek od part; hotové snímky přeskočí."""
-    r.resolution_percentage = int(os.environ.get("SCALE", 60))
-    sc.cycles.samples = int(os.environ.get("SPP", sc.cycles.samples))
-    st = os.environ.get("ST")
-    cas = [float(x) for x in st.split(",")] if st else [f / FPS for f in range(int(KONEC * FPS))]
-    for i, t in list(enumerate(cas))[part::parts]:
-        r.filepath = f"{OUT}/st_{t:06.2f}.png" if st else f"{OUT}/snimky/{i:04d}.png"
-        if st or not os.path.exists(r.filepath):
-            nastav(t)
-            bpy.context.view_layer.update()
-            bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
