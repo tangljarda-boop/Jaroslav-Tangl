@@ -17,6 +17,8 @@ sys.path.insert(0, HERE)
 os.environ.setdefault("POSTEL_OUT", os.path.join(HERE, "taxi_out"))
 from taxi_ulice import *          # noqa: E402,F403 – ulice, obloha, částice a s nimi i jadro3d
 
+sc.cycles.denoising_prefilter = "ACCURATE"                    # za průhledným sklem jinak zůstává zrní; čas stejný
+
 FOTO = os.path.join(HERE, "taxi_foto.png")
 # začátky vět a kdo mluví (T = taxikář, J = Jaramod)
 ZAC = [.5, 3.1, 8.7, 10.4, 13.6, 19.7, 26.9, 29.6, 32.6, 35.4, 36.7, 39.2, 43.2, 45.0, 53.0]
