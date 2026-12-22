@@ -814,20 +814,27 @@ def simuluj(jen=None):
 
 
 A.rest_inv = A.arm.data.bones["head"].matrix_local.inverted()
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["nic"]
-if argv[0] == "sim":
-    simuluj(argv[1:])
-elif argv[0] == "render":
-    for n in ("B", "C", "C2", "D"):
-        SIM[n] = np.load(f"{OUT}/sim_{n}.npy")
-    r.resolution_percentage = int(os.environ.get("SCALE", 60))
-    sc.cycles.samples = int(os.environ.get("SPP", sc.cycles.samples))
-    st = os.environ.get("ST")
-    cas = [float(x) for x in st.split(",")] if st else [f / FPS for f in range(int(KONEC * FPS))]
-    part, parts = int(argv[1]), int(argv[2])
-    for i, t in list(enumerate(cas))[part::parts]:
-        r.filepath = f"{OUT}/st_{t:06.2f}.png" if st else f"{OUT}/snimky/{i:04d}.png"
-        if st or not os.path.exists(r.filepath):
-            nastav(t)
-            bpy.context.view_layer.update()
-            bpy.ops.render.render(write_still=True)
+
+
+def hlavni(slozky=()):
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["nic"]
+    if argv[0] == "sim":
+        simuluj(argv[1:])
+    elif argv[0] == "render":
+        for n in ("B", "C", "C2", "D"):
+            SIM[n] = np.load(f"{OUT}/sim_{n}.npy")
+        r.resolution_percentage = int(os.environ.get("SCALE", 60))
+        sc.cycles.samples = int(os.environ.get("SPP", sc.cycles.samples))
+        st = os.environ.get("ST")
+        cas = [float(x) for x in st.split(",")] if st else [f / FPS for f in range(int(KONEC * FPS))]
+        part, parts = int(argv[1]), int(argv[2])
+        for i, t in list(enumerate(cas))[part::parts]:
+            r.filepath = f"{OUT}/st_{t:06.2f}.png" if st else f"{OUT}/snimky/{i:04d}.png"
+            if st or not os.path.exists(r.filepath):
+                nastav(t)
+                bpy.context.view_layer.update()
+                bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    hlavni()

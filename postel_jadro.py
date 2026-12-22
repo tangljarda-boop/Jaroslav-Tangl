@@ -12,10 +12,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.fps = 24
-for N in ("Jarpos", "Arnymod"):
+
+
+def nacti(N):
     with bpy.data.libraries.load(f"{HERE}/postavy/{N.lower()}/{N.lower()}.blend") as (a, b):
         b.collections = [N]
     sc.collection.children.link(bpy.data.collections[N])
+
+
+nacti("Jarpos")
+nacti("Arnymod")
 rad = math.radians
 Rx, Ry, Rz = (lambda a, i=i: Matrix.Rotation(rad(a), 3, i) for i in "XYZ")
 I3 = Matrix.Identity(3)
@@ -73,11 +79,25 @@ def odpoj(arm):
     ad.action = None
 
 
-# ============================================================================ JARPOS
+# ============================================================================ JARPOS (a Marmodl – má stejnou kostru)
 class Muz:
-    def __init__(self):
-        self.arm, self.body, self.face = (bpy.data.objects[n] for n in ("Jarpos_Kostra", "Jarpos", "Jarpos_Oblicej"))
-        odpoj(self.arm)
+    def __init__(self, jmeno="Jarpos", kopie=None):
+        """kopie = přípona jména: vytvoří samostatného dvojníka, který se pózuje nezávisle na originálu."""
+        self.arm, self.body, self.face = (bpy.data.objects[jmeno + n] for n in ("_Kostra", "", "_Oblicej"))
+        if kopie:
+            stara = self.arm
+            self.arm, self.body, self.face = (o.copy() for o in (self.arm, self.body, self.face))
+            self.face.data = self.face.data.copy()
+            for o in (self.arm, self.body, self.face):
+                o.name = f"{jmeno}_{kopie}"
+                sc.collection.objects.link(o)
+            for o in (self.body, self.face):
+                o.parent = self.arm
+                o.modifiers["Armature"].object = self.arm
+            for c in (c for b in self.arm.pose.bones for c in b.constraints if getattr(c, "target", None) == stara):
+                c.target = self.arm
+        if self.arm.animation_data:
+            odpoj(self.arm)
         self.P = self.arm.pose.bones
         self.rest = {b.name: b.matrix_local.to_3x3() for b in self.arm.data.bones}
         self.hd = {b.name: b.head_local.copy() for b in self.arm.data.bones}
