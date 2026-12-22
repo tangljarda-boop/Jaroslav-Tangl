@@ -8,7 +8,7 @@ import sys
 from zvuk_jadro import *          # noqa: F403
 
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "pravi_out")
-ZAC = [.5, 6.6, 15.0, 22.7, 30.4, 38.0, 45.9, 55.9]           # začátky vět, stejné jako ZAC v pravi_scena.py
+ZAC = [.5, 6.6, 15.0, 22.7, 30.4, 38.0, 45.9, 52.3]           # začátky vět, stejné jako ZAC v pravi_scena.py
 
 
 # ---------------------------------------------------------------------------- hudba: tiché piano v moll → prázdno → teplý dur
@@ -47,6 +47,8 @@ doprovod(57.05, (60, 64, 67, 36), .15, .3, (3, 0, 1, 2, 1, 2, 1, 2, 1))
 plocha(56.9, 3.1, (48, 60, 64, 67), .16)
 for i, n in enumerate((72, 76, 79, 84, 88)):
     add(hudba, 57.05 + i * .11, skrinka(nota(n), 2.4), .085)   # srdce na zdi
+
+add(hudba, 58.42, skrinka(nota(84), 1.6), .10)                 # „Začíná u tebe.“
 
 # ---------------------------------------------------------------------------- efekty
 pokoj()
@@ -134,4 +136,7 @@ latka(56.4, .5, .06)
 x_ = cas(DUR - 57.3)                                          # předení až do konce
 add(efekty, 57.3, band(rng.normal(size=len(x_)), 45, 700) * np.clip(np.sin(2 * np.pi * 25 * x_), 0, 1) ** 1.5 * (.55 + .45 * (.5 + .5 * np.sin(2 * np.pi * x_ / 1.55))) * np.clip(x_ / .6, 0, 1), .21)
 
-sloz(D, os.path.join(HERE, "pravi_hlas"), ZAC, "co_je_nejvetsi_problem_9x16.mp4", ef=2.0, ztis=.85)
+# moudro bez hlasu, napsané do stínu srdce na zdi
+MOUDRO = "".join(f"Dialogue: 1,0:00:{a},0:00:{b},S,{{\\an5\\pos(548,{y})\\fs{v}\\bord4\\shad0\\fad(120,0)}}{s}\n" for a, b, y, v, s in (
+    ("56.98", "58.42", 590, 80, "Změna\\Nnezačíná\\Nu druhých."), ("58.42", "60.00", 585, 104, "Začíná\\Nu tebe.")))
+sloz(D, os.path.join(HERE, "pravi_hlas"), ZAC, "co_je_nejvetsi_problem_9x16.mp4", ef=2.0, ztis=.85, navic=MOUDRO)

@@ -27,7 +27,7 @@ bm_.to_mesh(bez_masle)
 bm_.free()
 W2.body.data = W3.body.data = bez_masle
 # začátky vět vypravěče [s]
-ZAC = [.5, 6.6, 15.0, 22.7, 30.4, 38.0, 45.9, 55.9]
+ZAC = [.5, 6.6, 15.0, 22.7, 30.4, 38.0, 45.9, 52.3]
 
 
 # ============================================================================ rekvizity (vlastní tvary podle 3D předloh)
@@ -271,7 +271,7 @@ def pulky(t, c, R, g, s, st=False, jen=("L", "P")):
     """Dvě půlky srdce rozevřené o g."""
     for n, o, sg in (("L", st_L if st else pul_L, -1), ("P", st_P if st else pul_P, 1)):
         if n in jen:
-            dej(o, V(c) + R @ V((sg * g, 0, -g * .25)), R @ Ry(sg * g * 190), s, stin=st)
+            dej(o, V(c) + R @ V((sg * g, 0, -g * .25)), R @ Ry(sg * min(g * 190, 24)), s, stin=st)
 
 
 T_RUP = 10.12                                                 # „nenávist“
@@ -313,9 +313,9 @@ def Z_B(t):
     zv = float(k(t, (6.95, 0.), (7.5, 1.)))
     sg_ = float(k(t, (9.3, 0.), (T_RUP - .02, .012), (T_RUP + .10, .25, "o"), (T_RUP + .9, .29)))
     tr = .006 * math.sin(t * 65) * float(k(t, (9.2, 0.), (T_RUP - .05, 1.), (T_RUP, 0.)))
-    sc_ = V((x + tr, -1.02, 1.05 + .58 * zv))
+    sc_ = V((x + tr, -1.02, 1.05 + .61 * zv))
     sh = 1.55 * SR
-    ds = sed(x, hip=(x, -.86, .60 - .08 * zv), pitch=2, bend=4, hlava=(0, -8 * zv + 22 * float(k(t, (T_RUP + .3, 0.), (T_RUP + .8, 1.)))), L=sc_ + V((sh * .50 + sg_, 0, -.13)), R=sc_ + V((-sh * .50 - sg_, 0, -.13)), Ld=(-.3, 0, 1), Rd=(.3, 0, 1), pest=(float(k(t, (9.2, 25.), (9.9, 85.))),) * 2, Lpole=(1, 0, -.5), Rpole=(-1, 0, -.5), ramena=8 * zv)
+    ds = sed(x, hip=(x, -.86, .60 - .20 * zv), pitch=2, bend=4, hlava=(0, -8 * zv + 22 * float(k(t, (T_RUP + .3, 0.), (T_RUP + .8, 1.)))), L=sc_ + V((sh * .40 + sg_, 0, -sh * .42)), R=sc_ + V((-sh * .40 - sg_, 0, -sh * .42)), Ld=(-.3, 0, 1), Rd=(.3, 0, 1), pest=(float(k(t, (9.2, 25.), (9.9, 85.))),) * 2, Lpole=(1, 0, -.5), Rpole=(-1, 0, -.5), ramena=8 * zv)
     do_stinu(S, ds)
     pad = max(0., t - (T_RUP + .55))
     if sg_ < .001:
