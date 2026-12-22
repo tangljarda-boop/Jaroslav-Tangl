@@ -919,7 +919,10 @@ def nastav(t):
     f(t)
     PARA.set([tuple(p) for p, _ in OBL], [r_ for _, r_ in OBL])
     bpy.context.view_layer.update()
-    pos = -ULICE.location.x if f in (Z_E1, Z_E2, Z_F, Z_K) else 0
+    jede = f in (Z_E1, Z_E2, Z_F, Z_K)                         # kamera jede s vozem a z většiny sdílí jeho chvění
+    if jede:
+        kam.location = V(kam.location).lerp(KAROS @ V(kam.location), .85)
+    pos = -ULICE.location.x if jede else 0
     snezi(VLOCKY, t, pos, kam.location, (AUTO.matrix_world @ KAROS).inverted())
 
 

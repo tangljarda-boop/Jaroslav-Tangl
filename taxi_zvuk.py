@@ -46,8 +46,8 @@ def razeni(t):
 
 def dvere(t, zavrit):
     if zavrit:
-        dopad(t, .85, 72, .4)
-        add(efekty, t, sum_(.12, 900, 5000) * np.exp(-cas(.12) * 60), .35)
+        dopad(t, .30, 72, .4)
+        add(efekty, t, sum_(.12, 900, 5000) * np.exp(-cas(.12) * 60), .13)
     else:
         lup(t, .22, 700, 350)
         vrz(t + .08, .5, .10, 260, 420)
@@ -75,7 +75,7 @@ motor([(0, 120, .25), (1.2, 105, .8), (2.3, 60, .8), (2.7, 33, .55), (8.3, 33, .
 vrz(2.18, .42, .16, 620, 520)                                   # brzdy
 latka(2.0, .6, .10, 700, 3800, 21)                              # sníh pod koly
 cak(.25, .10), cak(1.2, .10), cak(2.6, .12), cak(3.6, .09, 3)
-cak(4.05, .42, 9, .45), cak(4.4, .2, 5)                         # kapr plácne sebou
+cak(4.05, .26, 9, .45), cak(4.4, .12, 5)                         # kapr plácne sebou
 for t in (5.65, 6.05, 6.45):
     krok_snih(t, .22)
 dvere(5.72, False), cak(6.9, .12), latka(6.7, .5, .12), dvere(7.78, True), cak(7.85, .16)
@@ -87,21 +87,21 @@ skyt(13.28), cak(13.6, .09, 3), cak(15.3, .10, 3)
 svist(17.4, 1.7, .22, 120, 1600), latka(17.5, 1.6, .08, 900, 5000, 17)
 for t in (19.9, 20.8, 23.0):
     cak(t, .07, 3)
-latka(22.02, .4, .16, 1500, 7000, 12)                           # vytáhne fotku
+latka(22.02, .4, .08, 1500, 7000, 12)                           # vytáhne fotku
 lup(24.35, .20, 300, 200), cak(24.4, .20, 5)                    # kapr couvne
 lup(28.72, .22, 1500, 2300)                                     # krůpěj
-lup(30.12, .42, 210, 95), lup(30.24, .30, 130, 220)             # polkne
-lup(30.78, .24, 300, 620)
-vrz(33.75, .4, .12, 560, 470), latka(33.4, .8, .08, 700, 3800, 21)
+lup(30.12, .20, 210, 95), lup(30.24, .15, 130, 220)             # polkne
+lup(31.45, .20, 300, 620)
+vrz(33.75, .4, .07, 560, 470), latka(33.4, .8, .05, 700, 3800, 21)
 latka(35.05, .5, .10), cak(38.05, .10, 3), cak(38.5, .10, 3)
 lup(41.45, .22, 1400, 2100)                                     # mrknutí
 svist(41.95, .14, .16, 400, 3000), lup(42.02, .42, 240, 760), cak(42.08, .18, 4)
 for i in range(5):
     cak(42.52 + i * .085, .15, 3, .12)                          # tleská ploutvemi
-latka(42.95, .4, .10), latka(44.3, .5, .12, 1800, 7500, 14), latka(45.02, .25, .22, 1800, 7500, 22)
+latka(42.95, .4, .10), latka(44.3, .5, .12, 1800, 7500, 14), latka(44.80, .2, .12, 1800, 7500, 22)
 for f in (1568, 2093):
-    add(efekty, 45.15 if f < 2000 else 45.23, skrinka(f, .9), .16)
-dvere(47.45, True)
+    add(efekty, 45.15 if f < 2000 else 45.23, skrinka(f, .9), .07)
+dvere(47.62, True)
 for i in range(4):
     krok_snih(47.75 + i * .51, .34)
 latka(49.75, 2.2, .10, 700, 3800, 21)
@@ -126,11 +126,11 @@ for t, m in ((51.75, 62), (52.0, 61), (52.25, 60)):                             
 ROL = [(78, 1), (78, 1), (78, 2), (78, 1), (78, 1), (78, 2), (78, 1), (81, 1), (74, 1.5), (76, .5), (78, 4), (79, 1), (79, 1), (79, 1.5), (79, .5), (79, 1), (78, 1), (78, 1), (78, .5), (78, .5), (81, 1), (81, 1), (79, 1), (76, 1), (74, 2)]
 t = 52.75
 for m, d in ROL:
-    add(hudba, t, skrinka(nota(m + 12)), .15)
+    add(hudba, t, skrinka(nota(m + 12)), .11)
     add(hudba, t, pizz(nota(m), .6), .09)
     t += d * .224
 for i, m in enumerate((50, 57, 50, 57, 50, 57, 54, 57, 43, 50, 50, 57, 45, 52, 50, 57)):
-    add(hudba, 52.75 + i * .448, pizz(nota(m), .8), .12)
+    add(hudba, 52.75 + i * .448, pizz(nota(m), .8), .09)
 for m in (62, 69, 74, 78, 86):
     add(hudba, 59.0, skrinka(nota(m), 1.0), .10)
 rolnicky(52.75, 59.7, .224, .018)
@@ -138,5 +138,6 @@ rolnicky(52.75, 59.7, .224, .018)
 # ---------------------------------------------------------------------------- přání na obloze
 nadpis = "".join(f"Dialogue: 1,0:00:{a:05.2f},0:01:00.00,S,{{\\an5\\pos(540,{y})\\fs{fs}\\1c&H{barva}&\\3c&H2A1A5B&\\bord10\\fad(260,0)\\fscx80\\fscy80\\t(0,220,\\fscx100\\fscy100)}}{txt}\n"
                  for a, y, fs, barva, txt in ((57.0, 250, 128, "FFFFFF", "Veselé Vánoce"), (57.35, 395, 96, "A8E3FF", "a hodně zdraví!")))
+efekty[:] = np.tanh(efekty / .2) * .2                           # měkký strop: žádný efekt nepřebije hlas
 if __name__ == "__main__":
-    sloz(D, os.path.join(HERE, "taxi_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "taxi_a_kapr_FINAL.mp4", ef=2.0, ztis=.85, navic=nadpis)
+    sloz(D, os.path.join(HERE, "taxi_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "taxi_a_kapr_FINAL.mp4", ef=2.0, ztis=.88, navic=nadpis, zisky={6: 1.5, 7: 1.8})

@@ -142,13 +142,13 @@ Format: Layer, Start, End, Style, Text
 """
 
 
-def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic=""):
-    """Přidá hlas (HLAS/L00.mp3…, začátky vět ZAC, časy slov ve slova.json), smíchá, vypálí titulky a uloží D/vystup. ef = síla efektů, ztis = o kolik pod hlasem zeslábne vše ostatní, navic = další řádky titulků."""
+def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}):
+    """Přidá hlas (HLAS/L00.mp3…, začátky vět ZAC, časy slov ve slova.json), smíchá, vypálí titulky a uloží D/vystup. ef = síla efektů, ztis = o kolik pod hlasem zeslábne vše ostatní, navic = další řádky titulků, zisky = {věta: zesílení} pro tišeji nahrané věty."""
     for i, t_ in enumerate(ZAC):
         f = os.path.join(HLAS, f"L{i:02d}.mp3")
         if os.path.exists(f):
             a = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
-            add(hlas, t_, a.astype(float), 1)
+            add(hlas, t_, a.astype(float), zisky.get(i, 1))
         else:
             print("CHYBÍ HLAS", f)
 
