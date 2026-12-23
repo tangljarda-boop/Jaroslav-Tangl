@@ -733,7 +733,8 @@ def Z_M(t):
         q = a.lerp(b, u) + V((0, 0, .50 * 4 * u * (1 - u)))
         AUTO.pytel.matrix_world = T(*q) @ R4(200 * u, "Y") @ R4(-120 * u, "X") @ Matrix.Diagonal((.72, .72, .72, 1)) @ T(0, 0, -.28)
     if t > 43.70:                                              # tma pod pytlem
-        TMA.hide_render, TMA.location = False, cam
+        TMA.hide_render, TMA.location, TMA.scale = False, cam, (.25, .25, .25)   # malá koule, ať jsou ruce venku
+        AUTO.pytel.hide_render = True
     svit_lucerny(x + mez * .6 - 1.5, 200)
     for i in range(10):                                        # výfuk
         w = (t * .9 + i / 10) % 1
