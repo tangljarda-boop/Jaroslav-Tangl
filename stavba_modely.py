@@ -86,9 +86,21 @@ def pasy(bm, plochy, roviny, vyber, i_pas):
     return P_
 
 
+def limec(bm, dl, kost, prstence, i_ven, i_dov):
+    """Stojací límec kolem krku z prstenců (poloměr x, poloměr y, výška); poslední dva jsou uvnitř."""
+    lim = []
+    for rx, ry, z in prstence:
+        lim.append([bm.verts.new((rx * math.sin(w), .012 - ry * math.cos(w), z + .012 * math.cos(2 * w) - .022 * max(0, math.cos(w)))) for w in (2 * math.pi * (i + .5) / 12 for i in range(12))])
+        for v in lim[-1]:
+            v[dl][kost] = 1
+    for j, (A, B) in enumerate(zip(lim, lim[1:])):
+        for i in range(12):
+            bm.faces.new((A[i], A[(i + 1) % 12], B[(i + 1) % 12], B[i])).material_index = i_ven if j < len(lim) - 2 else i_dov
+
+
 # ============================================================================ JARDAMODL
 def jardamodl():
-    """Jarpos po probdělé noci: pracovní bunda, žlutá vesta, oranžová helma nakřivo a kruhy pod očima až na bradu."""
+    """Jarpos po probdělé noci: pracovní bunda, žlutá vesta, oranžová helma nakřivo a kruhy pod očima."""
     nacti("Jaramod")
     O = bpy.data.objects
     arm, body, face = O["Jaramod_Kostra"], O["Jaramod"], O["Jaramod_Oblicej"]
@@ -96,7 +108,7 @@ def jardamodl():
         o.name = "Jardamodl" + n_
     BUN, BUN2, RUK, OR = mat("jarda_bunda", "#33415F"), mat("jarda_lem", "#222C44"), mat("jarda_rukavice", "#B9824A"), mat("jarda_helma", "#FF7A14", rough=.35)
     OR2 = mat("jarda_helma_tm", "#B9520A")
-    KRU = [mat(f"jarda_kruh{i}", c) for i, c in enumerate(("#6A4763", "#845C74", "#A17783", "#BB8F8D"))]
+    KRU = [mat(f"jarda_kruh{i}", c) for i, c in enumerate(("#9A7280", "#A97F88", "#B98E8F", "#C49A95"))]
     me = body.data
     bm = bmesh.new()
     bm.from_mesh(me)
@@ -108,8 +120,8 @@ def jardamodl():
         ix[m] = len(me.materials) - 1
     vg = {g.name: g.index for g in body.vertex_groups}
     n = lambda f: jm[f.material_index] if f.material_index < len(jm) else ""
-    kul = [f for f in bm.faces if n(f) in ("jara_vinova", "jara_velbloudi") and abs(f.calc_center_median().x) < .3 and (f.calc_center_median().z > 1.76 or f.calc_center_median().z < 1.41)]
-    bmesh.ops.delete(bm, geom=kul, context="FACES")            # kulich a volný konec šály pryč
+    kul = [f for f in bm.faces if n(f) in ("jara_vinova", "jara_velbloudi") and abs(f.calc_center_median().x) < .3]
+    bmesh.ops.delete(bm, geom=kul, context="FACES")            # kulich a šála pryč
     trup = []
     for f in bm.faces:
         c, q = f.calc_center_median(), n(f)
@@ -121,11 +133,28 @@ def jardamodl():
                 trup.append(f)
         elif q == "jara_lem":
             f.material_index = ix[BUN2]
+        elif q in ("jara_nos", "jara_tvare"):                  # střízlivý: žádný červený nos ani tváře
+            f.material_index = jm.index("muz_kuze")
     # vesta: odsazená kopie trupu s pásy
     d = bmesh.ops.duplicate(bm, geom=trup)["geom"]
     ves = [f for f in d if isinstance(f, bmesh.types.BMFace)]
     bmesh.ops.remove_doubles(bm, verts=[v for v in d if isinstance(v, bmesh.types.BMVert)], dist=1e-4)
     ves = [f for f in ves if f.is_valid]
+    for x in (-.128, .128):                                    # průramky: nahoře vesta končí před ramenem
+        g = list({v for f in ves for v in f.verts} | {e for f in ves for e in f.edges} | set(ves))
+        ven = bmesh.ops.bisect_plane(bm, geom=g, plane_co=(x, 0, 0), plane_no=(1, 0, 0), dist=1e-5)
+        ves = [f for f in set(ves) | {f for f in ven["geom"] if isinstance(f, bmesh.types.BMFace)} if f.is_valid]
+    pryc = [f for f in ves if abs(f.calc_center_median().x) > .128 and f.calc_center_median().z > 1.27]
+    ves = [f for f in ves if f not in set(pryc)]
+    bmesh.ops.delete(bm, geom=pryc, context="FACES")
+    paze = {i for g, i in vg.items() if g.startswith(("upper_arm", "shoulder", "forearm"))}
+    for v in {v for f in ves for v in f.verts}:                # vesta drží na trupu, ruce ji nevytahují přes rameno
+        w = 0
+        for i in [i for i in v[dl].keys() if i in paze]:
+            w += v[dl][i]
+            del v[dl][i]
+        if w:
+            v[dl][vg["chest"]] = v[dl].get(vg["chest"], 0) + w
     bm.normal_update()
     for v in {v for f in ves for v in f.verts}:
         s_ = V((v.co.x, v.co.y * 1.2, 0))
@@ -133,25 +162,26 @@ def jardamodl():
         v.co.z += .004
     for f in ves:
         f.material_index = ix[VES_Z]
-    rv = [(V((0, 0, z)), V((0, 0, 1))) for z in (.985, 1.04, 1.145, 1.20)] + [(V((x, 0, 0)), V((1, 0, 0))) for x in (-.115, -.075, .075, .115)]
-    pasy(bm, ves, rv, lambda c: .985 < c.z < 1.04 or 1.145 < c.z < 1.20 or (c.z > 1.2 and .075 < abs(c.x) < .115), ix[REF])
-    # kruhy pod očima: tři povislé váčky, které stékají po tvářích až na bradu
+    rv = [(V((0, 0, z)), V((0, 0, 1))) for z in (.985, 1.04, 1.145, 1.20)] + [(V((x, 0, 0)), V((1, 0, 0))) for x in (-.105, -.070, .070, .105)]
+    pasy(bm, ves, rv, lambda c: .985 < c.z < 1.04 or 1.145 < c.z < 1.20 or (c.z > 1.2 and .070 < abs(c.x) < .105), ix[REF])
+    limec(bm, dl, vg["chest"], ((.146, .132, 1.415), (.112, .118, 1.450), (.104, .112, 1.505), (.092, .100, 1.505), (.086, .092, 1.43)), ix[BUN2], ix[BUN])
+    # kruhy pod očima: jen lehký stín těsně pod víčky
     bm.faces.ensure_lookup_table()
     T_ = BVHTree.FromBMesh(bm)
 
     def povrch(x, z, vy):
         h = T_.ray_cast(V((x, -1, z)), V((0, 1, 0)))
         return V((x, (h[0].y if h[0] else -.12) - vy, z))
-    NU, NV = 7, 10
+    NU, NV = 7, 3
     for sg in (1, -1):
         G_ = []
         for j in range(NV + 1):
             v_ = j / NV
-            z = 1.688 - .165 * v_
-            sir = .046 * (1 - .50 * v_) * (1 if j else .92)
+            z = 1.689 - .017 * v_
+            sir = .036 * (1 - .30 * v_) * (1 if j else .92)
             cx = .056 - .006 * v_
-            vy = .004 + .0095 * abs(math.sin(math.pi * v_ * 3)) * (1 - .35 * v_)
-            G_.append([povrch(sg * (cx + sir * u), z - .012 * (1 - u * u) * (1 - v_ * .3), vy * (1 - .55 * u * u)) for u in (-1 + 2 * i / (NU - 1) for i in range(NU))])
+            vy = .003 + .003 * math.sin(math.pi * v_)
+            G_.append([povrch(sg * (cx + sir * u), z - .012 * (1 - u * u), vy * (1 - .55 * u * u)) for u in (-1 + 2 * i / (NU - 1) for i in range(NU))])
         W = [[bm.verts.new(p) for p in rd] for rd in G_]
         for rd in W:
             for q in rd:
@@ -258,14 +288,7 @@ def pepamodl():
     os_t = lambda c: (V((abs(c.x), c.y, c.z)) - A_).dot(osa) / (B_ - A_).length
     pasy(bm, ruce, [(V((sg * (A_ + osa * u * (B_ - A_).length).x, 0, (A_ + osa * u * (B_ - A_).length).z)), V((sg * osa.x, 0, osa.z))) for sg in (1, -1) for u in (.30, .42, .66, .78)],
          lambda c: .30 < os_t(c) < .42 or .66 < os_t(c) < .78, 1)
-    lim = []                                                   # stojací límec, zakrývá krk
-    for rx, ry, z in ((.178, .172, 1.285), (.172, .158, 1.36), (.118, .112, 1.425), (.104, .104, 1.492), (.092, .092, 1.492), (.088, .088, 1.40)):
-        lim.append([bm.verts.new((rx * math.sin(w), .012 - ry * math.cos(w), z + .012 * math.cos(2 * w) - .022 * max(0, math.cos(w)))) for w in (2 * math.pi * (i + .5) / 12 for i in range(12))])
-        for v in lim[-1]:
-            v[dl][body.vertex_groups["chest"].index] = 1
-    for i_, (A, B) in enumerate(zip(lim, lim[1:])):
-        for i in range(12):
-            bm.faces.new((A[i], A[(i + 1) % 12], B[(i + 1) % 12], B[i])).material_index = 0 if i_ < 4 else 4
+    limec(bm, dl, body.vertex_groups["chest"].index, ((.178, .172, 1.285), (.172, .158, 1.36), (.118, .112, 1.425), (.104, .104, 1.492), (.092, .092, 1.492), (.088, .088, 1.40)), 0, 4)
     helma_tvar(bm, dl, ix, BIL, BIL2, V((0, .006, 1.772)), (.153, .150, .150), body.vertex_groups["head"].index, sklon=3)
     for x in (0,):                                             # zip
         T_ = BVHTree.FromBMesh(bm)
