@@ -16,7 +16,7 @@ os.environ.setdefault("POSTEL_OUT", os.path.join(HERE, "stavba_out"))
 from stavba_mista import *          # noqa: E402,F403 – místa, obloha a s nimi herci i jadro3d
 
 # začátky vět a kdo mluví (V = vypravěč, P = Pepa, J = Jarda)
-ZAC = [2.3, 4.9, 9.2, 10.7, 13.7, 15.2, 22.3, 24.6, 27.3, 33.9, 37.5, 44.6, 45.7, 54.9]
+ZAC = [2.3, 4.9, 9.2, 10.7, 13.7, 15.2, 22.3, 24.6, 27.3, 33.9, 37.5, 44.6, 45.7, 53.75]
 KDO = "VVVPJJPJJJJPJV"
 I4 = Matrix.Identity(4)
 
@@ -43,6 +43,15 @@ def usta(t, c):
 nacti("Jardamodl"), nacti("Jaramod"), nacti("Arnymod")
 J, B, P, A = Muz("Jardamodl"), Muz("Jaramod"), Pepa(), Kocour()      # B = běžec z včerejší noci
 VYSTROJ = oblec_kocoura(A)
+me_ = B.body.data                                              # v tomhle videu i běžec bez šály a červeného nosu (jen v načtené kopii)
+bm_, jm_ = bmesh.new(), [m.name.split(".")[0] if m else "" for m in me_.materials]
+bm_.from_mesh(me_)
+for f_ in bm_.faces:
+    if jm_[f_.material_index] in ("jara_nos", "jara_tvare"):
+        f_.material_index = jm_.index("muz_kuze")
+bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if jm_[f.material_index] in ("jara_vinova", "jara_velbloudi") and abs(f.calc_center_median().x) < .3 and f.calc_center_median().z < 1.62], context="FACES")
+bm_.to_mesh(me_)
+bm_.free()
 nacti("Jerab")
 BAGR, AUTO = Bagr(), Popelar()
 MIRY = {J: (.94, .12, .93, .31), B: (.94, .12, .93, .31), P: (.80, .095, .90, .30)}      # pánev, kotník, ruce podél těla (výška, šířka)
@@ -106,11 +115,15 @@ G2 = [[(x_ := -2.1 + 4.2 * (i_ + rr_.uniform(-.3, .3) * (0 < i_ < NX_)) / NX_, y
 for j_ in range(NY_):
     for i_ in range(NX_):
         q_ = (G2[j_][i_], G2[j_][i_ + 1], G2[j_ + 1][i_ + 1], G2[j_ + 1][i_])
-        HROMADA.poly(q_[:3], SN[(i_ * 7 + j_ * 3) % 3]).poly((q_[0], q_[2], q_[3]), SN[(i_ * 5 + j_ * 3 + 1) % 3])
+        HROMADA.poly(q_[:3], SN[(i_ * 7 + j_ * 3) % 4 == 0]).poly((q_[0], q_[2], q_[3]), SN[0])
+for i_ in range(26):                                           # hrudky na úpatí
+    w_, v_ = rr_.uniform(0, 2 * math.pi), rr_.uniform(.05, .15)
+    HROMADA.ball((1.95 * math.cos(w_) * rr_.uniform(.85, 1.1), 1.12 * math.sin(w_) * rr_.uniform(.85, 1.15), v_ * .5), (v_, v_, v_ * .8), SN[0], 1)
 HROMADA = HROMADA.done()
 KOPA = Obj("Kopa").ball((0, 0, 0), (.50, .42, .17), SN[0]).ball((.34, .2, 0), (.34, .30, .12), SN[1]).ball((-.36, -.1, 0), (.32, .30, .13), SN[1]).done()
 KOULE = Obj("Koule").ball((0, 0, 0), (.46, .52, .95), mat("snih_let", "#EAF1FF", em=.62), 2).done()      # sníh, který trefí objektiv
-REKV = [KOULE, MRKEV, HRNEK, PIVO, HODINKY, *HODINKY.children, LISTEK, *LISTEK.children, ZIDKA, HROMADA, KOPA, *CS[J], *CS[P]]
+TMA = Obj("Tma").ball((0, 0, 0), (.6, .6, .6), mat("tma", "#020204"), 2).done()
+REKV = [KOULE, TMA, MRKEV, HRNEK, PIVO, HODINKY, *HODINKY.children, LISTEK, *LISTEK.children, ZIDKA, HROMADA, KOPA, *CS[J], *CS[P]]
 
 # ============================================================================ světla
 S_REF = lampa("Reflektor", "SPOT", (-4.3, -1.3, 3.4), (.4, 3.4, 1.0), 1500, "#FFE2B4", spot_size=rad(74), spot_blend=.5, shadow_soft_size=.10)
@@ -297,6 +310,7 @@ def stavba_svetla(t, ref=1., brana=1., ohen=1.):
     S_REF.data.energy, S_BRANA.data.energy = 1500 * ref, 1300 * brana
     S_OHEN.data.energy = 62 * hori(t) * ohen
     S_USVIT.data.energy, S_MESIC.data.energy = 1.0, .30
+    namir(S_BRANA, (8.1, 12.6, 3.5), (1.6, 5.0, .7))
     JISKRY.set([(OHEN[0] + .12 * math.sin(i * 2.1) + .25 * u * math.sin(i + u * 5), OHEN[1] + .12 * math.cos(i * 1.7), 1.15 + 1.9 * u) for i in range(40) for u in [((t * .55 + i * .137) % 1)]], [.0085 * (1 - ((t * .55 + i * .137) % 1)) for i in range(40)])
     if not O["Sud"].hide_render:
         for i in range(14):                                    # kouř
@@ -360,22 +374,30 @@ def trmaci(t, d, **kw):
     return jdi(J, d, brana_cesta, delka=.82, opora=.68, zdvih=.028, houp=.012, mach=.05, **{**dict(bend=15, side=3.4 * kyv, hlava=(5 * math.sin(t * 1.1), 20 + 3 * math.sin(t * 2.3)), tilt=5 * math.sin(t * 1.3), ramena=-7), **kw})
 
 
+def Z_A0(t):
+    """První vteřina: Arnymod v helmě za pákami bagru, zašklebí se a zabere."""
+    misto("stavba"), stavba_svetla(t, .5, .6)
+    s = float(k(t, (.30, 0.), (.55, 1.)))                      # zabere za páky
+    BAGR.poza(BG, -90, -12 - 10 * s, (4.4, 3.4), 64, 1, (10 * math.sin(t * 7) - 16 * s, 12 * math.sin(t * 6 + 1) + 14 * s), .012 * math.sin(t * 24))
+    kabina(t, (.12, -2.55, 1.95), (.45, -1.85, 2.02), 0, .85, hl=(5 * math.sin(t * 5), 5 - 11 * s, 11 * math.sin(t * 4.2)), Usmev=1, Privrene=.55 * s, Mrk=0, Udiv=.35 * s, Zornice=.4)
+
+
 def Z_A(t):
     """Háček: lžíce plná sněhu letí přímo do objektivu, v osvětlené kabině řídí kocour v helmě."""
     misto("stavba"), stavba_svetla(t, .35, .5)
-    dos = float(k(t, (0, 3.7), (.5, 3.55), (1.35, 5.75, "i"), (1.5, 5.62, "o"), (2.3, 5.66)))
-    vys = float(k(t, (0, 2.75), (.5, 2.95), (1.35, 1.72, "i"), (1.5, 1.80, "o"), (2.3, 1.82)))
-    LZ = BAGR.poza(BG, -90, float(k(t, (0, -1.), (.5, -2.), (1.35, 6.5, "i"))), (dos, vys), float(k(t, (0, 64.), (1.35, 68.), (1.5, 52., "o"))), float(k(t, (1.35, 1.12), (1.7, .55))), (8 * math.sin(t * 5), 10 * math.sin(t * 4 + 1)), .015 * math.sin(t * 21))
+    dos = float(k(t, (.85, 3.6), (1.35, 5.75, "I"), (1.5, 5.62, "o"), (2.3, 5.66)))
+    vys = float(k(t, (.85, 2.95), (1.35, 1.72, "I"), (1.5, 1.80, "o"), (2.3, 1.82)))
+    LZ = BAGR.poza(BG, -90, float(k(t, (.85, 3.), (1.35, 6.5, "I"))), (dos, vys), float(k(t, (0, 64.), (1.35, 68.), (1.5, 52., "o"))), float(k(t, (1.35, 1.12), (1.7, .55))), (8 * math.sin(t * 5), 10 * math.sin(t * 4 + 1)), .015 * math.sin(t * 21))
     bagrista(t, hl=(6 * math.sin(t * 2), -4, 5 * math.sin(t * 2.6)), Udiv=.4 * puls(t, 1.2, .2, .5, .3))
     sviti_bagr()
     S_KAB.data.energy = 34
-    cam = V(k(t, (0, (.55, 4.30, 2.02)), (.5, (.35, 4.34, 1.98)), (1.35, (-1.02, 4.66, 1.92), "i"), (2.3, (-1.10, 4.66, 1.92), "o")))
+    cam = V(k(t, (.85, (.10, 4.50, 1.98)), (1.35, (-1.02, 4.66, 1.92), "I"), (2.3, (-1.10, 4.66, 1.92), "o")))
     vysyp(t, 1.36, (.30, 4.86, 2.05), 420, .20, (.25, .55), (-2.9, -.2, 1.9))      # lžíce cukne a sníh letí dál do objektivu
     u = float(k(t, (1.72, 0.), (2.27, 1., "l")))
     KOULE.hide_render = not u
     KOULE.matrix_world = T(*(V((.25, 4.8, 2.1)).lerp(cam + V((.50, 0, 0)), u) + V((0, 0, 1.0 * u * (1 - u))))) @ R4(50 * (1 - u), "X")
     namir(S_VYPLN, cam + V((.1, -1.2, 1.2)), (3.0, 5.0, 2.3), 150)
-    padaji(t, cam, ((.10, 14, 24, -28, 36), (.95, -6, 28, -32, 40), (1.5, 9, 20, -25, 30)))
+    padaji(t, cam, ((.90, 14, 24, 208, 36), (1.5, 9, 20, 205, 30)))
     kamera(cam, k(t, (0, (6.0, 4.98, 2.55)), (1.35, (6.0, 4.86, 2.52)), (2.3, (6.0, 4.86, 2.6))), 58, roll=2.5 * math.sin(t * 1.2), ruka=.02, t=t)
 
 
@@ -399,20 +421,20 @@ def Z_B(t):
 def Z_C(t):
     """„Vypadá naprosto zničeně“: bagr na něj vysype sníh a on si toho ani nevšimne."""
     misto("stavba"), stavba_svetla(t, 1.0, .9)
-    d = 11.15 + .62 * (t - 4.85)
+    d = float(k(t, (4.85, 11.12, "l"), (5.45, 11.48, "l"), (6.15, 11.62, "l"), (7.0, 12.12, "l")))      # pod nákladem se zpomalí
     x, y, _ = brana_cesta(d)
     t0 = 5.32
     dopad = float(k(t, (t0 + .40, 0.), (t0 + .52, 1., "o"), (t0 + .95, 0.)))
-    LZ = BAGR.poza(BG, -90, float(k(t, (4.85, 20.), (5.25, 8.5))), (BG[0] - 1.72, 3.30 + .05 * math.sin(t * 9)), float(k(t, (4.85, 62.), (5.25, 60.), (5.75, -66., "i"), (6.6, -72.), (7.0, -40.))), float(k(t, (5.35, 1.), (5.85, 0.))), (10 * math.sin(t * 6), -14 * puls(t, 5.2, .1, .5, .3)))
+    LZ = BAGR.poza(BG, -90, float(k(t, (4.85, 24.), (5.25, 12.5))), (BG[0] - 1.72, 3.30 + .05 * math.sin(t * 9)), float(k(t, (4.85, 62.), (5.25, 60.), (5.75, -66., "i"), (6.6, -72.), (7.0, -40.))), float(k(t, (5.35, 1.), (5.85, 0.))), (10 * math.sin(t * 6), -14 * puls(t, 5.2, .1, .5, .3)))
     bagrista(t, hl=(0, 6 + 8 * puls(t, 5.9, .2, .8, .2), 10 * puls(t, 6.1, .2, .6, .2)), Udiv=puls(t, 5.55, .1, .5, .3), Usmev=1)
     sviti_bagr(.8)
     J.poza(**trmaci(t, d, bend=15 + 9 * dopad, hip=lambda h: (h[0], h[1], h[2] - .07 * dopad)), **tvar_J(t, Mrk=max(.36, dopad)))
     ukaz(J)
     zasnezen(J, float(k(t, (t0 + .42, 0.), (t0 + .95, 1.))))
     h = J.bod("head", (0, 0, 2.0))
-    vysyp(t, t0, (1.70, 4.84, 2.80), 420, .5, (.44, .40), (0, 0, -.5), [(h.x, h.y, h.z, .17), (h.x, h.y, 1.45, .30)])
+    vysyp(t, t0, (1.60, 4.50, 2.80), 420, .5, (.44, .40), (0, 0, -.5), [(h.x, h.y, h.z, .17), (h.x, h.y, 1.45, .30)])
     prach(t, t0 + .62, (x, y, 0), v=.8)
-    KOPA.hide_render, KOPA.matrix_world = t < t0 + .55, T(1.72, 4.95, .0) @ Matrix.Diagonal((*(max(.01, float(k(t, (t0 + .5, .01), (t0 + 1.0, 1.05)))),) * 3, 1))
+    KOPA.hide_render, KOPA.matrix_world = t < t0 + .55, T(1.78, 4.98, .0) @ Matrix.Diagonal((*(max(.01, float(k(t, (t0 + .5, .01), (t0 + 1.0, 1.05)))),) * 3, 1))
     dech(t, pusa(J), (-.6, -.8, .1), 2.2)
     namir(S_VYPLN, (-3.0, 1.4, 2.7), (x, y, 1.1), 70)
     cam = V(k(t, (4.85, (-3.1, 4.48, 1.30)), (7.0, (-2.1, 4.42, 1.45), "l")))
@@ -434,7 +456,7 @@ def Z_D(t):
     J.poza(**u_ohne(t, hlava=(-6, -1 + 10 * pad), bend=9 + 3 * pad), **tvar_J(t, Mrk=vic, OboNahoru=.75))
     ukaz(J)
     zasnezen(J, 1)
-    dech(t, pusa(J), (-.5, -.7, .1), 1.9)
+    dech(t, pusa(J), (-.75, -.35, .0), 1.9, v=.55)
     namir(S_VYPLN, (JX - 1.6, JY - 1.8, 2.3), (JX, JY, 1.65), 30, size=1.0)
     c = J.bod("head", (0, -.13, 1.70))
     s = Rz(-42 + 8) @ V((0, -1, 0))
@@ -512,11 +534,11 @@ def Z_G(t):
     P.poza(**stoj(P, PX, PY, 58, hlava=(6, 2), R=tuple(V(tel(PX, PY, 58, (-.16, -.28, 1.12)))), Rd=Rz(58) @ V((.8, -.6, 0)), pest=(24, 62)), **tvar_P(t, prekvapeni=.25, radost=.1))
     ukaz(P)
     hrnek(t)
-    dech(t, pusa(J), (-.5, -.8, .1), 1.4)
+    dech(t, pusa(J), (-.85, -.35, .05), 1.4, v=.75)
     BAGR.poza(BG, -90, -14 + 6 * math.sin(t * .8), (4.2 + .5 * math.sin(t * .7), 2.4), 62, 1)
     bagrista(t, hl=(20 * math.sin(t * .8), 0, 0))
     sviti_bagr(.7)
-    namir(S_VYPLN, (JX - 1.7, JY - 2.0, 2.4), (JX, JY, 1.45), 46, size=1.2)
+    namir(S_VYPLN, (JX - 1.7, JY - 2.0, 2.0), (JX, JY, 1.55), 80 if t < 16.05 else 52, size=1.2)
     if t < 16.05:
         kamera(k(t, (13.75, (-1.05, .15, 1.60)), (16.05, (-.86, .42, 1.58), "l")), k(t, (13.75, (JX + .10, JY, 1.46)), (16.05, (JX + .06, JY, 1.50))), 44, ruka=.005, t=t)
     else:
@@ -552,12 +574,12 @@ def Z_H(t):
     ZIDKA.hide_render = PIVO.hide_render = False
     ZIDKA.matrix_world, PIVO.matrix_world = T(x0 + .3, -1.90, .10), T(x0 - .13, -1.86, 1.02) @ Matrix.Diagonal((1.25, 1.25, 1.25, 1))
     svit_lucerny(x0 + 1, 210)
-    x = x0 - 3.3 + 2.75 * (t - 19.8)
-    dr = lambda d: (x0 - 3.3 + d, -2.75, 90)
-    d = x - (x0 - 3.3)
-    ohl = float(k(t, (20.55, 0.), (20.9, 1.), (21.5, 1.), (21.85, .2)))
+    d = 3.0 * (t - 19.8)
+    x = float(k(t, (19.8, x0 - 2.3), (20.6, x0 - .22, "o"), (21.5, x0 - .16), (22.15, x0 + 2.0, "i")))      # u piva běží na místě
+    dr = lambda q: (x - d + q, -2.75, 90)
+    ohl = float(k(t, (20.5, 0.), (20.72, 1.), (21.75, 1.), (22.1, .4)))
     o = bezi(d, dr, bend=11, hlava=(62 * ohl, 6 + 6 * ohl), L=lambda _: pazebeh(d, x, -2.75, 90, 1), R=lambda _: pazebeh(d, x, -2.75, 90, -1), Ld=(.7, 0, .7), Rd=(.7, 0, .7), pest=(60, 60))
-    B.poza(**o, Mrk=mrk(t, 20.4), Udiv=.4 * ohl, OboNahoru=.9 * ohl, OboDolu=0)
+    B.poza(**o, Mrk=mrk(t, 20.4), Udiv=.4 * ohl, OboNahoru=.9 * ohl, PohledL=0)
     ukaz(B)
     dech(t, pusa(B), (.9, -.2, .2), .55, v=1.2)
     AUTO.poza((x0 - 60, .1, 0), 90)
@@ -595,7 +617,7 @@ def Z_J(t):
     J.poza(**u_ohne(t, bend=9, hlava=(-4, 3 + 5 * puls(t, 24.7, .15, .1, .3)), tilt=3), **tvar_J(t, Mrk=.30 * (1 - w) + mrk(t, 25.1), OboNahoru=.6))
     ukaz(J)
     zasnezen(J, 1)
-    dech(t, pusa(J), (-.5, -.7, .1), 1.6)
+    dech(t, pusa(J), (-.75, -.35, .0), 1.6, v=.5)
     namir(S_VYPLN, (JX - 1.6, JY - 1.8, 2.2), (JX, JY, 1.65), 32, size=1.0)
     oko, c = J.bod("head", (.052, -.135, 1.718)), J.bod("head", (0, -.12, 1.69))
     s = Rz(-46) @ V((0, -1, 0))
@@ -706,58 +728,82 @@ def Z_M(t):
         a, b = M @ V((.1, 3.3, 1.55)), cam + R @ V((0, -.02, -.12))
         q = a.lerp(b, u) + V((0, 0, .50 * 4 * u * (1 - u)))
         AUTO.pytel.matrix_world = T(*q) @ R4(200 * u, "Y") @ R4(-120 * u, "X") @ Matrix.Diagonal((.72, .72, .72, 1)) @ T(0, 0, -.28)
-    if t > 43.72:                                              # tma pod pytlem
-        kam.location = (0, 0, -40)
+    if t > 43.70:                                              # tma pod pytlem
+        TMA.hide_render, TMA.location = False, cam
     svit_lucerny(x + mez * .6 - 1.5, 200)
     for i in range(10):                                        # výfuk
         w = (t * .9 + i / 10) % 1
         OBL.append((M @ V((-.95, 3.1 + .9 * w, .35 + .35 * w)), .05 + .13 * w * (1 - w) * 2))
-    dech_oci(t, cam, R)
+    if t < 43.70:
+        dech_oci(t, cam, R)
     padaji(t, cam, ((34.3, 13, 21, 206, 34), (37.3, 8, 27, 210, 36)))
 
 
 # ---------------------------------------------------------------------------- zpátky na stavbě
-def dvojice(t, t0, sP=1., sJ=1., vedle=0., **kw):
+PX2, PY2, JX2, JY2 = -1.14, 2.40, -.02, 2.35                   # při smíchu stojí blíž u sebe
+
+
+def dvojice(t, t0, sP=1., sJ=1., yP=30, yJ=-28):
     """Pepa a Jarda se smějí: Pepa se plácá do kolena, Jarda se chytá za břicho. Vrátí pózy obou."""
     a, b = smich(t, t0, sP), smich(t, t0 + .35, sJ)
-    p_, j_ = lambda *q: tuple(tel(PX, PY, 52, q)), lambda *q: tuple(tel(JX, JY, -50, q))
+    p_, j_ = lambda *q: tuple(tel(PX2, PY2, yP, q)), lambda *q: tuple(tel(JX2, JY2, yJ, q))
     pl = max(0, math.sin((t - t0) * 2 * math.pi * 1.15)) ** 3
-    dP = stoj(P, PX, PY, 52, bend=12 + 5 * a + 7 * sP, hlava=(0, -12 + 7 * a), hip=(PX, PY, .80 - .02 * a - .03 * pl), L=p_(.24, -.32, .74 + .24 * (1 - pl)), Ld=(0, 0, -1), R=p_(-.10, -.26, 1.08), Rd=Rz(52) @ V((.8, -.5, 0)), pest=(10, 30), side=2 * math.sin(t * 2.3))
-    dJ = stoj(J, JX, JY, -50, bend=10 + 6 * b + 5 * sJ, hlava=(0, -9 + 8 * b), hip=(JX, JY, .94 - .02 * b), R=j_(-.05, -.23, 1.12 + .015 * b), Rd=Rz(-50) @ V((.9, -.1, 0)), Rp=Rz(-50) @ V((0, 1, 0)), L=j_(.07, -.25, 1.05 + .015 * b), Ld=Rz(-50) @ V((-.9, -.1, 0)), Lp=Rz(-50) @ V((0, 1, 0)), pest=(16, 16), side=-2 * math.sin(t * 2.1))
+    dP = stoj(P, PX2, PY2, yP, bend=8 + 6 * a + 8 * sP, hlava=(0, -14 + 9 * a), hip=(PX2, PY2, .80 - .02 * a - .03 * pl), L=p_(.24, -.32, .74 + .24 * (1 - pl)), Ld=(0, 0, -1), R=p_(-.10, -.26, 1.08), Rd=Rz(yP) @ V((.8, -.5, 0)), pest=(10, 30), side=3 * math.sin(t * 2.3))
+    dJ = stoj(J, JX2, JY2, yJ, bend=8 + 6 * b + 5 * sJ, hlava=(0, -12 + 10 * b), hip=(JX2, JY2, .94 - .02 * b), R=j_(-.05, -.23, 1.12 + .015 * b), Rd=Rz(yJ) @ V((.9, -.1, 0)), Rp=Rz(yJ) @ V((0, 1, 0)), L=j_(.07, -.25, 1.05 + .015 * b), Ld=Rz(yJ) @ V((-.9, -.1, 0)), Lp=Rz(yJ) @ V((0, 1, 0)), pest=(16, 16), side=-3 * math.sin(t * 2.1))
     return dP, dJ, a, b
 
 
 def Z_N(t):
-    """Smějí se tomu oba, v kabině i Arnymod."""
-    misto("stavba"), stavba_svetla(t, 1.05, .9, 1.4)
-    dP, dJ, a, b = dvojice(t, 44.45, 1., float(k(t, (44.4, .15), (45.6, .2), (46.1, 1.))))
-    P.poza(**dP, radost=1 - .2 * a, prekvapeni=.35 * a, zavrene_oci=.75)
-    J.poza(**dJ, Usmev=1, Udiv=.75 * b, Mrk=.45 + .3 * b, OboNahoru=.6)
+    """Smějí se tomu všichni: Pepa zblízka, Jarda zblízka, Arnymod v kabině – a dostane nápad."""
+    misto("stavba"), stavba_svetla(t, .9, .9, 1.4)
+    if t >= 47.3:
+        BAGR.poza(BG, -90, -9, (4.6, 3.3), 64, 1, (0, 0), .008 * math.sin(t * 24))
+        n = float(k(t, (48.0, 0.), (48.15, 1.)))               # nápad
+        g = (1 - n) * math.sin(t * 27)
+        kabina(t, (.42, -2.45, 2.0), (.55, -2.0, 2.0), 47.3, 48.6, hl=(10 * n, -6 + 7 * g - 4 * n, 8 * n), Usmev=1, Mnau=(1 - n) * (.45 + .4 * g), Mrk=.85 * (1 - n), Privrene=.6 * n, Zornice=.3)
+        return
+    dP, dJ, a, b = dvojice(t, 44.45, 1., float(k(t, (44.4, .2), (45.4, .3), (45.7, 1.))))
+    P.poza(**dP, radost=1 - .25 * a, prekvapeni=.40 * a, zavrene_oci=.8)
+    J.poza(**dJ, Usmev=1, Udiv=.8 * b, Mrk=.45 + .35 * b, OboNahoru=.7)
     ukaz(P), ukaz(J)
     zasnezen(J, 1)
-    dech(t, pusa(P), (.4, -.8, .3), .5), dech(t, pusa(J), (-.4, -.8, .3), .5, .2)
-    BAGR.poza(BG, -90, -38 + 5 * math.sin(t * 1.3), (4.6 + .3 * math.sin(t * 1.7), 2.6), 64, 1)
-    bagrista(t, hl=(0, -8 + 8 * math.sin(t * 26), 0), Usmev=1, Mnau=.4 + .4 * math.sin(t * 26))
-    sviti_bagr(.7)
-    namir(S_VYPLN, (-.6, -.9, 2.6), (-.45, 2.4, 1.3), 80)
-    cam = V(k(t, (44.4, (-.85, -2.75, 1.30)), (48.6, (-.40, -2.15, 1.42), "l")))
-    padaji(t, cam, ((45.4, 97, 36, 208, 36), (47.3, 80, 38, 205, 36)))
-    kamera(cam, k(t, (44.4, (-.45, 2.4, 1.40)), (48.6, (-.42, 2.4, 1.42))), 52, ruka=.008, t=t)
+    dech(t, pusa(P), (.7, -.5, .3), .5, v=.7), dech(t, pusa(J), (-.7, -.5, .3), .5, .2, v=.7)
+    if t < 45.55:
+        namir(S_VYPLN, (-1.7, .3, 2.0), (PX2, PY2, 1.45), 34, size=1.0)
+        kamera(k(t, (44.4, (-.60, .72, 1.40)), (45.55, (-.66, .92, 1.42), "l")), (PX2 + .10, PY2, 1.42), 47, roll=-3, ruka=.010, t=t)
+    else:
+        namir(S_VYPLN, (-.9, .2, 2.1), (JX2, JY2, 1.55), 36, size=1.0)
+        kamera(k(t, (45.55, (-.62, .62, 1.46)), (47.3, (-.54, .86, 1.50), "l")), (JX2 - .08, JY2, 1.50), 47, roll=3, ruka=.010, t=t)
+
+
+def kabina(t, a, b, t0, t1, **kw):
+    """Detail Arnymoda v kabině (volá se po BAGR.poza): kamera jede z a do b v souřadnicích stroje."""
+    bagrista(t, **kw)
+    for o in (KUZ[0], *KUZ_B):
+        o.hide_render = True
+    N = BAGR.N
+    namir(S_KAB, N @ V((.64, -.72, 2.72)), N @ V((.64, -.10, 2.0)), 36)
+    c, cam = N @ V((.64, -.25, 2.14)), N @ V(k(t, (t0, a), (t1, b, "l")))
+    namir(S_VYPLN, N @ V((-.4, -3.2, 3.0)), c, 62, size=1.0)
+    az = math.degrees(math.atan2(c.y - cam.y, c.x - cam.x))
+    padaji(t, cam, ((t0 + .05, az + 8, 30, 212, 36), (t0 + .6, az - 5, 27, 206, 34), (t0 + .95, az + 5, 34, 210, 38)))
+    kamera(cam, c + V((0, 0, .13)), 44, ruka=.004, t=t)
 
 
 def Z_O(t):
     """Za bránou projedou popeláři a Jarda na ně ze zvyku mávne jízdenkou."""
-    misto("stavba", True), stavba_svetla(t, 1., 1.05, 1.3)
-    AUTO.poza((float(k(t, (48.6, 15.5), (53.6, -9.5, "l"))), 17.0, 0), -90, 0, 0, .012 * math.sin(t * 29))
+    misto("stavba", True), stavba_svetla(t, .55, 1., 1.3)
+    AUTO.poza((float(k(t, (48.6, 14.0), (52.8, -9.0, "l"))), 17.0, 0), -90, 0, 0, .012 * math.sin(t * 29))
     zadni_svetla(1.2, .25 + .75 * max(0, math.sin(t * 2 * math.pi * 1.35)) ** 2)
-    ot = float(k(t, (49.35, 0.), (49.7, 1.), (52.35, 1.), (52.8, 0.)))      # ohlédne se
-    ma = float(k(t, (49.8, 0.), (50.15, 1.), (51.9, 1.), (52.35, 0.)))
-    dP, dJ, a, b = dvojice(t, 44.45, .5 + .5 * float(k(t, (50.6, 0.), (51.2, 1.))), 1 - ot)
-    P.poza(**dP, radost=1 - .3 * a, prekvapeni=.35 * a, zavrene_oci=.6 * float(k(t, (50.6, .3), (51.3, 1.))))
-    yw = -50 + 195 * ot
-    q = lambda *p: tuple(tel(JX, JY, yw, p))
-    mav = stoj(J, JX, JY, yw, bend=2, hlava=(-8, -6), hip=(JX, JY, .945 + .02 * abs(math.sin(t * 9)) * ma), R=tuple(V(q(-.31, -.06, .93)).lerp(V(q(-.36 + .12 * math.sin(t * 11), -.16, 1.98)), ma)), Rd=tuple(V((0, 0, -1)).lerp(V((.1 * math.sin(t * 11), 0, 1)), ma)), pest=(24, 60))
-    w = float(k(t, (52.35, 1.), (52.8, 0.))) if t > 52 else float(k(t, (49.35, 0.), (49.6, 1.)))
+    namir(S_BRANA, (3.4, 14.5, 5.0), (1.2, 17.0, 1.6), 1300)   # reflektor u brány ukáže vůz
+    ot = float(k(t, (49.35, 0.), (49.7, 1.), (52.0, 1.), (52.45, 0.)))      # ohlédne se
+    ma = float(k(t, (49.8, 0.), (50.15, 1.), (51.6, 1.), (52.0, 0.)))
+    dP, dJ, a, b = dvojice(t, 44.45, .4 + .6 * float(k(t, (50.6, 0.), (51.2, 1.))), 1 - ot, 38, -30)
+    P.poza(**dP, radost=1 - .3 * a, prekvapeni=.35 * a, zavrene_oci=.8 * float(k(t, (50.6, 0.), (50.75, 1.))))
+    yw = -30 + 172 * ot
+    q = lambda *p: tuple(tel(JX2, JY2, yw, p))
+    mav = stoj(J, JX2, JY2, yw, bend=2, hlava=(-8, -6), hip=(JX2, JY2, .945 + .02 * abs(math.sin(t * 9)) * ma), R=tuple(V(q(-.31, -.06, .93)).lerp(V(q(-.36 + .12 * math.sin(t * 11), -.16, 1.98)), ma)), Rd=tuple(V((0, 0, -1)).lerp(V((.1 * math.sin(t * 11), 0, 1)), ma)), pest=(24, 60))
+    w = float(k(t, (52.0, 1.), (52.45, 0.))) if t > 51.8 else float(k(t, (49.35, 0.), (49.6, 1.)))
     J.poza(**(mav if w > .5 else dJ), Usmev=1 - .6 * ot, Udiv=.7 * b * (1 - ot) + .6 * ma, Mrk=.3, OboNahoru=.7)
     ukaz(P), ukaz(J)
     zasnezen(J, 1)
@@ -766,33 +812,42 @@ def Z_O(t):
         for c in LISTEK.children:
             c.hide_render = False
         LISTEK.matrix_world = T(*(J.dlan(".R") + V((0, -.02, .07)))) @ R4(90, "X") @ R4(12 * math.sin(t * 11), "Z") @ Matrix.Diagonal((1.3, 1.3, 1.3, 1))
-    dech(t, pusa(P), (.4, -.8, .3), .5)
+    dech(t, pusa(P), (.4, -.8, .3), .5, v=.7)
     BAGR.poza(BG, -90, 30, (4.0, 2.2), 64, 1)
     sviti_bagr(.6)
-    namir(S_VYPLN, (-.6, -.9, 2.6), (-.45, 2.4, 1.3), 80)
-    cam = V(k(t, (48.6, (-1.75, -2.55, 1.66)), (53.2, (-1.95, -2.05, 1.70), "l")))
-    padaji(t, cam, ((49.0, 82, 33, 206, 34), (52.2, 74, 34, 204, 36)))
-    kamera(cam, k(t, (48.6, (.05, 4.2, 1.62)), (50.0, (.30, 5.6, 1.66)), (53.2, (.05, 5.0, 1.62))), 58, ruka=.008, t=t)
+    namir(S_VYPLN, (-1.5, .1, 1.9), (-.5, 2.4, 1.4), 40)
+    cam = V(k(t, (48.6, (-1.15, -1.75, 2.25)), (52.8, (-1.30, -1.35, 2.30), "l")))
+    padaji(t, cam, ((49.0, 82, 30, 206, 34), (51.8, 74, 31, 204, 36)))
+    kamera(cam, k(t, (48.6, (-.40, 2.4, 1.72)), (49.8, (-.12, 2.4, 1.80)), (52.8, (-.16, 2.4, 1.76))), 57, ruka=.008, t=t)
 
 
 def Z_P(t):
     """„A jaké máte předsevzetí vy?“ – oba se smějí a Arnymod je zasype sněhem."""
-    misto("stavba"), stavba_svetla(t, 1.1, .9, 1.3)
+    misto("stavba"), stavba_svetla(t, .6, .9, 1.3)
+    t += 1.15                                                  # klíče níž běží o 1,15 s napřed
     t0 = 56.15                                                 # kdy se lžíce vysype
     zas = float(k(t, (t0 + .45, 0.), (t0 + .95, 1.)))
     zmr = float(k(t, (t0 + .38, 0.), (t0 + .5, 1.)))           # smích utne dopad
-    dP, dJ, a, b = dvojice(t, 53.1, 1 - zmr, 1 - zmr)
+    dP, dJ, a, b = dvojice(t, 52.7, 1 - zmr, 1 - zmr, 8, -42)
     pr = float(k(t, (t0 + .40, 0.), (t0 + .55, 1., "o"), (t0 + .9, .35)))
+    oc = min(1, max(0, (pr - .6) / .15))                              # oči zavřené jen při dopadu
     otr = puls(t, 57.8, .1, .3, .2) * math.sin(t * 60) * 7     # oklepe se
     dP["bend"], dJ["bend"] = dP["bend"] * (1 - zmr) + (3 + 5 * pr) * zmr, dJ["bend"] * (1 - zmr) + (4 + 5 * pr) * zmr
     dP["hlava"] = (dP["hlava"][0] * (1 - zmr) + (-26 * float(k(t, (57.3, 0.), (57.6, 1.))) + otr) * zmr, dP["hlava"][1] * (1 - zmr) + 9 * pr * zmr)
     dJ["hlava"] = (dJ["hlava"][0] * (1 - zmr) + (30 * float(k(t, (57.45, 0.), (57.75, 1.)))) * zmr, dJ["hlava"][1] * (1 - zmr) + 9 * pr * zmr)
-    P.poza(**dP, radost=(1 - .2 * a) * (1 - zmr), prekvapeni=.35 * a * (1 - zmr) + .75 * zmr * (1 - pr), zavrene_oci=max(.7 * (1 - zmr), pr * zmr, mrk(t, 57.35, 57.55)))
+    mr = float(k(t, (57.95, 0.), (58.2, 1., "o")))             # ze závěje vykoukne ruka s mrkví
+    if mr:
+        dJ["R"] = tuple(V(dJ["R"]).lerp(V(tel(JX2, JY2, -42, (-.36, -.30, 1.50 + .015 * math.sin(t * 5)))), mr))
+        dJ["Rd"], dJ["Rp"], dJ["pest"] = Rz(-42) @ V((.35, -.5, .7)), None, (74, 16)
+    P.poza(**dP, radost=(1 - .2 * a) * (1 - zmr), prekvapeni=.35 * a * (1 - zmr) + .75 * zmr * (1 - oc), zavrene_oci=max(.8 * (1 - zmr), oc * zmr, mrk(t, 57.35, 57.55)))
     J.poza(**dJ, Usmev=1 - zmr, Udiv=.7 * b * (1 - zmr) + .2 * zmr, Mrk=max(.45 * (1 - zmr), .36, pr * zmr, mrk(t, 57.9)), OboNahoru=.6)
     ukaz(P), ukaz(J)
+    if mr > .1:
+        MRKEV.hide_render = False
+        MRKEV.matrix_world = T(*(J.dlan(".R") + V((0, 0, .03)))) @ Rz(-42).to_4x4() @ R4(-14 + 5 * math.sin(t * 4), "Y") @ Matrix.Diagonal((1.45, 1.45, 1.45, 1))
     zasnezen(J, 1 + .35 * zas), zasnezen(P, zas * 1.2)
     HROMADA.hide_render = zas < .02
-    HROMADA.matrix_world = T((PX + JX) / 2, (PY + JY) / 2, -.02) @ Matrix.Diagonal((.75 + .25 * zas, .75 + .25 * zas, max(.02, 1.08 * zas), 1))
+    HROMADA.matrix_world = T((PX2 + JX2) / 2, (PY2 + JY2) / 2, -.02) @ Matrix.Diagonal((.60 + .22 * zas, .75 + .25 * zas, max(.02, 1.08 * zas), 1))
     if t > t0 + .55:                                           # sníh zasype i oheň: zhasne a zasyčí
         bpy.data.collections["Ohen"].hide_render, S_OHEN.data.energy = True, 0
         JISKRY.set([(0, 0, -9)] * 40, [0] * 40)
@@ -800,48 +855,38 @@ def Z_P(t):
             u = (t - t0 - .55) * .75 - i * .07
             if 0 < u < 1:
                 OBL.append(((OHEN[0] + .16 * math.sin(i * 2.4) * (1 + 2 * u), OHEN[1] - .1 + .1 * math.cos(i * 1.9), 1.35 + 1.9 * u), (.07 + .26 * u) * (1 - u) ** .5))
-    S_REF.data.energy *= 1 - .45 * zas
-    sm = math.degrees(math.atan2((PX + JX) / 2 - BG2[0], -((PY + JY) / 2 - BG2[1])))
-    dal = math.hypot((PX + JX) / 2 - BG2[0], (PY + JY) / 2 - BG2[1])
-    ot = float(k(t, (53.2, 40.), (54.2, 36.), (55.8, 0.)))     # rameno se tiše přitočí nad ně
-    LZ = BAGR.poza(BG2, sm, ot, (dal + .05, float(k(t, (53.2, 2.6), (54.6, 3.35), (56.3, 3.45)))), float(k(t, (53.2, 64.), (t0 - .08, 62.), (t0 + .42, -66., "i"), (60, -72.))), float(k(t, (t0, 1.), (t0 + .5, 0.))), (10 * math.sin(t * 5), -14 * puls(t, t0 - .15, .1, .5, .3)), .008 * math.sin(t * 21))
+    S_REF.data.energy *= 1 - .15 * zas
+    sm = math.degrees(math.atan2((PX2 + JX2) / 2 - BG2[0], -((PY2 + JY2) / 2 - BG2[1])))
+    dal = math.hypot((PX2 + JX2) / 2 - BG2[0], (PY2 + JY2) / 2 - BG2[1])
+    ot = float(k(t, (52.8, 40.), (53.8, 36.), (55.6, 0.)))     # rameno se tiše přitočí nad ně
+    LZ = BAGR.poza(BG2, sm, ot, (dal + .05, float(k(t, (52.8, 2.6), (54.4, 3.35), (56.3, 3.45)))), float(k(t, (52.8, 64.), (t0 - .08, 62.), (t0 + .42, -66., "i"), (60, -72.))), float(k(t, (t0, 1.), (t0 + .5, 0.))), (10 * math.sin(t * 5), -14 * puls(t, t0 - .15, .1, .5, .3)), .008 * math.sin(t * 21))
     bagrista(t, hl=(0, 4 - 6 * float(k(t, (57.6, 0.), (58.0, 1.))), 12 * float(k(t, (58.2, 0.), (58.5, 1.)))), Usmev=1, Udiv=puls(t, t0 + .2, .1, .4, .3), Mrk=0, Privrene=.5 * float(k(t, (54.4, 0.), (54.8, 1.), (56.0, 1.), (56.2, 0.))))
     sviti_bagr(.75)
     KUZ[0].hide_render = True
     lz = LZ.translation
     st = [(q_.x, q_.y, q_.z, .18) for q_ in (P.bod("head", (0, 0, 1.94)), J.bod("head", (0, 0, 2.0)))]
-    vysyp(t, t0, ((PX + JX) / 2, (PY + JY) / 2, lz.z - .15), 420, .6, (1.05, .42), (0, 0, -.4), st + [(q_[0], q_[1], 1.42, .30) for q_ in st], zem=.55 * zas)
-    prach(t, t0 + .60, ((PX + JX) / 2, (PY + JY) / 2, .2), v=1.25)
+    vysyp(t, t0, ((PX2 + JX2) / 2, (PY2 + JY2) / 2, lz.z - .15), 420, .6, (.80, .42), (0, 0, -.4), st + [(q_[0], q_[1], 1.42, .30) for q_ in st], zem=.55 * zas)
+    prach(t, t0 + .60, ((PX2 + JX2) / 2, (PY2 + JY2) / 2, .2), v=1.25)
     if t < t0 + .4:
         dech(t, pusa(P), (.4, -.8, .3), .5), dech(t, pusa(J), (-.4, -.8, .3), .5, .2)
     else:
         dech(t, pusa(P), (.4, -.8, .1), 1.5), dech(t, pusa(J), (-.4, -.8, .1), 1.5, .6)
-    namir(S_VYPLN, (-2.2, -1.2, 2.8), (-.45, 2.4, 1.3), 95 - 62 * zas)
-    cam = V(k(t, (53.2, (-3.45, -2.05, 1.95)), (56.3, (-3.55, -1.95, 2.05), "l"), (57.0, (-3.45, -1.80, 2.10)), (58.4, (-2.85, -1.15, 2.05), "l")))
+    namir(S_VYPLN, (-2.3, .5, 1.9), (-.55, 2.4, 1.5), 52 - 16 * zas)
+    cam = V(k(t, (52.8, (-2.95, -.70, 1.80)), (56.3, (-3.10, -.85, 1.90), "l"), (57.0, (-2.95, -.70, 2.0)), (59.15, (-2.30, -.05, 2.0), "l")))
     padaji(t, cam, ((53.8, 62, 32, 208, 36), (55.3, 50, 35, 205, 38), (57.7, 60, 33, 210, 36), (58.7, 46, 36, 206, 38), (59.25, 66, 30, 204, 34)))
-    kamera(cam, k(t, (53.2, (.12, 2.6, 1.72)), (56.0, (.14, 2.6, 2.02)), (57.0, (.06, 2.6, 1.80)), (58.4, (.02, 2.6, 1.66))), k(t, (53.2, 58.), (56.3, 60.), (58.4, 56.)), ruka=.007, t=t)
+    kamera(cam, k(t, (52.8, (-.10, 2.5, 1.70)), (53.8, (-.02, 2.5, 1.74)), (55.9, (.02, 2.5, 2.06)), (57.0, (-.12, 2.5, 1.80)), (59.15, (-.32, 2.45, 1.66))), k(t, (52.8, 56.), (56.0, 61.), (57.0, 58.), (59.15, 53.)), ruka=.007, t=t)
 
 
 def Z_Q(t):
     """Arnymod v kabině: spokojeně kývne, mrkne do kamery a nad ním padají hvězdy."""
     misto("stavba"), stavba_svetla(t, .9, .7)
-    sm = math.degrees(math.atan2((PX + JX) / 2 - BG2[0], -((PY + JY) / 2 - BG2[1])))
+    sm = math.degrees(math.atan2((PX2 + JX2) / 2 - BG2[0], -((PY2 + JY2) / 2 - BG2[1])))
     BAGR.poza(BG2, sm, -9, (4.6, 3.5), -70, 0, (0, 0), .006 * math.sin(t * 21))
-    mr = float(k(t, (59.05, 0.), (59.2, 1.), (59.42, 1.), (59.6, 0.)))
-    bagrista(t, hl=(4 * math.sin(t * 3), 3 - 9 * puls(t, 58.55, .12, .06, .16), 13 * float(k(t, (58.8, 0.), (59.1, 1.)))), Usmev=1, Mrk=mr, usi=0, Zornice=.5)
-    KUZ[0].hide_render = KUZ_B[0].hide_render = KUZ_B[1].hide_render = True
-    N = BAGR.N
-    namir(S_KAB, N @ V((.64, -.72, 2.72)), N @ V((.64, -.10, 2.0)), 34)
-    c = N @ V((.64, -.25, 2.14))
-    cam = N @ V(k(t, (58.4, (.30, -2.75, 1.98)), (60, (.38, -2.35, 2.0), "l")))
-    namir(S_VYPLN, N @ V((-.4, -3.2, 3.0)), c, 60, size=1.0)
-    az = math.degrees(math.atan2(c.y - cam.y, c.x - cam.x))
-    padaji(t, cam, ((58.45, az + 8, 30, 212, 36), (59.0, az - 5, 27, 206, 34), (59.35, az + 5, 34, 210, 38)))
-    kamera(cam, c + V((0, 0, .34)), 52, ruka=.004, t=t)
+    kabina(t, (.30, -2.75, 1.98), (.38, -2.35, 2.0), 58.0, 60, hl=(4 * math.sin(t * 3), 3 - 9 * puls(t, 58.2, .12, .06, .16), 13 * float(k(t, (58.5, 0.), (58.8, 1.)))), Usmev=1, Mrk=float(k(t, (58.8, 0.), (58.95, 1.), (59.25, 1.), (59.42, 0.))), Zornice=.5)
 
 
-ZABERY = [(0, 2.3, Z_A), (2.3, 4.85, Z_B), (4.85, 7.0, Z_C), (7.0, 9.15, Z_D), (9.15, 10.6, Z_E), (10.6, 13.75, Z_F), (13.75, 19.8, Z_G), (19.8, 22.15, Z_H), (22.15, 24.5, Z_I), (24.5, 26.2, Z_J),
-          (26.2, 31.0, Z_K), (31.0, 33.8, Z_L), (33.8, 44.4, Z_M), (44.4, 48.6, Z_N), (48.6, 53.2, Z_O), (53.2, 58.4, Z_P), (58.4, 60.01, Z_Q)]
+ZABERY = [(0, .85, Z_A0), (.85, 2.3, Z_A), (2.3, 4.85, Z_B), (4.85, 7.0, Z_C), (7.0, 9.15, Z_D), (9.15, 10.6, Z_E), (10.6, 13.75, Z_F), (13.75, 19.8, Z_G), (19.8, 22.15, Z_H), (22.15, 24.5, Z_I), (24.5, 26.2, Z_J),
+          (26.2, 31.0, Z_K), (31.0, 33.8, Z_L), (33.8, 44.4, Z_M), (44.4, 48.6, Z_N), (48.6, 52.0, Z_O), (52.0, 58.0, Z_P), (58.0, 60.01, Z_Q)]
 
 
 def nastav(t):
