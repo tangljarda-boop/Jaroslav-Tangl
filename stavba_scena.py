@@ -349,6 +349,7 @@ def misto(jm, auto=False):
     for l in (S_REF, S_BRANA, S_OHEN, S_USVIT, *S_BAGR, S_VYPLN, S_BRZDY, S_MAJAK, *S_LUC):
         l.data.energy = 0
     S_MESIC.data.energy = .38 if jm == "stavba" else .60
+    S_VYPLN.visible_glossy = True
     if jm == "stavba":
         BAGR.poza(BG, -90, -20, (3.8, 1.9), 60, 0)             # výchozí poloha, ať snímek nezávisí na předchozím
 
@@ -392,7 +393,8 @@ def Z_A(t):
     LZ = BAGR.poza(BG, -90, float(k(t, (.85, 3.), (1.35, 6.5, "I"))), (dos, vys), float(k(t, (0, 64.), (1.35, 68.), (1.5, 52., "o"))), float(k(t, (1.35, 1.12), (1.7, .55))), (8 * math.sin(t * 5), 10 * math.sin(t * 4 + 1)), .015 * math.sin(t * 21))
     bagrista(t, hl=(6 * math.sin(t * 2), -4, 5 * math.sin(t * 2.6)), Udiv=.4 * puls(t, 1.2, .2, .5, .3))
     sviti_bagr()
-    S_KAB.data.energy = 34
+    namir(S_KAB, BAGR.N @ V((.64, -.72, 2.72)), BAGR.N @ V((.64, -.10, 2.0)), 34)
+    S_VYPLN.visible_glossy = False                             # jinak se vypálí do čelního skla kabiny
     cam = V(k(t, (.85, (.10, 4.50, 1.98)), (1.35, (-1.02, 4.66, 1.92), "I"), (2.3, (-1.10, 4.66, 1.92), "o")))
     vysyp(t, 1.36, (.30, 4.86, 2.05), 420, .20, (.25, .55), (-2.9, -.2, 1.9))      # lžíce cukne a sníh letí dál do objektivu
     u = float(k(t, (1.72, 0.), (2.27, 1., "l")))
