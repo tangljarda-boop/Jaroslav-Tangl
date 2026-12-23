@@ -15,6 +15,8 @@ sys.path.insert(0, HERE)
 os.environ.setdefault("POSTEL_OUT", os.path.join(HERE, "stavba_out"))
 from stavba_mista import *          # noqa: E402,F403 – místa, obloha a s nimi herci i jadro3d
 
+sc.cycles.use_light_tree = False                               # o třetinu rychlejší, rozdíl není vidět
+
 # začátky vět a kdo mluví (V = vypravěč, P = Pepa, J = Jarda)
 ZAC = [2.3, 4.9, 9.2, 10.7, 13.7, 15.2, 22.3, 24.6, 27.3, 33.9, 37.5, 44.6, 45.7, 53.75]
 KDO = "VVVPJJPJJJJPJV"
@@ -903,8 +905,7 @@ def nastav(t):
     f(t)
     jerab(t)
     st = CASTI["ted"] == "stavba"
-    for o in (JISKRY.o, SNIH.o):
-        o.hide_render = not st
+    JISKRY.o.hide_render, SNIH.o.hide_render, PARA.o.hide_render = not st, not SNH, not OBL
     PARA.set([tuple(p) for p, _ in OBL], [r_ for _, r_ in OBL])
     SNIH.set([tuple(p) for p, _ in SNH], [r_ for _, r_ in SNH])
     HVEZDY.o.location = kam.location
