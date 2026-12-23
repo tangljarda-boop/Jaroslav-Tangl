@@ -3,7 +3,7 @@ import re
 import sys
 
 from zvuk_jadro import *          # noqa: F403
-from zvuk_jadro import add, band, cas, dopad, efekty, hudba, kocka, latka, lup, nota, obal, pizz, rng, skrinka, sloz, sum_, svist, vrz, vzor
+from zvuk_jadro import N, add, band, cas, dopad, efekty, hudba, kocka, latka, lup, nota, obal, pizz, rng, skrinka, sloz, sum_, svist, vrz, vzor
 
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "stavba_out"))
 scena = open(os.path.join(HERE, "stavba_scena.py")).read()       # časy vět jsou jen na jednom místě
@@ -157,6 +157,16 @@ for m in (55, 67, 71, 74, 79):
 # ---------------------------------------------------------------------------- závěrečná otázka na obrazovce
 nadpis = "".join(f"Dialogue: 1,0:00:{a:05.2f},0:01:00.00,S,{{\\an5\\pos(540,{y})\\fs{fs}\\1c&H{barva}&\\3c&H2A150A&\\bord12\\fad(200,0)\\fscx80\\fscy80\\t(0,200,\\fscx100\\fscy100)}}{txt}\n"
                  for a, y, fs, barva, txt in ((56.0, 200, 92, "FFFFFF", "A jaké máte"), (56.15, 318, 116, "1FCDFF", "PŘEDSEVZETÍ"), (56.3, 436, 92, "FFFFFF", "vy?")))
+def ztlum(a, b, hz):
+    """Dolní propust mezi časy a–b: sníh nebo pytel přes uši."""
+    m = np.interp(cas(DUR), [a, a + .03, b - .05, b], [0, 1, 1, 0])
+    for bus in (hudba, efekty):
+        X = np.fft.rfft(bus)
+        X /= 1 + (np.fft.rfftfreq(N, 1 / SR) / hz) ** 4
+        bus[:] = bus * (1 - m) + np.fft.irfft(X, N) * m
+
+
+ztlum(2.02, 2.31, 500), ztlum(43.80, 44.42, 320), ztlum(55.72, 56.15, 700)
 efekty[:] = np.tanh(efekty / .2) * .2                           # měkký strop: žádný efekt nepřebije hlas
 if __name__ == "__main__":
     sloz(D, os.path.join(HERE, "stavba_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "predsevzeti_FINAL.mp4", ef=2.0, ztis=.88, navic=nadpis, zisky={0: .8, 1: .8, 2: .9, 3: 1.15, 4: 1.35, 5: 1.4, 6: 1.25, 8: 1.1, 10: 1.6, 11: 1.25, 12: 1.15, 13: .85})      # dorovná tišeji nahrané věty
