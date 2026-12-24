@@ -185,3 +185,14 @@ def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", c
                     "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", str(SR),
                     "-movflags", "+faststart", "-t", str(DUR), vystup], check=True, cwd=D)
     print("HOTOVO", os.path.join(D, vystup))
+
+
+def obrazek_na_zacatek(video, obrazek, vystup, delka):
+    """Vloží obrázek jako první snímek (1/24 s), zvuk posune o stejný kus a poslední snímek zkrátí tak, aby video trvalo přesně `delka` sekund."""
+    n = int(delka * 24 - 1e-6)                                   # pořadí posledního snímku (obrázek = 0)
+    f = (f"[0:v]scale=1080:1920:out_range=tv,format=yuv420p,setsar=1[o];[1:v]setsar=1[v];[o][v]concat=n=2:v=1:a=0[obraz];"
+         f"[1:a]adelay={SR // 24}S:all=1,atrim=end={delka},afade=t=out:st={delka - .02:.3f}:d=0.02[zvuk]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-i", obrazek, "-i", video, "-filter_complex", f, "-map", "[obraz]", "-map", "[zvuk]",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-bf", "0", "-r", "24",
+                    "-bsf:v", f"setts=time_base=1/2400:ts=N*100:duration=if(eq(N\\,{n})\\,{round(delka * 2400) - n * 100}\\,100)", "-video_track_timescale", "2400",
+                    "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-movflags", "+faststart", vystup], check=True)

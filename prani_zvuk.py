@@ -4,7 +4,7 @@ import re
 import sys
 
 from zvuk_jadro import *          # noqa: F403
-from zvuk_jadro import DUR, SR, add, cas, dopad, efekty, housle, hudba, json, kocka, latka, lup, nota, np, obal, pizz, rng, skrinka, sloz, sum_, svist, vrz      # noqa: E402
+from zvuk_jadro import DUR, SR, add, cas, dopad, efekty, housle, hudba, json, kocka, latka, lup, nota, np, obal, obrazek_na_zacatek, pizz, rng, skrinka, sloz, sum_, svist, vrz      # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "prani_out"))
@@ -221,3 +221,5 @@ if __name__ == "__main__":
     # 11 bloom: jen nejjasnější místa se rozostří a přičtou k obrazu
     zar = "split[a][b];[b]curves=all='0/0 0.72/0 1/1',gblur=sigma=26,eq=saturation=1.3[c];[a][c]blend=all_mode=screen:all_opacity=0.42,format=gbrp"
     sloz(D, os.path.join(HERE, "prani_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "seznam_prani_FINAL.mp4", ef=2.0, ztis=.80, filtr=zar, crf=20)
+    if len(sys.argv) < 2:                                       # verze pro Shorts: náhled jako první snímek, celkem 60,01 s
+        obrazek_na_zacatek(os.path.join(D, "seznam_prani_FINAL.mp4"), os.path.join(HERE, "seznam_prani_NAHLED.jpg"), os.path.join(D, "seznam_prani_FINAL_s_nahledem.mp4"), 60.01)
