@@ -105,4 +105,4 @@ nadpis = "".join(f"Dialogue: 1,0:00:{a:05.2f},0:00:20.00,S,{{\\an5\\pos({x},{y})
                  for a, x, y, fs, o, b, txt in ((14.62, 300, 190, 92, 11, "FFFFFF", "VŠECHNO"), (15.12, 775, 190, 92, 11, "FFFFFF", "NEJLEPŠÍ"), (15.60, 540, 330, 134, 13, "3AC8FF", "K VÁNOCŮM!")))
 efekty[:] = np.tanh(efekty / .2) * .2                           # měkký strop: žádný efekt nepřebije hlas
 if __name__ == "__main__":
-    sloz(D, os.path.join(HERE, "vanoce_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "vanocni_prani_FINAL.mp4", ef=1.7, ztis=.80, navic=nadpis, zisky={3: .85, 4: .85})
+    sloz(D, os.path.join(HERE, "vanoce_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "vanocni_prani_FINAL.mp4", ef=1.7, ztis=.70, navic=nadpis, zisky={3: .95, 4: .6})
