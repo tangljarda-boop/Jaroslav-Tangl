@@ -8,7 +8,7 @@ import wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SR, FPS, DUR = 48000, 24, 60.0
+SR, FPS, DUR = 48000, 24, float(os.environ.get("DELKA", 60))
 N = int(SR * DUR)
 rng = np.random.default_rng(4)
 hudba, efekty, hlas = np.zeros(N), np.zeros(N), np.zeros(N)
