@@ -216,7 +216,8 @@ x = cas(d)
 add(efekty, 55.2, sum(np.sin(2 * np.pi * f * x) for f in (52, 104, 156)) * (.5 + .5 * np.sin(2 * np.pi * 24 * x)) * (.55 + .45 * np.sin(2 * np.pi * .42 * x)) * obal(d, .5, .4), .035)      # předení
 
 efekty[:] = np.tanh(efekty / .2) * .2                           # měkký strop: žádný efekt nepřebije hlas
+hudba *= 1.5                                                    # mimo řeč hlasitěji, pod hlasem ji ztis stáhne na původní úroveň
 if __name__ == "__main__":
     # 11 bloom: jen nejjasnější místa se rozostří a přičtou k obrazu
     zar = "split[a][b];[b]curves=all='0/0 0.72/0 1/1',gblur=sigma=26,eq=saturation=1.3[c];[a][c]blend=all_mode=screen:all_opacity=0.42,format=gbrp"
-    sloz(D, os.path.join(HERE, "prani_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "seznam_prani_FINAL.mp4", ef=1.7, ztis=.70, filtr=zar)
+    sloz(D, os.path.join(HERE, "prani_hlas"), ZAC, sys.argv[2] if len(sys.argv) > 2 else "seznam_prani_FINAL.mp4", ef=2.0, ztis=.80, filtr=zar, crf=20)

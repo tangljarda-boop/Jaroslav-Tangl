@@ -142,8 +142,8 @@ Format: Layer, Start, End, Style, Text
 """
 
 
-def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr=""):
-    """Přidá hlas (HLAS/L00.mp3…, začátky vět ZAC, časy slov ve slova.json), smíchá, vypálí titulky a uloží D/vystup. ef = síla efektů, ztis = o kolik pod hlasem zeslábne vše ostatní, navic = další řádky titulků, zisky = {věta: zesílení} pro tišeji nahrané věty, filtr = obrazový filtr ffmpegu před ostřením a titulky."""
+def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", crf=17):
+    """Přidá hlas (HLAS/L00.mp3…, začátky vět ZAC, časy slov ve slova.json), smíchá, vypálí titulky a uloží D/vystup. ef = síla efektů, ztis = o kolik pod hlasem zeslábne vše ostatní, navic = další řádky titulků, zisky = {věta: zesílení} pro tišeji nahrané věty, filtr = obrazový filtr ffmpegu před ostřením a titulky, crf = komprese (víc = menší soubor)."""
     for i, t_ in enumerate(ZAC):
         f = os.path.join(HLAS, f"L{i:02d}.mp3")
         if os.path.exists(f):
@@ -182,6 +182,6 @@ def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr=""):
     open(os.path.join(D, "titulky.ass"), "w").write(ass + navic)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", "snimky/%04d.png", "-i", "zvuk.wav",
                     "-filter_complex", "scale=1080:1920:flags=lanczos," + (filtr + "," if filtr else "") + "eq=gamma=1.13:saturation=1.07,unsharp=5:5:0.35,ass=titulky.ass", "-af", af,
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", str(SR),
+                    "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", str(SR),
                     "-movflags", "+faststart", "-t", str(DUR), vystup], check=True, cwd=D)
     print("HOTOVO", os.path.join(D, vystup))
