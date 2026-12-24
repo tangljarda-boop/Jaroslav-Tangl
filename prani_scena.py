@@ -18,7 +18,7 @@ ZAC = [0.30, 5.00, 8.80, 12.95, 20.55, 29.40, 37.20, 42.00, 49.00]
 KDO = "JJKJJJJJM"
 T2, T3, T3B, T4, T5, T6, T7, T8 = 4.90, 12.50, 16.95, 20.50, 29.20, 36.80, 41.80, 48.90      # střihy
 T_ROLE, T_KAT, T_PLNO, T_BUM, T_VEN = 2.95, 8.00, 11.60, 11.98, 12.88         # seznam sjede z klína; katalog vybuchne; zasypaný; míč na čepici; velký Jaramod se vynoří
-T_PRSK, T_ROZP, T_VIKO = 26.55, 34.15, 51.92                   # děda zapálí prskavku; siluety se rozplynou; Arnymod vyletí z krabice
+T_PRSK, T_ROZP, T_VIKO, T_CELEK = 26.55, 34.15, 51.92, 53.55                   # děda zapálí prskavku; siluety se rozplynou; Arnymod vyletí z krabice; střih na celek
 
 
 def nacti_usta():
@@ -72,7 +72,7 @@ def role(t):
 def pas(t, ruka):
     p, r_ = role(t)
     h_ = V(ruka)
-    if t < 3.2 or p.z > .30:                                   # visí z ruky na klín (a za chvíli i pod ním)
+    if t < 3.43:                                               # visí z ruky na klín (a za chvíli i pod ním)
         q = [h_, h_ + V((-.01, -.035, -.10)), (h_ + p) / 2 + V((0, -.05, 0)), p + V((0, -.01, 2 * r_)) if t < T_ROLE + .06 else p + V((0, .02, .02))]
     else:
         q = [h_, h_ + V((-.01, -.04, -.10)), V((h_.x - .02, -.44, .70)), V((h_.x - .04, -.47, .22)), V((h_.x - .06, -.55, .045)), V((h_.x - .08, -.64, .030))]
@@ -723,7 +723,7 @@ def M_8(t):
 
 def Z8(t):
     okoli(t, .8 * w(t, T_VIKO, 70, .3))
-    kon = t > 53.62
+    kon = t >= T_CELEK
     jeviste("A", (J, M, A), [KRAB, VIKO, RAM, FOTO, FSKLO])
     svetla(L_KLIC=float(k(t, (54, 185.), (58, 120.))), L_VYPLN=float(k(t, (54, 42.), (58, 30.))), L_DVERE=0)
     dy = -.78
@@ -736,7 +736,10 @@ def Z8(t):
         obrazek(Matrix.Translation((0, 9, 0)))
     FOTO_EM.default_value = .3
     hraj(J, J_8, t), hraj(M, M_8, t), kocour(A_8, t)
-    kamera(k(t, (48.9, (-.04, -3.42, 1.26)), (51.6, (.0, -3.50, 1.24), "l"), (52.1, (.0, -3.72, 1.18), "o"), (53.6, (.0, -3.60, 1.20), "l"), (55.4, (.0, -4.05, 1.10)), (60, (.04, -3.62, .98), "l")), k(t, (48.9, (-.04, 0, 1.04)), (51.6, (.0, 0, .93), "l"), (52.1, (.0, -.2, .78), "o"), (53.6, (0, -.2, .86), "l"), (55.4, (0, -.4, .86)), (60, (.03, -.6, .78), "l")), 41, roll=dozniva(t, T_VIKO, .7, 6, 7), ruka=.004, t=t)
+    if not kon:
+        kamera(k(t, (48.9, (-.04, -3.42, 1.26)), (51.6, (.0, -3.50, 1.24), "l"), (52.1, (.0, -3.72, 1.18), "o"), (53.6, (.0, -3.60, 1.20), "l")), k(t, (48.9, (-.04, 0, 1.04)), (51.6, (.0, 0, .93), "l"), (52.1, (.0, -.2, .78), "o"), (53.6, (0, -.2, .86), "l")), 41, roll=dozniva(t, T_VIKO, .7, 6, 7), ruka=.004, t=t)
+    else:                                                      # střih na celek se stolkem v popředí
+        kamera(k(t, (T_CELEK, (.10, -4.42, 1.20), "l"), (55.4, (.0, -4.05, 1.10)), (60, (.04, -3.62, .98), "l")), k(t, (T_CELEK, (.02, -.4, .90)), (55.4, (0, -.4, .86)), (60, (.03, -.6, .78), "l")), 41, ruka=.004, t=t)
 
 
 ZABERY = [(-1, T2, Z1), (T2, T3, Z2), (T3, T3B, Z3), (T3B, T4, Z3b), (T4, T5, Z4), (T5, T6, Z5), (T6, T7, Z6), (T7, T8, Z7), (T8, 99, Z8)]
