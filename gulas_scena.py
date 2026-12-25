@@ -332,7 +332,7 @@ def kamera_list(pos, X, bod, fov):
 
 def ukaz(L_):
     for o in L_:
-        o.hide_render = False
+        getattr(o, "o", o).hide_render = False                 # roj jisker či konfet: jeho síť
 
 
 # ============================================================================ 2) přál si… guláš

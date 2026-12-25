@@ -315,10 +315,10 @@ def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", c
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
         w.writeframes((np.clip(mix / np.abs(mix).max() * .9, -1, 1) * 32767).astype("<i2").tobytes())
 
-    zisk = 0.
+    zisk, lim = 0., f"aresample={4 * SR},alimiter=limit=0.76:level=0:attack=2:release=60,aresample={SR}"      # 4× převzorkování: limiter vidí i špičky mezi vzorky
     for _ in range(4):                                            # dorovnat na −14 LUFS i po limiteru
-        zisk += -14 - hlasitost(wav, f"volume={zisk}dB,alimiter=limit=0.76:level=0:attack=2:release=60,")[0]
-    af = f"volume={zisk}dB,alimiter=limit=0.76:level=0:attack=2:release=60"
+        zisk += -14 - hlasitost(wav, f"volume={zisk}dB,{lim},")[0]
+    af = f"volume={zisk}dB,{lim}"
     print("HLASITOST LUFS, špička:", hlasitost(wav, af + ","))
 
     # titulky: jedno slovo, bílé s tlustým černým okrajem
@@ -337,12 +337,12 @@ def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", c
     print("HOTOVO", os.path.join(D, vystup))
 
 
-def obrazek_na_zacatek(video, obrazek, vystup, delka):
+def obrazek_na_zacatek(video, obrazek, vystup, delka, crf=18):
     """Vloží obrázek jako první snímek (1/24 s), zvuk posune o stejný kus a poslední snímek zkrátí tak, aby video trvalo přesně `delka` sekund."""
     n = int(delka * 24 - 1e-6)                                   # pořadí posledního snímku (obrázek = 0)
     f = (f"[0:v]scale=1080:1920:out_range=tv,format=yuv420p,setsar=1[o];[1:v]setsar=1[v];[o][v]concat=n=2:v=1:a=0[obraz];"
          f"[1:a]adelay={SR // 24}S:all=1,atrim=end={delka},afade=t=out:st={delka - .02:.3f}:d=0.02[zvuk]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "24", "-i", obrazek, "-i", video, "-filter_complex", f, "-map", "[obraz]", "-map", "[zvuk]",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-bf", "0", "-r", "24",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-bf", "0", "-r", "24",
                     "-bsf:v", f"setts=time_base=1/2400:ts=N*100:duration=if(eq(N\\,{n})\\,{round(delka * 2400) - n * 100}\\,100)", "-video_track_timescale", "2400",
                     "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-movflags", "+faststart", vystup], check=True)
