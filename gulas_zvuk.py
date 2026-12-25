@@ -26,26 +26,6 @@ s = SimpleNamespace(**KON)
 
 
 # ---------------------------------------------------------------------------- hudba: volné koledy a Beethoven ve vlastní aranži
-def sbor(t, d, gain, tony=(48, 55, 60, 64, 67, 72, 76)):        # zlatý okamžik: sbor a harfa
-    x = cas(d)
-    for n in tony:
-        add(hudba, t, sum(np.sin(2 * np.pi * nota(n) * h * x * (1 + .0015 * q) + q) * a for h, a in ((1, 1), (2, .45), (3, .2)) for q in (-1, 0, 1)) * obal(d, .10, d * .6) * .3, gain)
-    for i in range(10):
-        add(hudba, t - .04 + i * .035, skrinka(nota(tony[2 + i % 4] + 12 * (i // 4)), 1.4), gain * .9)
-
-
-def akord(t, tony, gain, d=.9):
-    for n in tony:
-        add(hudba, t, skrinka(nota(n), 1.8), gain), add(hudba, t, housle(nota(n), d), gain * .22)
-
-
-def valcik(t, doba, akordy, gain, az=99):                       # rozložené akordy hrací skříňky
-    for i, (bas, ak) in enumerate(akordy):
-        for j, n in enumerate((bas, ak[0], ak[1])):
-            if t + (3 * i + j) * doba < az:
-                add(hudba, t + (3 * i + j) * doba, skrinka(nota(n), 1.6), gain)
-
-
 ODA = [(76, 1), (76, 1), (77, 1), (79, 1), (79, 1), (77, 1), (76, 1), (74, 1), (72, 1), (72, 1)]      # „Óda na radost“ (Beethoven 1824)
 KROKY = [s.C4 + (.15 + .30 * i) / .95 for i in range(6)]        # dopady nohou podle pochod() ve scéně
 
@@ -142,62 +122,6 @@ for i in range(5):                                              # bodavé smyčc
 
 
 # ---------------------------------------------------------------------------- efekty
-def bzz(t, gain):                                               # špatná odpověď
-    x = cas(.24)
-    add(efekty, t, np.tanh(3 * np.sin(2 * np.pi * 148 * x)) * obal(.24, .01, .03) * .5, gain)
-
-
-def kolecka(t0, t1, gain):                                      # miska na skateboardu
-    d = t1 - t0
-    x = cas(d)
-    add(efekty, t0, (sum_(d, 140, 900) * (.6 + .4 * np.sin(2 * np.pi * 19 * x)) + .25 * sum_(d, 2000, 4500) * (np.sin(2 * np.pi * 9 * x) > .6)) * obal(d, .06, .22), gain)
-
-
-def bublani(t0, t1, gain):                                      # guláš bublá
-    add(efekty, t0, sum_(t1 - t0, 120, 700) * obal(t1 - t0, .1, .1), gain * .25)
-    for t in np.arange(t0, t1 - .1, .085):
-        f = rng.uniform(130, 260)
-        lup(t + rng.uniform(0, .06), gain * rng.uniform(.3, 1), f, f * 1.9)
-
-
-def tuzka(t0, t1, gain):
-    d = t1 - t0
-    x = cas(d)
-    add(efekty, t0, sum_(d, 2200, 7500) * np.abs(np.sin(2 * np.pi * 4.2 * x + 1.5 * np.sin(x * 9))) ** .7 * obal(d, .02, .03), gain)
-
-
-def plesk(t, gain):
-    add(efekty, t, sum_(.09, 500, 5200) * np.exp(-cas(.09) * 55), gain), dopad(t, gain * .6, 190, .08)
-
-
-def cakanec(t, d, gain):
-    add(efekty, t, sum_(d, 350, 5200) * np.exp(-cas(d) * 6 / d * .6) * obal(d, .02, .1), gain)
-    for i in range(4):
-        lup(t + .07 + .08 * i, gain * .7, 220 + 60 * i, 480 + 90 * i)
-
-
-def vitr(t0, t1, gain):
-    d = t1 - t0
-    add(efekty, t0, sum_(d, 180, 950) * obal(d, .05, .05) * (.65 + .35 * np.sin(cas(d) * 5)), gain)
-
-
-def neon(t, d, gain):                                           # bliknutí trubic a bzučení
-    for u, l in ((0, .05), (.10, .05), (.22, d)):
-        x = cas(l)
-        add(efekty, t + u, sum(np.sin(2 * np.pi * f * x) / (i + 1) for i, f in enumerate((100, 200, 300, 700))) * obal(l, .004, min(.4, l / 2)), gain), rana(t + u, gain * .5, 4200)
-
-
-def rolnicky(t0, t1, krok, gain):
-    for i, t in enumerate(np.arange(t0, t1, krok)):
-        add(efekty, t, sum_(.10, 4800, 12000) * np.exp(-cas(.10) * 42), gain * (1 if i % 2 == 0 else .6))
-
-
-def pero(t0, t1, gain):                                         # zlaté písmo se píše samo
-    tuzka(t0, t1, gain * .5)
-    for t in np.arange(t0, t1, .065):
-        add(efekty, t, skrinka(nota((84, 86, 88, 91, 93, 96, 98)[rng.integers(7)]), .5), gain * .45)
-
-
 def mouchy(t0, t1, gain):
     d = t1 - t0
     x = cas(d)
