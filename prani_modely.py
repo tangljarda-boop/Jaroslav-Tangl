@@ -56,10 +56,11 @@ def zmensi(arm, objekty, sb, sw, sh, sr, krk, zr):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def kluk():
-    a, b, f = svetr("Jarpos", "Jara_maly", ("muz_tricko",), lambda n, c: n == "muz_cerna" or n == "muz_bila" and c.z > 1, ((.17, 0, 1.415), (.45, 0, 1.385), (.66, 0, 1.36)),
-                    (1.50, .9, .205, .140), (.12, .16), VLAK, "#DE9A2B", "#2C5A8C", (1.468, .088, .084, .0), (.925, .196, .138, .006))
-    c = cepice("Jara_maly_cepice", a, (0, .010, 1.838), .150, .176, .42, .030, 1, .030, .050)
+def kluk(N="Jara_maly", motiv=VLAK, zaklad="#DE9A2B", druha="#2C5A8C", vlasy="#6E4526", oboci="#5A3820", kalhoty="#4A6A8A", oci=(1.12, 1.16), santa=True, pihy=True, navic=None):
+    """Sedmiletý kluk z Jarpose; navic(tělo, obličej, líčka) = další úpravy před zmenšením."""
+    a, b, f = svetr("Jarpos", N, ("muz_tricko",), lambda n, c: n == "muz_cerna" or n == "muz_bila" and c.z > 1, ((.17, 0, 1.415), (.45, 0, 1.385), (.66, 0, 1.36)),
+                    (1.50, .9, .205, .140), (.12, .16), motiv, zaklad, druha, (1.468, .088, .084, .0), (.925, .196, .138, .006))
+    c = [cepice(N + "_cepice", a, (0, .010, 1.838), .150, .176, .42, .030, 1, .030, .050)] if santa else []
     KUZE = next(m for m in b.data.materials if m.name.startswith("muz_kuze"))
     TVAR = mat("kluk_tvare", "#E9967E")
     b.data.materials.append(b.data.materials[-1])              # obrys zůstane poslední
@@ -98,7 +99,7 @@ def kluk():
             for kb in ob_.data.shape_keys.key_blocks:
                 for i in kus:
                     d_ = kb.data[i].co - c_
-                    kb.data[i].co = c_ + V((d_.x * 1.12, d_.y, d_.z * 1.16))
+                    kb.data[i].co = c_ + V((d_.x * oci[0], d_.y, d_.z * oci[1]))
     OB = [m.name.split(".")[0] for m in f.data.materials].index("muz_oboci")
     ob = {i for q in f.data.polygons if q.material_index == OB for i in q.vertices}
     for sg in (1, -1):                                         # tenčí obočí
@@ -108,27 +109,29 @@ def kluk():
             for i in kus:
                 kb.data[i].co.z = cz + (kb.data[i].co.z - cz) * .62
                 kb.data[i].co.x = cx + (kb.data[i].co.x - cx) * .86
-    f.data.materials[OB] = mat("kluk_oboci", "#5A3820")
+    f.data.materials[OB] = mat(N.lower() + "_oboci", oboci)
     for i, m in enumerate(b.data.materials):
         n = m.name.split(".")[0]
         if n in ("muz_kalhoty", "muz_tetovani", "muz_vlasy"):
-            b.data.materials[i] = {"muz_kalhoty": mat("kluk_kalhoty", "#4A6A8A"), "muz_tetovani": KUZE, "muz_vlasy": mat("kluk_vlasy", "#6E4526")}[n]
+            b.data.materials[i] = {"muz_kalhoty": mat(N.lower() + "_kalhoty", kalhoty), "muz_tetovani": KUZE, "muz_vlasy": mat(N.lower() + "_vlasy", vlasy)}[n]
     # tvářičky a pihy: placaté kapky na líčkách
     pr = Obj("Licka")
     for sg in (1, -1):
         pr.ball((sg * .076, -.107, 1.652), (.022, .008, .015), TVAR, 2)
-        for dx, dz in ((-.020, .014), (.004, .020), (.022, .010)):
+        for dx, dz in ((-.020, .014), (.004, .020), (.022, .010)) if pihy else ():
             pr.ball((sg * (.055 + dx), -.126, 1.668 + dz * .6), (.0036, .003, .0036), mat("kluk_pihy", "#B8683F"), 1)
     pr = pr.done()
     g = pr.vertex_groups.new(name="head")
     g.add(range(len(pr.data.vertices)), 1, "REPLACE")
-    pr.name = "Jara_maly_licka"
+    pr.name = N + "_licka"
     pr.parent = a
     pr.modifiers.new("Armature", "ARMATURE").object = a
-    zmensi(a, [b, f, c, pr], .575, .70, .84, .74, 1.50, 1.385)
-    for o, t in ((b, .0042), (c, .0036)):
+    if navic:
+        navic(b, f, pr)
+    zmensi(a, [b, f, pr, *c], .575, .70, .84, .74, 1.50, 1.385)
+    for o, t in ((b, .0042), *((q, .0036) for q in c)):
         next(m for m in o.modifiers if m.type == "SOLIDIFY").thickness = t
-    uloz("Jara_maly", [a, b, f, c, pr])
+    uloz(N, [a, b, f, *c, pr])
 
 
 def silueta(N, novy, vyska, pridej, smaz):
