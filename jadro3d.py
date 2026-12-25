@@ -386,6 +386,189 @@ def obrys(o, th):
     return o
 
 
+# ============================================================================ povrchy, sníh, pohyb
+def uzel(nt, typ, **vst):
+    n = nt.nodes.new(typ)
+    for a, v in vst.items():
+        n.inputs[a.replace("_", " ")].default_value = v
+    return n
+
+
+def bsdf(m):
+    return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+
+def povrch(m, meritko=6., tah=(1, 1, 1), barva=.10, relief=.25, drs=None, detail=2.):
+    """01 procedurální šum + reliéf + 03 mapa drsnosti na hotový materiál; tah = protažení šumu (léta dřeva)."""
+    nt, b = m.node_tree, bsdf(m)
+    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = [meritko * x for x in tah]
+    su = uzel(nt, "ShaderNodeTexNoise", Detail=detail)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]), nt.links.new(mp.outputs[0], su.inputs["Vector"])
+    if barva and not b.inputs["Base Color"].is_linked:
+        c = b.inputs["Base Color"].default_value
+        mx = nt.nodes.new("ShaderNodeValToRGB")
+        mx.color_ramp.elements[0].position, mx.color_ramp.elements[1].position = .32, .68
+        mx.color_ramp.elements[0].color, mx.color_ramp.elements[1].color = (*[x * (1 - barva * 1.6) for x in c[:3]], 1), (*[min(1, x * (1 + barva)) for x in c[:3]], 1)
+        nt.links.new(su.outputs[0], mx.inputs[0]), nt.links.new(mx.outputs[0], b.inputs["Base Color"])
+    if relief:
+        bu = uzel(nt, "ShaderNodeBump", Strength=relief, Distance=.01)
+        nt.links.new(su.outputs[0], bu.inputs["Height"]), nt.links.new(bu.outputs[0], b.inputs["Normal"])
+    if drs:
+        mr = uzel(nt, "ShaderNodeMapRange", To_Min=drs[0], To_Max=drs[1])
+        mr.inputs[1].default_value, mr.inputs[2].default_value = .3, .7
+        nt.links.new(su.outputs[0], mr.inputs[0]), nt.links.new(mr.outputs[0], b.inputs["Roughness"])
+    return m
+
+
+def sklo(jm, okraj="#FFE2A8", sila=.5, lesk=.10):
+    """Tenké sklo: průhledné, odlesk a svítící okraj podle úhlu pohledu (09 Fresnel)."""
+    m = bpy.data.materials.new(jm)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, tr, gl, em, lw, m1, m2 = (nt.nodes.new("ShaderNode" + x) for x in ("OutputMaterial", "BsdfTransparent", "BsdfGlossy", "Emission", "LayerWeight", "MixShader", "MixShader"))
+    gl.inputs["Roughness"].default_value, em.inputs[0].default_value, em.inputs[1].default_value = lesk, srgb(okraj), sila
+    lw.inputs["Blend"].default_value = .25
+    ma = nt.nodes.new("ShaderNodeMath")
+    ma.operation, ma.inputs[1].default_value = "MULTIPLY", .55
+    nt.links.new(lw.outputs["Fresnel"], m1.inputs[0]), nt.links.new(tr.outputs[0], m1.inputs[1]), nt.links.new(gl.outputs[0], m1.inputs[2])
+    nt.links.new(lw.outputs["Facing"], ma.inputs[0]), nt.links.new(ma.outputs[0], m2.inputs[0]), nt.links.new(m1.outputs[0], m2.inputs[1]), nt.links.new(em.outputs[0], m2.inputs[2]), nt.links.new(m2.outputs[0], out.inputs[0])
+    return m
+
+
+def zare(jm, hexcol, sila, sum_m=2.2):
+    """10 objemová mlha nahrazená závojem: kruhový přechod do ztracena s pomalu tekoucím šumem (plocha v rovině XZ, poloměr 1)."""
+    m = bpy.data.materials.new(jm)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, tr, em, mx, tc, gr, su, ma, mb = (nt.nodes.new("ShaderNode" + x) for x in ("OutputMaterial", "BsdfTransparent", "Emission", "AddShader", "TexCoord", "TexGradient", "TexNoise", "Math", "Math"))
+    gr.gradient_type, ma.operation, mb.operation = "QUADRATIC_SPHERE", "MULTIPLY", "MULTIPLY"
+    su.noise_dimensions, su.inputs["Scale"].default_value, su.inputs["Detail"].default_value = "4D", sum_m, 1.
+    em.inputs[0].default_value, mb.inputs[1].default_value = srgb(hexcol), sila
+    nt.links.new(tc.outputs["Object"], gr.inputs[0]), nt.links.new(tc.outputs["Object"], su.inputs["Vector"])
+    nt.links.new(gr.outputs[1], ma.inputs[0]), nt.links.new(su.outputs[0], ma.inputs[1]), nt.links.new(ma.outputs[0], mb.inputs[0]), nt.links.new(mb.outputs[0], em.inputs[1])
+    nt.links.new(tr.outputs[0], mx.inputs[0]), nt.links.new(em.outputs[0], mx.inputs[1]), nt.links.new(mx.outputs[0], out.inputs[0])
+    o = Obj(jm).poly([(math.cos(2 * math.pi * i / 24), 0, math.sin(2 * math.pi * i / 24)) for i in range(24)], m).done()
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+    return o, mb.inputs[1], su.inputs["W"]
+
+
+def set_uv(o, uv):
+    """UV po vrcholech (uv = pole n×2)."""
+    la = o.data.uv_layers.new(name="UV")
+    la.data.foreach_set("uv", np.asarray(uv, float)[[l.vertex_index for l in o.data.loops]].ravel())
+
+
+def obr_uv(jm, soubor, rough=.8, em=0., relief=.1):
+    """Papír s obrázkem podle UV; rub je čistý papír."""
+    m = mat(jm, "#F6EFDC", rough)
+    nt, b = m.node_tree, bsdf(m)
+    uv, im, ge, mx = (nt.nodes.new("ShaderNode" + x) for x in ("UVMap", "TexImage", "NewGeometry", "Mix"))
+    uv.uv_map, mx.data_type = "UV", "RGBA"
+    im.image, im.interpolation = bpy.data.images.load(os.path.join(HERE, "prani_textury", soubor), check_existing=True), "Smart"
+    im.extension = "EXTEND"
+    A_, B_ = [i for i in mx.inputs if i.type == "RGBA"][:2]
+    B_.default_value = srgb("#EFE6D0")
+    nt.links.new(uv.outputs[0], im.inputs[0]), nt.links.new(ge.outputs["Backfacing"], mx.inputs[0]), nt.links.new(im.outputs[0], A_)
+    v = next(o for o in mx.outputs if o.type == "RGBA")
+    nt.links.new(v, b.inputs["Base Color"])
+    if em:
+        nt.links.new(v, b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = em
+    if relief:
+        povrch(m, 90, barva=0, relief=relief)
+    return m
+
+
+MIRY = {}                                                      # postava → výška boků, kotníku, svěšeného zápěstí a jeho vzdálenost od osy (doplní scéna)
+
+
+def stoj(q, x, y, yaw, **kw):
+    """Stojí na zemi, ruce podél těla."""
+    h, kot, rz, rs = MIRY[q]
+    b = lambda *p: tuple(tel(x, y, yaw, p))
+    n = lambda v: tuple(Rz(yaw) @ V(v))
+    d = dict(hip=(x, y, h), yaw=yaw, pitch=0, bend=3, twist=0, side=0, hlava=(0, 0), tilt=0, ramena=0, L=b(rs, -.06, rz), R=b(-rs, -.06, rz), Ld=(0, 0, -1), Rd=(0, 0, -1), Lpole=n((.45, .75, -.45)), Rpole=n((-.45, .75, -.45)),
+             pest=(24, 24), fL=(*b(.125, -.02, kot), yaw + 9, 0), fR=(*b(-.125, .02, kot), yaw - 9, 0), kolena=n((0, -1, .1)))
+    d.update(kw)
+    return d
+
+
+def jdi(q, d, draha, delka=.95, opora=.62, zdvih=.05, houp=.015, mach=.16, sire=.11, **kw):
+    """Chůze a běh s chodidly pevně na zemi: d = ušlá dráha, draha(d) → (x, y, yaw), delka = délka dvojkroku."""
+    x, y, yaw = draha(d)
+    kot = MIRY[q][1]
+    o = stoj(q, x, y, yaw)
+    for s, sg, f0 in (("L", 1, 0.), ("R", -1, .5)):
+        c = d / delka + f0
+        n = math.floor(c)
+        u = c - n
+
+        def misto(n):
+            a, b, w = draha((n - f0 + opora / 2) * delka)
+            return V(tel(a, b, w, (sg * sire, 0, 0))), w
+        a, w = misto(n)
+        z = pt = 0
+        if u > opora:
+            b, w2 = misto(n + 1)
+            v = (u - opora) / (1 - opora)
+            a, w, z = a.lerp(b, ease(v)), w + (w2 - w) * v, zdvih * math.sin(math.pi * v)
+            pt = (34 * math.sin(math.pi * min(1, v * 1.4)) if v < .7 else 0) - 14 * math.sin(math.pi * max(0, v - .5) * 2) * (v > .5)
+        o["f" + s] = (a.x, a.y, kot + z, w + sg * 7, pt)
+        m = math.sin(2 * math.pi * (d / delka + f0 - .06))
+        o[s] = tuple(tel(x, y, yaw, (sg * MIRY[q][3], -.08 + mach * m, MIRY[q][2] + .10 * mach * abs(m))))
+    o["hip"] = (x, y, MIRY[q][0] - .025 - houp * math.cos(4 * math.pi * (d / delka)))
+    o.update({n: (v(o[n]) if callable(v) else v) for n, v in kw.items()})
+    return o
+
+
+class Bambule:
+    """Špička čepice se za hlavou opožďuje: posun v prostoru hlavy podle vah ze skupiny „konec“."""
+    def __init__(self, o):
+        self.o = o
+        g = o.vertex_groups["konec"].index
+        self.v = np.array([tuple(v.co) for v in o.data.vertices])
+        self.w = np.array([next((e.weight for e in v.groups if e.group == g), 0) for v in o.data.vertices])
+        self.q = V(self.v[self.w > .97].mean(0))
+
+    def set(self, d):
+        d = np.array(d)
+        d *= min(1, .11 / max(1e-6, np.linalg.norm(d)))
+        self.o.data.vertices.foreach_set("co", (self.v + self.w[:, None] * d).ravel())
+        self.o.data.update()
+
+
+class Vlocky:
+    """Osmistěny v jedné síti."""
+    def __init__(self, n, m):
+        self.t = np.array([(1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
+        pl_ = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)]
+        self.me = bpy.data.meshes.new("Vlocky")
+        self.me.from_pydata([(0, 0, 0)] * (6 * n), [], [[i + 6 * a for i in q] for a in range(n) for q in pl_])
+        self.me.materials.append(m)
+        o = bpy.data.objects.new("Vlocky", self.me)
+        sc.collection.objects.link(o)
+        o.visible_shadow = o.visible_diffuse = False
+
+    def set(self, P, r_):
+        self.me.vertices.foreach_set("co", (P[:, None] + self.t[None] * r_[:, None, None]).ravel())
+        self.me.update()
+
+
+def dozniva(t, t0, a, f, tl):
+    return a * math.exp(-tl * (t - t0)) * math.sin(2 * math.pi * f * (t - t0)) if t > t0 else 0.
+
+
+def oblouk(t, t0, t1, a, b):
+    """Let vrženého předmětu: z a do b za dobu t1−t0 s tíhovým zrychlením."""
+    a, b, T_, u = V(a), V(b), t1 - t0, t - t0
+    v0 = (b - a) / T_
+    v0.z += .5 * 9.81 * T_
+    return a + v0 * u - V((0, 0, .5 * 9.81 * u * u))
+
+
 def napis(name, txt, size, loc, m, rot=(90, 0, 0), parent=None):
     cu = bpy.data.curves.new(name, "FONT")
     cu.body, cu.size, cu.align_x, cu.align_y, cu.extrude = txt, size, "CENTER", "CENTER", .001
@@ -409,6 +592,22 @@ def lampa(name, kind, loc, target, energy, hexcol, **kw):
     o.location = loc
     o.rotation_euler = (V(target) - V(loc)).to_track_quat("-Z", "Y").to_euler()
     return o
+
+
+def kaustiky(jm, barva):
+    """08 kaustiky: bodové světlo s vlnitou mřížkou (jako přes vodu nebo sklo); vrací světlo a vstup, který mřížkou hýbe."""
+    o = lampa(jm, "POINT", (0, 0, 0), (0, 0, 0), 0, barva, shadow_soft_size=.012)
+    o.data.use_nodes = True
+    nt = o.data.node_tree
+    em = next(n for n in nt.nodes if n.type == "EMISSION")
+    tc, su, ad, vo, mr = nt.nodes.new("ShaderNodeTexCoord"), uzel(nt, "ShaderNodeTexNoise", Scale=2.2, Detail=1.), nt.nodes.new("ShaderNodeVectorMath"), nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeMapRange")
+    vo.voronoi_dimensions, vo.feature = "4D", "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = 3.4
+    mr.interpolation_type = "SMOOTHSTEP"
+    mr.inputs[1].default_value, mr.inputs[2].default_value, mr.inputs[3].default_value, mr.inputs[4].default_value = 0., .16, 3.4, .22
+    nt.links.new(tc.outputs["Normal"], su.inputs["Vector"]), nt.links.new(tc.outputs["Normal"], ad.inputs[0]), nt.links.new(su.outputs["Color"], ad.inputs[1])
+    nt.links.new(ad.outputs[0], vo.inputs["Vector"]), nt.links.new(vo.outputs["Distance"], mr.inputs[0]), nt.links.new(mr.outputs[0], em.inputs["Strength"])
+    return o, vo.inputs["W"]
 
 
 # ============================================================================ kamera

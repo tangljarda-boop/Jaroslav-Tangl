@@ -42,12 +42,13 @@ ZUB = ["G...G...G...G...", "GG.GGG.GGG.GGG.G", "GGGGGGGGGGGGGGGG"]
 TEC, NIC, PRUH = ["X.X.X.X.X.X.X.X."], ["................"], ["XXXXXXXXXXXXXXXX"]
 
 
-def pletenina(jm, motiv, zaklad, druha):
-    """Materiál se vzorem po očkách: 16 oček na šířku; řady 0–39 trup odshora, 40–79 rukáv od ramene."""
-    trup = NIC * 4 + TEC + CIK + NIC + PRUH + NIC + motiv + NIC + PRUH + NIC + ZUB + NIC + TEC
-    rukav = NIC * 6 + TEC + CIK + TEC + NIC * 2 + PRUH + ZUB[::-1] + NIC * 3 + TEC + CIK[::-1] + TEC
-    rady = (trup + NIC * 40)[:40] + (rukav + NIC * 40)[:40]
-    assert all(len(q) == 16 for q in rady)
+def pletenina(jm, motiv, zaklad, druha, rady=None):
+    """Materiál se vzorem po očkách: 16 oček na šířku; řady 0–39 trup odshora, 40–79 rukáv od ramene. rady = vlastních 80 řad místo norského vzoru."""
+    if rady is None:
+        trup = NIC * 4 + TEC + CIK + NIC + PRUH + NIC + motiv + NIC + PRUH + NIC + ZUB + NIC + TEC
+        rukav = NIC * 6 + TEC + CIK + TEC + NIC * 2 + PRUH + ZUB[::-1] + NIC * 3 + TEC + CIK[::-1] + TEC
+        rady = (trup + NIC * 40)[:40] + (rukav + NIC * 40)[:40]
+    assert len(rady) == 80 and all(len(q) == 16 for q in rady)
     bar = {".": srgb(zaklad), "X": srgb("#F6EEDD"), "G": srgb(druha)}
     im = bpy.data.images.new(jm, 16, 80, float_buffer=True)      # lineární barvy bez převodů
     im.colorspace_settings.name = "Non-Color"
@@ -107,12 +108,12 @@ class Siti:
         self.o.modifiers["Obrys"].material_offset = len(self.me.materials) - 1
 
 
-def svetr(N, novy, triko, pryc, paze, trup_z, zb, motiv, zaklad, druha, krk, dole):
+def svetr(N, novy, triko, pryc, paze, trup_z, zb, motiv, zaklad, druha, krk, dole, rady=None):
     """paze = rameno, loket, zápěstí (levá strana); krk/dole = (z, poloosa x, poloosa y, střed y)."""
     nacti(N)
     arm, body, face = O[N + "_Kostra"], O[N], O[N + "_Oblicej"]
     odpoj(arm)
-    PL, LEM = pletenina("svetr_" + novy.lower(), motiv, zaklad, druha), mat("lem_" + novy.lower(), "#F1E7D3", 1.)
+    PL, LEM = pletenina("svetr_" + novy.lower(), motiv, zaklad, druha, rady), mat("lem_" + novy.lower(), "#F1E7D3", 1.)
     s = Siti(body, (PL, LEM))
     s.smaz(pryc)
     P = [V(p) for p in paze]

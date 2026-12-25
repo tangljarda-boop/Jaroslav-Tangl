@@ -56,7 +56,7 @@ bm_.to_mesh(me_)
 bm_.free()
 nacti("Jerab")
 BAGR, AUTO = Bagr(), Popelar()
-MIRY = {J: (.94, .12, .93, .31), B: (.94, .12, .93, .31), P: (.80, .095, .90, .30)}      # pánev, kotník, ruce podél těla (výška, šířka)
+MIRY.update({J: (.94, .12, .93, .31), B: (.94, .12, .93, .31), P: (.80, .095, .90, .30)})      # pánev, kotník, ruce podél těla (výška, šířka)
 VIDET = {J: [J.body, J.face], B: [B.body, B.face], P: P.casti, A: [A.body, A.face, VYSTROJ]}
 
 do_mista("Stavba", stavba)
@@ -161,45 +161,6 @@ def namir(o, kde, cil, e=None, barva=None, size=None):
 def ukaz(q, *o):
     for x in VIDET.get(q, [q]) + list(o):
         x.hide_render = False
-
-
-def stoj(q, x, y, yaw, **kw):
-    """Stojí na zemi, ruce podél těla."""
-    h, kot, rz, rs = MIRY[q]
-    b = lambda *p: tuple(tel(x, y, yaw, p))
-    n = lambda v: tuple(Rz(yaw) @ V(v))
-    d = dict(hip=(x, y, h), yaw=yaw, pitch=0, bend=3, twist=0, side=0, hlava=(0, 0), tilt=0, ramena=0, L=b(rs, -.06, rz), R=b(-rs, -.06, rz), Ld=(0, 0, -1), Rd=(0, 0, -1), Lpole=n((.45, .75, -.45)), Rpole=n((-.45, .75, -.45)),
-             pest=(24, 24), fL=(*b(.125, -.02, kot), yaw + 9, 0), fR=(*b(-.125, .02, kot), yaw - 9, 0), kolena=n((0, -1, .1)))
-    d.update(kw)
-    return d
-
-
-def jdi(q, d, draha, delka=.95, opora=.62, zdvih=.05, houp=.015, mach=.16, sire=.11, **kw):
-    """Chůze a běh s chodidly pevně na zemi: d = ušlá dráha, draha(d) → (x, y, yaw), delka = délka dvojkroku."""
-    x, y, yaw = draha(d)
-    kot = MIRY[q][1]
-    o = stoj(q, x, y, yaw)
-    for s, sg, f0 in (("L", 1, 0.), ("R", -1, .5)):
-        c = d / delka + f0
-        n = math.floor(c)
-        u = c - n
-
-        def misto(n):
-            a, b, w = draha((n - f0 + opora / 2) * delka)
-            return V(tel(a, b, w, (sg * sire, 0, 0))), w
-        a, w = misto(n)
-        z = pt = 0
-        if u > opora:
-            b, w2 = misto(n + 1)
-            v = (u - opora) / (1 - opora)
-            a, w, z = a.lerp(b, ease(v)), w + (w2 - w) * v, zdvih * math.sin(math.pi * v)
-            pt = (34 * math.sin(math.pi * min(1, v * 1.4)) if v < .7 else 0) - 14 * math.sin(math.pi * max(0, v - .5) * 2) * (v > .5)
-        o["f" + s] = (a.x, a.y, kot + z, w + sg * 7, pt)
-        m = math.sin(2 * math.pi * (d / delka + f0 - .06))
-        o[s] = tuple(tel(x, y, yaw, (sg * MIRY[q][3], -.08 + mach * m, MIRY[q][2] + .10 * mach * abs(m))))
-    o["hip"] = (x, y, MIRY[q][0] - .025 - houp * math.cos(4 * math.pi * (d / delka)))
-    o.update({n: (v(o[n]) if callable(v) else v) for n, v in kw.items()})
-    return o
 
 
 def dech(t, kde, smer, per=1.7, f=0., v=1.):

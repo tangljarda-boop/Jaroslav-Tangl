@@ -56,22 +56,6 @@ for o_, jm in ((A.body, "kocka_bila"), (A.face, "kocka_ruzova")):      # mašle 
 A_VYR.parent, A_VYR.modifiers["Armature"].object = A.arm, A.arm
 
 
-class Bambule:
-    """Špička čepice se za hlavou opožďuje: posun v prostoru hlavy podle vah ze skupiny „konec“."""
-    def __init__(self, o):
-        self.o = o
-        g = o.vertex_groups["konec"].index
-        self.v = np.array([tuple(v.co) for v in o.data.vertices])
-        self.w = np.array([next((e.weight for e in v.groups if e.group == g), 0) for v in o.data.vertices])
-        self.q = V(self.v[self.w > .97].mean(0))
-
-    def set(self, d):
-        d = np.array(d)
-        d *= min(1, .11 / max(1e-6, np.linalg.norm(d)))
-        self.o.data.vertices.foreach_set("co", (self.v + self.w[:, None] * d).ravel())
-        self.o.data.update()
-
-
 CEP = {J: Bambule(O["Jarpos_vanoce_cepice"]), M: Bambule(O["Marmodl_vanoce_cepice"]), A: Bambule(A_VYR)}
 
 
@@ -99,10 +83,6 @@ SMER = V((-.87, -.49, 0)).normalized()                         # kam stromek pad
 OSA = V((0, 0, 1)).cross(SMER)
 
 
-def dozniva(t, t0, a, f, tl):
-    return a * math.exp(-tl * (t - t0)) * math.sin(2 * math.pi * f * (t - t0)) if t > t0 else 0.
-
-
 def naklon(t):
     n = sum(dozniva(t, q, 1.1, 2.3, 3.2) for q in RANY)
     n += float(k(t, (T_STROM, 0.), (T_STROM + .20, -4., "o"), (T_CHYT, 21., "i"), (16.52, 21.), (T_HV, 25.5, "i"), (16.95, 21.5)))
@@ -111,14 +91,6 @@ def naklon(t):
 
 def strom_M(t):
     return Matrix.Translation((SX, SY, 0)) @ Matrix.Rotation(rad(naklon(t)), 4, OSA)
-
-
-def oblouk(t, t0, t1, a, b):
-    """Let vrženého předmětu: z a do b za dobu t1−t0 s tíhovým zrychlením."""
-    a, b, T_, u = V(a), V(b), t1 - t0, t - t0
-    v0 = (b - a) / T_
-    v0.z += .5 * 9.81 * T_
-    return a + v0 * u - V((0, 0, .5 * 9.81 * u * u))
 
 
 def tlapky_hvezda(t):
@@ -176,23 +148,6 @@ def vlocky(t):
     y = ZY + .35 + 1.8 * F0[:, 1]
     z_ = .6 + (F0[:, 2] * 2.4 - t * (.42 + .25 * F0[:, 4])) % 2.4
     return np.stack([x, y, z_], 1), .012 + .012 * F0[:, 3]
-
-
-class Vlocky:
-    """Osmistěny v jedné síti."""
-    def __init__(self, n, m):
-        self.t = np.array([(1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
-        pl_ = [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)]
-        self.me = bpy.data.meshes.new("Vlocky")
-        self.me.from_pydata([(0, 0, 0)] * (6 * n), [], [[i + 6 * a for i in q] for a in range(n) for q in pl_])
-        self.me.materials.append(m)
-        o = bpy.data.objects.new("Vlocky", self.me)
-        sc.collection.objects.link(o)
-        o.visible_shadow = o.visible_diffuse = False
-
-    def set(self, P, r_):
-        self.me.vertices.foreach_set("co", (P[:, None] + self.t[None] * r_[:, None, None]).ravel())
-        self.me.update()
 
 
 SNIH = Vlocky(len(F0), mat("vlocka", "#FFFFFF", em=1.1))

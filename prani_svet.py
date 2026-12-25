@@ -33,40 +33,6 @@ SKUPINA = {J: [J.body, J.face, O["Jarpos_vanoce_cepice"]], M: [M.body, M.face, O
 
 
 # ============================================================================ povrchy: šum, reliéf, mapa drsnosti, normálová mapa, podpovrchový rozptyl
-def uzel(nt, typ, **vst):
-    n = nt.nodes.new(typ)
-    for a, v in vst.items():
-        n.inputs[a.replace("_", " ")].default_value = v
-    return n
-
-
-def bsdf(m):
-    return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-
-
-def povrch(m, meritko=6., tah=(1, 1, 1), barva=.10, relief=.25, drs=None, detail=2.):
-    """01 procedurální šum + reliéf + 03 mapa drsnosti na hotový materiál; tah = protažení šumu (léta dřeva)."""
-    nt, b = m.node_tree, bsdf(m)
-    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = [meritko * x for x in tah]
-    su = uzel(nt, "ShaderNodeTexNoise", Detail=detail)
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]), nt.links.new(mp.outputs[0], su.inputs["Vector"])
-    if barva and not b.inputs["Base Color"].is_linked:
-        c = b.inputs["Base Color"].default_value
-        mx = nt.nodes.new("ShaderNodeValToRGB")
-        mx.color_ramp.elements[0].position, mx.color_ramp.elements[1].position = .32, .68
-        mx.color_ramp.elements[0].color, mx.color_ramp.elements[1].color = (*[x * (1 - barva * 1.6) for x in c[:3]], 1), (*[min(1, x * (1 + barva)) for x in c[:3]], 1)
-        nt.links.new(su.outputs[0], mx.inputs[0]), nt.links.new(mx.outputs[0], b.inputs["Base Color"])
-    if relief:
-        bu = uzel(nt, "ShaderNodeBump", Strength=relief, Distance=.01)
-        nt.links.new(su.outputs[0], bu.inputs["Height"]), nt.links.new(bu.outputs[0], b.inputs["Normal"])
-    if drs:
-        mr = uzel(nt, "ShaderNodeMapRange", To_Min=drs[0], To_Max=drs[1])
-        mr.inputs[1].default_value, mr.inputs[2].default_value = .3, .7
-        nt.links.new(su.outputs[0], mr.inputs[0]), nt.links.new(mr.outputs[0], b.inputs["Roughness"])
-    return m
-
-
 def mapa(jm, soubor, mer, posun=(.5, .5), proj="FLAT", rough=.9, em=0, osy=(0, 1)):
     """Materiál s obrázkem nataženým podle souřadnic objektu; mer = velikost obrázku v metrech, osy = které souřadnice jsou vodorovně a svisle."""
     m = mat(jm, "#FFFFFF", rough)
@@ -120,67 +86,6 @@ for m in bpy.data.materials:                                   # 06 podpovrchov�
         b = bsdf(m)
         b.inputs["Subsurface Weight"].default_value, b.inputs["Subsurface Scale"].default_value = .22, .018
         b.inputs["Subsurface Radius"].default_value = (1., .35, .2)
-
-
-def sklo(jm, okraj="#FFE2A8", sila=.5, lesk=.10):
-    """Tenké sklo: průhledné, odlesk a svítící okraj podle úhlu pohledu (09 Fresnel)."""
-    m = bpy.data.materials.new(jm)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    out, tr, gl, em, lw, m1, m2 = (nt.nodes.new("ShaderNode" + x) for x in ("OutputMaterial", "BsdfTransparent", "BsdfGlossy", "Emission", "LayerWeight", "MixShader", "MixShader"))
-    gl.inputs["Roughness"].default_value, em.inputs[0].default_value, em.inputs[1].default_value = lesk, srgb(okraj), sila
-    lw.inputs["Blend"].default_value = .25
-    ma = nt.nodes.new("ShaderNodeMath")
-    ma.operation, ma.inputs[1].default_value = "MULTIPLY", .55
-    nt.links.new(lw.outputs["Fresnel"], m1.inputs[0]), nt.links.new(tr.outputs[0], m1.inputs[1]), nt.links.new(gl.outputs[0], m1.inputs[2])
-    nt.links.new(lw.outputs["Facing"], ma.inputs[0]), nt.links.new(ma.outputs[0], m2.inputs[0]), nt.links.new(m1.outputs[0], m2.inputs[1]), nt.links.new(em.outputs[0], m2.inputs[2]), nt.links.new(m2.outputs[0], out.inputs[0])
-    return m
-
-
-def zare(jm, hexcol, sila, sum_m=2.2):
-    """10 objemová mlha nahrazená závojem: kruhový přechod do ztracena s pomalu tekoucím šumem (plocha v rovině XZ, poloměr 1)."""
-    m = bpy.data.materials.new(jm)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    out, tr, em, mx, tc, gr, su, ma, mb = (nt.nodes.new("ShaderNode" + x) for x in ("OutputMaterial", "BsdfTransparent", "Emission", "AddShader", "TexCoord", "TexGradient", "TexNoise", "Math", "Math"))
-    gr.gradient_type, ma.operation, mb.operation = "QUADRATIC_SPHERE", "MULTIPLY", "MULTIPLY"
-    su.noise_dimensions, su.inputs["Scale"].default_value, su.inputs["Detail"].default_value = "4D", sum_m, 1.
-    em.inputs[0].default_value, mb.inputs[1].default_value = srgb(hexcol), sila
-    nt.links.new(tc.outputs["Object"], gr.inputs[0]), nt.links.new(tc.outputs["Object"], su.inputs["Vector"])
-    nt.links.new(gr.outputs[1], ma.inputs[0]), nt.links.new(su.outputs[0], ma.inputs[1]), nt.links.new(ma.outputs[0], mb.inputs[0]), nt.links.new(mb.outputs[0], em.inputs[1])
-    nt.links.new(tr.outputs[0], mx.inputs[0]), nt.links.new(em.outputs[0], mx.inputs[1]), nt.links.new(mx.outputs[0], out.inputs[0])
-    o = Obj(jm).poly([(math.cos(2 * math.pi * i / 24), 0, math.sin(2 * math.pi * i / 24)) for i in range(24)], m).done()
-    o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
-    return o, mb.inputs[1], su.inputs["W"]
-
-
-def set_uv(o, uv):
-    """UV po vrcholech (uv = pole n×2)."""
-    la = o.data.uv_layers.new(name="UV")
-    la.data.foreach_set("uv", np.asarray(uv, float)[[l.vertex_index for l in o.data.loops]].ravel())
-
-
-def obr_uv(jm, soubor, rough=.8, em=0., relief=.1):
-    """Papír s obrázkem podle UV; rub je čistý papír."""
-    m = mat(jm, "#F6EFDC", rough)
-    nt, b = m.node_tree, bsdf(m)
-    uv, im, ge, mx = (nt.nodes.new("ShaderNode" + x) for x in ("UVMap", "TexImage", "NewGeometry", "Mix"))
-    uv.uv_map, mx.data_type = "UV", "RGBA"
-    im.image, im.interpolation = bpy.data.images.load(TX + soubor, check_existing=True), "Smart"
-    im.extension = "EXTEND"
-    A_, B_ = [i for i in mx.inputs if i.type == "RGBA"][:2]
-    B_.default_value = srgb("#EFE6D0")
-    nt.links.new(uv.outputs[0], im.inputs[0]), nt.links.new(ge.outputs["Backfacing"], mx.inputs[0]), nt.links.new(im.outputs[0], A_)
-    v = next(o for o in mx.outputs if o.type == "RGBA")
-    nt.links.new(v, b.inputs["Base Color"])
-    if em:
-        nt.links.new(v, b.inputs["Emission Color"])
-        b.inputs["Emission Strength"].default_value = em
-    if relief:
-        povrch(m, 90, barva=0, relief=relief)
-    return m
 
 
 # ============================================================================ pokoj B: dětský pokoj, Vánoce 1999
@@ -339,18 +244,7 @@ kvo = next(o for o in sc.objects if o.type == "MESH" and o.data == kv.me)
 kg0 = np.random.default_rng(3).random((KG_N, 5))
 for o in (g, ks, kvo):
     o.parent = KOULE
-L_KAUST = lampa("Kaustiky", "POINT", (0, 0, 0), (0, 0, 0), 0, "#FFD9A0", shadow_soft_size=.012)      # 08 kaustiky: světlo z koule s vlnitou mřížkou
-L_KAUST.data.use_nodes = True
-nt = L_KAUST.data.node_tree
-em_ = next(n for n in nt.nodes if n.type == "EMISSION")
-tc_, su_, ad_, vo_, mr_ = nt.nodes.new("ShaderNodeTexCoord"), uzel(nt, "ShaderNodeTexNoise", Scale=2.2, Detail=1.), nt.nodes.new("ShaderNodeVectorMath"), nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeMapRange")
-vo_.voronoi_dimensions, vo_.feature = "4D", "DISTANCE_TO_EDGE"
-vo_.inputs["Scale"].default_value = 3.4
-mr_.interpolation_type = "SMOOTHSTEP"
-mr_.inputs[1].default_value, mr_.inputs[2].default_value, mr_.inputs[3].default_value, mr_.inputs[4].default_value = 0., .16, 3.4, .22
-nt.links.new(tc_.outputs["Normal"], su_.inputs["Vector"]), nt.links.new(tc_.outputs["Normal"], ad_.inputs[0]), nt.links.new(su_.outputs["Color"], ad_.inputs[1])
-nt.links.new(ad_.outputs[0], vo_.inputs["Vector"]), nt.links.new(vo_.outputs["Distance"], mr_.inputs[0]), nt.links.new(mr_.outputs[0], em_.inputs["Strength"])
-KAUST_W = vo_.inputs["W"]
+L_KAUST, KAUST_W = kaustiky("Kaustiky", "#FFD9A0")
 POKOJ_A += [o for o in sc.objects if o not in PRED_A and o.type in ("MESH", "LIGHT") and o not in POKOJ_B]
 
 
