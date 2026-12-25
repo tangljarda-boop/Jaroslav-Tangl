@@ -656,7 +656,7 @@ VLNA = g.done()
 g = Obj("R_viko").box((0, 0, .030), (KW + .024, KD + .024, .012), KRT)
 for sg in (-1, 1):
     g.box((sg * (KW / 2 + .008), 0, .004), (.010, KD + .024, .052), KRT).box((0, sg * (KD / 2 + .008), .004), (KW + .024, .010, .052), KRT)
-g.box((0, 0, .037), (.050, KD + .030, .006), CER).box((0, 0, .037), (KW + .030, .050, .006), CER)
+g.box((0, 0, .037), (.050, KD + .030, .006), CER).box((0, 0, .0382), (KW + .030, .050, .006), CER)      # stuhy ne ve stejné výšce, jinak je křížení černé
 VIKO = obrys(g.done(.002), .004)
 g = Obj("R_masle").ball((0, 0, .022), (.030, .026, .022), CER, 1)
 for sg in (-1, 1):

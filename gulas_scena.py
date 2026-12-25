@@ -941,7 +941,7 @@ def za_gaucem(q, x, t, zz, **kw):
 
 def prilby(t, sjede=0.):
     """Hrnec tátovi, cedník mámě; sjede = hrnec přes oči."""
-    PRIL_J.matrix_world = na_kosti(J) @ T(0, .012 - .012 * sjede, -.125 * sjede) @ R4(160, 0) @ T(0, -.012, 0)
+    PRIL_J.matrix_world = na_kosti(J) @ T(0, .012 - .038 * min(1, 4 * sjede), -.125 * sjede) @ R4(160, 0) @ T(0, -.012, 0)
     PRIL_M.matrix_world = na_kosti(M)
     return [PRIL_J, PRIL_M]
 
@@ -1038,8 +1038,8 @@ def Z8_viko(t):
         d = klek(XO, -.96, 0, bend=14 + 5 * u, hlava=(0, -12 - 3 * u))
         v = V((BX, BY + .10, KH + KOB + .02))
         for s, sg in (("L", 1), ("R", -1)):
-            d[s] = tuple(v + V((sg * .215, 0, .01)) + V((sg * .02, .05, .17)) * u)
-            d[s + "d"], d[s + "p"] = (-sg * .35, -.85, .1), (-sg * .8, 0, .5)
+            d[s] = tuple(v + V((sg * .215, 0, .01)) + V((sg * .02, .06, .185)) * u)
+            d[s + "d"], d[s + "p"] = (-sg * .35, -.85, .1 + .5 * u), (-sg * .8, 0, .5)      # prsty leží na víku, ne skrz něj
         d.update(Usmev=.0, OboNahoru=.10, OboDolu=0., Udiv=0., Soustredeni=0., Mrk=mrk(t, 38.95))
         return d
     hraj(K, poza, t)
