@@ -413,11 +413,11 @@ for q in SVICE:
     g.cyl((q[0], q[1], DZ + .01), (q[0], q[1], q[2]), .021, .020, BIL, 8).ball((q[0], q[1], q[2] + .026), (.011, .011, .024), PLAM, 1)
 SVICEN = g.done()
 N_ST, S_ST = neon("N_stastny", tahy("ŠŤASTNÝ"), .27, "#FF4FA0", .0135)
-N_VE, S_VE = neon("N_vesely", tahy("A VESELÝ"), .27, "#FFB23E", .0135)
+N_VE, S_VE = neon("N_vesely", tahy("A VESELÝ"), .27, "#1FE08A", .0135)
 N_ST.location, N_VE.location = (DX, YG - .13, 2.40), (DX, YG - .13, 1.98)
 Z_ST, S_ZST, _ = zare("N_st_zar", "#FF7FA0", .24, .6)
 Z_ST.location, Z_ST.scale = (DX, YG - .08, 2.35), (1.30, 1, .70)
-D_ST = [deska("D_stastny", (DX, YG - .10, 2.52), (1.5, .02, .30), "#FF4FA0", 2.6), deska("D_vesely", (DX, YG - .10, 2.10), (1.5, .02, .30), "#FFB23E", 2.2)]
+D_ST = [deska("D_stastny", (DX, YG - .10, 2.52), (1.5, .02, .30), "#FF4FA0", 2.6), deska("D_vesely", (DX, YG - .10, 2.10), (1.5, .02, .30), "#1FE08A", 2.2)]
 g = Obj("N_draty")                                             # neony visí ze stropu na lankách
 for x, z in ((-1.02, 2.48), (-1.95, 2.32), (DX - .70, 2.70), (DX + .70, 2.70)):
     g.cyl((x, YG - .13, z), (x, YG - .13, STR), .003, .003, TMA, 3)
