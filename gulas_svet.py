@@ -642,9 +642,9 @@ for i in range(12):
 # krabička s víkem, mašlí a visačkou; uvnitř dřevitá vlna
 KW, KD, KH = .46, .36, .25
 KRT, KRT2 = povrch(mat("r_karton", "#CFA067"), 18, (1, .3, 1), .10, .1), mat("r_karton_tm", "#A87B45")
-g = Obj("R_krabice").box((0, 0, .008), (KW, KD, .016), KRT2)
+g = Obj("R_krabice").box((0, 0, .008), (KW - .03, KD - .03, .016), KRT2)     # stěny se v rozích nesmí překrývat, jinak tam jsou černé fleky
 for sg in (-1, 1):
-    g.box((sg * (KW / 2 - .008), 0, KH / 2), (.016, KD, KH), KRT).box((0, sg * (KD / 2 - .008), KH / 2), (KW, .016, KH), KRT)
+    g.box((sg * (KW / 2 - .008), 0, KH / 2), (.016, KD, KH), KRT).box((0, sg * (KD / 2 - .008), KH / 2), (KW - .032, .016, KH), KRT)
 g.box((0, -KD / 2 - .002, KH / 2), (.050, .006, KH), CER).box((0, KD / 2 + .002, KH / 2), (.050, .006, KH), CER)
 for sg in (-1, 1):
     g.box((sg * (KW / 2 + .002), 0, KH / 2), (.006, .050, KH), CER)
