@@ -1240,10 +1240,11 @@ def franta(X, u1=1., u2=1., cep=1., pohled=(0., 0.), zor=1., zidle=True, cz=0.):
     if zidle:
         ZIDL.matrix_world = X
         out.append(ZIDL)
-    for (b, zo), P_, u in zip(FR_OK, FRX, (u1, u2)):
+    for (b, zo), P_, u, vpred in zip(FR_OK, FRX, (u1, u2), (.028, 0)):
         if u > .01:
-            b.matrix_world = F @ P_ @ T(0, -.003, 0) @ zv(u)
-            zo.matrix_world = F @ P_ @ T(pohled[0] * .010, -.0036, pohled[1] * .010) @ zv(u * zor, 1, u * zor)
+            y = -vpred * max(0, u - 1)                        # vykulené oči se překrývají: levé jde před pravé, aby se neprotnuly
+            b.matrix_world = F @ P_ @ T(0, y - .003, 0) @ zv(u)
+            zo.matrix_world = F @ P_ @ T(pohled[0] * .010, y - .0036, pohled[1] * .010) @ zv(u * zor, 1, u * zor)
             out += [b, zo]
     if cep > .01:
         FR_CEP.matrix_world = F @ T(.006, .004, .158 + cz) @ R4(0, -6, 12) @ zv(.95 * cep)

@@ -624,7 +624,7 @@ def oko(jm, r_, zo=.52):
     """Samolepka oko: bílé kolečko a zornička zvlášť."""
     b = nalepka(jm, "kolo", "#FFFFFF", r_)
     b.data.materials[0] = mat("r_oko_okraj", "#2A2430", .4)
-    z = Obj("R_zornicka").cyl((0, -.0018, 0), (0, -.0040, 0), r_ * zo, r_ * zo, mat("r_zornicka", "#0E0D12", .15), 14).ball((-r_ * .16, -.0044, r_ * .20), (r_ * .13, .0006, r_ * .13), mat("r_lesk", "#FFFFFF", em=1.), 1).done()
+    z = Obj("R_zornicka").cyl((0, -.0018, 0), (0, -.0040, 0), r_ * zo, r_ * zo, mat("r_zornicka", "#0E0D12", .6), 14).ball((-r_ * .16, -.0044, r_ * .20), (r_ * .13, .0006, r_ * .13), mat("r_lesk", "#FFFFFF", em=1.), 1).done()
     return b, z
 
 
