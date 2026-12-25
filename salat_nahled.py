@@ -31,19 +31,19 @@ def vyfot(proc, vz):
     bpy.ops.render.render(write_still=True)
 
 
-def text():
+def text(foto=FOTO, ven=VEN, radky=(("KDO SNĚDL", 90, "#FFFFFF"), ("SALÁT?!", 262, "#FFD23F"))):
     from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
-    im = Image.open(FOTO).convert("RGB").resize((1080, 1920), Image.LANCZOS)
+    im = Image.open(foto).convert("RGB").resize((1080, 1920), Image.LANCZOS)
     zar = im.point(lambda v: max(0, v - 178) * 3).filter(ImageFilter.GaussianBlur(30))
     im = ImageEnhance.Color(ImageChops.screen(im, zar.point(lambda v: int(v * .35)))).enhance(1.14)
     d = ImageDraw.Draw(im)
-    for txt, y, barva in (("KDO SNĚDL", 90, "#FFFFFF"), ("SALÁT?!", 262, "#FFD23F")):
+    for txt, y, barva in radky:
         vel = 230
         while d.textlength(txt, font=(f := ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Black.otf", vel))) > 960:
             vel -= 2
         d.text((540, y), txt, font=f, fill=barva, anchor="mt", stroke_width=16, stroke_fill="#1A0F0A")
-    im.save(VEN, quality=93)
-    print(VEN, os.path.getsize(VEN) // 1024, "kB")
+    im.save(ven, quality=93)
+    print(ven, os.path.getsize(ven) // 1024, "kB")
 
 
 if __name__ == "__main__":

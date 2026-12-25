@@ -5,7 +5,8 @@ import re
 import sys
 
 from zvuk_jadro import *          # noqa: F403
-from zvuk_jadro import DUR, SR, add, cas, dopad, efekty, housle, hudba, kocka, latka, lup, nota, np, obal, obrazek_na_zacatek, pizz, rng, skrinka, sloz, sum_, svist, vrz      # noqa: E402
+from zvuk_jadro import (AM, C, D7, DUR, F_, G, GR, GR3, RB, RB2, SR, TN, WW, add, cas, cinkot, cvak, dopad, doprovod, efekty, housle, hudba, kocka, latka, lup, melodie,      # noqa: E402
+                        mlask, nahani, nota, np, obal, obrazek_na_zacatek, pizz, rana, rng, skrinka, sloz, sum_, svist, vrz, zlodej, zvon)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "salat_out"))
@@ -14,59 +15,6 @@ ZAC = ast.literal_eval(re.search(r"^ZAC = (\[.*?\])", scena, re.M).group(1))
 
 
 # ---------------------------------------------------------------------------- hudba: lidové a volné koledy ve vlastní aranži
-def melodie(t, doba, noty, gain, posun=0, nastroj="skrinka", az=99):
-    """noty = [(tón nebo 0, počet dob)…]; od času az už nehraje."""
-    for n, d in noty:
-        if n and t < az:
-            f = nota(n + posun)
-            if nastroj == "pizz":
-                add(hudba, t, pizz(f, .4), gain * 1.6)
-            elif nastroj == "housle":
-                add(hudba, t, housle(f, d * doba * 1.05), gain)
-            else:
-                add(hudba, t, skrinka(f, 1.9), gain), add(hudba, t, skrinka(2 * f, 1.1), gain * .25)
-        t += d * doba
-
-
-def doprovod(t, doba, akordy, gain, dob=4, az=99):
-    """Basa na první dobu, akord na ostatní."""
-    for bas, ak in akordy:
-        for j in range(dob):
-            if t + j * doba < az:
-                for a in (ak if j else (bas,)):
-                    add(hudba, t + j * doba, pizz(nota(a), .4 if j else .9), gain * (.45 if j else 1.6))
-        t += dob * doba
-
-
-C, F_, G, D7, AM = (48, (60, 64, 67)), (53, (60, 65, 69)), (43, (59, 62, 67)), (50, (60, 66, 69)), (45, (60, 64, 69))
-TN = [(67, 1.5), (69, .5), (67, 1), (64, 3), (67, 1.5), (69, .5), (67, 1), (64, 3), (74, 2), (74, 1), (71, 3), (72, 2), (72, 1), (67, 3)]      # „Tichá noc“ (Gruber 1818)
-GR = [(64, 1), (71, 1), (71, 1), (69, 1), (67, 1), (66, 1), (64, 1), (62, 1), (64, 1), (66, 1), (67, 1), (69, 1), (71, 3)]                     # „God Rest Ye Merry“ (lidová): mollová, ideální na vloupačku
-GR3 = [(71, 1), (72, 1), (69, 1), (71, 1), (72, 1), (74, 1), (76, 1), (71, 1), (69, 1), (67, 1), (64, 1), (66, 1), (67, 1), (69, 2)]
-RB = [(76, 1), (76, 1), (76, 2), (76, 1), (76, 1), (76, 2), (76, 1), (79, 1), (72, 1.5), (74, .5), (76, 4),
-      (77, 1), (77, 1), (77, 1.5), (77, .5), (77, 1), (76, 1), (76, 1), (76, .5), (76, .5), (76, 1), (74, 1), (74, 1), (76, 1), (74, 2), (79, 2)]
-RB2 = RB[:-8] + [(79, 1), (79, 1), (77, 1), (74, 1), (72, 4)]                                                                                  # „Rolničky“ (Pierpont 1857)
-WW = [(67, 1), (72, 1), (72, .5), (74, .5), (72, .5), (71, .5), (69, 1), (69, 1), (69, 1), (74, 1), (74, .5), (76, .5), (74, .5), (72, .5), (71, 1), (67, 1), (67, 1),
-      (76, 1), (76, .5), (77, .5), (76, .5), (74, .5), (72, 1), (69, 1), (67, .5), (67, .5), (69, 1), (74, 1), (71, 1), (72, 2)]                # „We Wish You a Merry Christmas“ (lidová)
-
-
-def zlodej(t, doba, noty, gain, az=99):
-    """Plížení: krátké pizzicato, pod ním chodící basa v e moll."""
-    melodie(t, doba, noty, gain, 0, "pizz", az)
-    for i in range(int(sum(d for _, d in noty))):
-        if t + i * doba < az:
-            add(hudba, t + i * doba, pizz(nota((40, 47, 43, 47, 40, 47, 42, 46)[i % 8]), .5), gain * 1.3)
-
-
-def zvon(t, gain, f=233):
-    x = cas(3.2)
-    add(hudba, t, sum(a * np.sin(2 * np.pi * f * h * x) * np.exp(-x * r) for h, a, r in ((.5, .6, .9), (1, 1, 1.1), (1.19, .6, 1.6), (1.5, .4, 2.0), (2, .5, 2.4), (2.74, .25, 3.5))) * np.minimum(1, x * 400), gain)
-
-
-def nahani(t, d, gain, f0=180, f1=1500):                         # stoupající napětí
-    x = cas(d)
-    add(hudba, t, np.sin(2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (x / d)) / SR) * (x / d) ** 2, gain)
-
-
 zlodej(.12, .19, GR[:8], .13, 1.60)
 zvon(3.06, .16), zvon(4.45, .11), zvon(5.85, .08)
 melodie(3.10, .30, TN, .11, 12)
@@ -128,23 +76,10 @@ add(hudba, 59.63, pizz(nota(76), .3), .26), add(hudba, 59.63, pizz(nota(52), .3)
 
 
 # ---------------------------------------------------------------------------- efekty
-def cinkot(t, gain, fs=(2093, 2637, 3136), krok=.05):
-    for i, f in enumerate(fs):
-        add(efekty, t + i * krok, skrinka(f, .7), gain)
-
-
-def rana(t, gain, f=3100):                                      # lžíce o porcelán
-    x = cas(.30)
-    add(efekty, t, sum(np.sin(2 * np.pi * f * h * x) * a for h, a in ((1, 1), (1.47, .6), (2.31, .35))) * np.exp(-x * 26), gain)
 
 
 def nabrat(t, gain):                                            # zanoření do salátu: mokré plesknutí a cinknutí
     add(efekty, t, sum_(.13, 250, 1900) * obal(.13, .02, .09), gain), rana(t + .04, gain * .35, 2500 + 500 * rng.random())
-
-
-def mlask(t, gain, n=3, krok=.17):
-    for i in range(n):
-        add(efekty, t + i * krok, sum_(.07, 500, 2600) * obal(.07, .012, .05), gain), lup(t + i * krok + .05, gain * .5, 300, 620)
 
 
 def dvirka(t, d, gain):                                         # guma lednice se odlepí, lahve ve dveřích cinknou
@@ -166,11 +101,6 @@ def hukot(t0, t1, gain):                                        # kompresor ledn
 
 def snih(t, gain):
     add(efekty, t, sum_(.13, 900, 5200) * obal(.13, .02, .09) * (.4 + .6 * np.abs(np.sin(cas(.13) * 190))), gain)
-
-
-def cvak(t, gain, f=1500):
-    x = cas(.04)
-    add(efekty, t, (np.sin(2 * np.pi * f * x) + sum_(.04, 1200, 7000)) * np.exp(-x * 150), gain)
 
 
 # 1) zloděj u lednice

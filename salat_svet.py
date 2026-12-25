@@ -71,24 +71,6 @@ def konec_mista(vynech=()):
     return L
 
 
-def rot(o, P, m, seg=20, c=(0, 0, 0)):
-    """Rotační tvar z lomené čáry (poloměr, výška) kolem svislé osy; m = materiál nebo seznam podle úseků."""
-    R = []
-    for r_, z_ in P:
-        R.append([o.bm.verts.new((c[0] + r_ * math.cos(2 * math.pi * i / seg), c[1] + r_ * math.sin(2 * math.pi * i / seg), c[2] + z_)) for i in range(seg)] if r_ > 1e-4 else [o.bm.verts.new((c[0], c[1], c[2] + z_))] * seg)
-    ms = m if isinstance(m, list) else [m] * (len(P) - 1)
-    for q in ms:
-        if q not in o.mats:
-            o.mats.append(q)
-    for j, (A_, B_) in enumerate(zip(R, R[1:])):
-        for i in range(seg):
-            q = [A_[i], A_[(i + 1) % seg], B_[(i + 1) % seg], B_[i]]
-            q = [v for n, v in enumerate(q) if v not in q[:n]]
-            if len(q) > 2:
-                o.bm.faces.new(q).material_index = o.mats.index(ms[j])
-    return o
-
-
 def girlanda(o, a, b, pruh, n=26, sv=3, dolu=(0, -1)):
     """Chvojí se světýlky mezi dvěma body, prověšené o pruh; dolu = kam trčí jehličí (x, y)."""
     a, b = V(a), V(b)
