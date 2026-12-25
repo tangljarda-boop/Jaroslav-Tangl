@@ -400,7 +400,7 @@ def tata_pise(t, **kw):
     """Táta na gauči píše na podložku; hodnoty kw mají přednost."""
     X = dopis_matice()
     Xr = X.to_3x3().normalized()
-    g, a = tuzka_na(X, hrot(napsano(t)) if t < T_LOM + .02 else hrot(4.40) + V((0, 0, .03 * w(t, T_LOM, 99, .1))))
+    g, a = tuzka_na(X, hrot(napsano(t)) if t < T_LOM + .02 or t >= C5 else hrot(4.40) + V((0, 0, .03 * w(t, T_LOM, 99, .1))))
     zap = g + V((-.045, .075, -.045))
     d = sedi(J, XJ, t, bend=13, hlava=(0, 0), R=tuple(zap), Rd=tuple((g - zap).normalized()), Rp=(.75, .1, -.65), Rpole=(-.9, .25, -.5), L=tuple(X @ V((-.300, -.10, -.085))), Ld=tuple(Xr @ V((1, .12, -.02))), Lp=tuple(Xr @ V((0, 0, 1))), Lpole=(.9, .25, -.6), pest=(2, 58), look=tuple(X @ V((0, .30, 0))))
     d.update(OboNahoru=.25, Usmev=.35, Mrk=mrk(t, 6.0, 8.1, 9.95))
@@ -646,7 +646,7 @@ def Z5_dopis(t):
         d.update(R=tuple(lv), Rd=(-.95, -.15, -.12), Rp=(0, -.3, -1), Rpole=(-.2, .5, .8), pest=(20, 6))
         return d
     hraj(K, poza, t)
-    kamera_list(k(t, (C5, (XJ - .22, .00, 1.38)), (17.95, (XJ - .21, -.02, 1.34), "l"), (18.24, (XJ - .20, -.03, 1.31), "o"), (C5B, (XJ - .20, -.03, 1.31))), X, k(t, (C5, (.0, -.02, 0)), (C5B, (.01, -.03, 0))), 47)
+    kamera_list(k(t, (C5, (XJ - .22, -.10, 1.38)), (17.95, (XJ - .21, -.12, 1.34), "l"), (18.24, (XJ - .20, -.13, 1.31), "o"), (C5B, (XJ - .20, -.13, 1.31))), X, k(t, (C5, (.0, -.02, 0)), (C5B, (.01, -.03, 0))), 47)
     for t0, n_, (px, py), ot in nal:
         if t >= t0:
             NAL[n_].matrix_world = X @ T(px, py, .009) @ R4(0, -90) @ Ry(ot).to_4x4() @ zv(1.0 + .35 * puls(t, t0, .01, .02, .10))
@@ -1474,7 +1474,7 @@ def Z14(t):
     P0 = V((fx, fy - .30, DZ + .006))
     TAL[3].matrix_world = T(*P0) @ R4(20) @ zv(1.25)
     a = t * .35
-    oc = T(*(P0 + V((.028 * math.sin(a * 2), -.045 + .010 * math.cos(a * 2), .058 + .003 * math.sin(t * 2.6))))) @ R4(0, -52, 6 * math.sin(t * 1.8))
+    oc = T(*(P0 + V((.028 * math.sin(a * 2), -.045 + .010 * math.cos(a * 2), .071 + .003 * math.sin(t * 2.6))))) @ R4(0, -52, 6 * math.sin(t * 1.8))
     OKO2.matrix_world, ZOR2.matrix_world = oc @ zv(1.35), oc @ T(.002, -.0008, .0095) @ zv(1.35)
     HRNEC_V.matrix_world = T(DX + .74, DY - .22, DZ + .006)
     rek += [TAL[3], OKO2, ZOR2, HRNEC_V]

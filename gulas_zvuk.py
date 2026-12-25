@@ -1,5 +1,6 @@
 """Zvuk a složení videa „Guláš od Ježíška“: python3 gulas_zvuk.py [složka se snimky/] [výstup.mp4]"""
 import ast
+import json
 import os
 import shutil
 import subprocess
@@ -119,7 +120,7 @@ add(hudba, s.T_TRO, sum_(1.4, 4000, 13000) * np.exp(-cas(1.4) * 3.2), .050)
 melodie(s.T_TRO + .04, .155, ODA, .055, 0, "housle", 41.96), melodie(s.T_TRO + .04, .155, ODA, .080, 12, "pizz", 41.96), doprovod(s.T_TRO + .04, .155, [C, G, C], .090, 4, 41.96)
 # 10) vaříme, Franta
 melodie(42.10, .262, RB2, .055, 0, "skrinka", 47.30), doprovod(42.10, .262, [C, C, C, C, F_], .075, 4, 47.30)
-akord(s.T_CEP + .02, (72, 76, 79, 84), .040, .5)
+akord(s.T_CEP + .02, (72, 76, 79, 84), .024, .5)
 # 11) šťastný… a veselý
 akord(47.70, (48, 60, 64, 67, 72), .060), akord(48.52, (53, 60, 65, 69, 77), .060)
 melodie(49.15, .222, WW, .060), doprovod(49.372, .222, [C, F_, D7, G], .080, 3, 52.2)
@@ -290,9 +291,9 @@ for t, f, g in ((43.84, 2100, .15), (43.93, 1700, .10), (44.00, 2300, .07), (44.
     rana(t, g, f), dopad(t, g * .7, 210, .07)
 for t in (s.T_OKO1, s.T_OKO2):
     lup(t, .15, 260, 950), cvak(t, .05, 1300)
-svist(45.74, .26, .05), dopad(s.T_CEP, .12, 160, .10), cinkot(s.T_CEP + .03, .045)
+svist(45.74, .26, .05), dopad(s.T_CEP, .12, 160, .10), cinkot(s.T_CEP + .03, .025)
 for t, a, b in ((46.40, 620, 760), (46.72, 760, 620), (47.02, 620, 760)):      # Franta se rozhlíží
-    lup(t, .045, a, b)
+    lup(t, .035, a, b)
 # 11)
 neon(47.68, .75, .065), neon(48.50, .75, .055), svist(48.70, .55, .05)
 for t, f in ((49.75, 3200), (50.25, 2900), (51.45, 3300), (52.05, 2800)):
@@ -310,15 +311,25 @@ svist(s.T_SOK - .08, .26, .16, 500, 6500), dopad(s.T_SOK, .42, 55, .5), lup(s.T_
 
 efekty[:] = np.tanh(efekty / .2) * .2                           # měkký strop: žádný efekt nepřebije hlas
 hudba *= 1.5                                                    # mimo řeč hlasitěji, pod hlasem ji ztis stáhne na původní úroveň
-UPRAVY = {5: "lowpass=f=1700,volume=1.3", 6: "volume=4.5", 10: "aecho=0.85:0.7:70|130|210:0.30|0.20|0.12"}      # za sklem tlumeně; šeptání nahlas; Ježíšek s ozvěnou
+UPRAVY = {4: "volume=1.5", 5: "lowpass=f=2400,volume=1.3", 6: "volume=4.5", 10: "aecho=0.9:0.9:60|120:0.13|0.07,volume=1.7"}      # potichu kaprovi; za sklem tlumeně; šeptání nahlas; Ježíšek s ozvěnou
+
+
+POLOHY = ((s.C5, s.C5B, 480), (s.C7D, s.C8, 1455), (s.C10B, s.C11, 160))      # kde by titulek zakryl vtip, posune se: (od, do, y)
 
 
 def hlasy():
-    """Kopie vět s úpravami (originály v gulas_hlas zůstávají)."""
+    """Kopie vět s úpravami a posunutými titulky (originály v gulas_hlas zůstávají)."""
     cil_ = os.path.join(D, "hlas")
     shutil.copytree(os.path.join(HERE, "gulas_hlas"), cil_, dirs_exist_ok=True)
     for i, f in UPRAVY.items():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(HERE, f"gulas_hlas/L{i:02d}.mp3"), "-af", f, "-b:a", "192k", os.path.join(cil_, f"L{i:02d}.mp3")], check=True)
+    slova = json.load(open(os.path.join(HERE, "gulas_hlas/slova.json")))
+    for z_, veta in zip(s.ZAC, slova):
+        for x_ in veta:
+            for od, do, y in POLOHY:
+                if od <= z_ + x_[0] < do:
+                    x_[2] = f"{{\\pos(540,{y})}}{x_[2]}"
+    json.dump(slova, open(os.path.join(cil_, "slova.json"), "w"))
     return cil_
 
 
