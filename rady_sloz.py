@@ -78,6 +78,7 @@ def matice(k2, W, H):
     return np.array([[c, -d, VW / 2 - c * W / 2 + d * H / 2 - x * VW * z], [d, c, VH / 2 - d * W / 2 - c * H / 2 - y * VW * z]], np.float64)
 
 
+ntice = lambda v: tuple(map(ntice, v)) if isinstance(v, list) else {n: ntice(x) for n, x in v.items()} if isinstance(v, dict) else v      # JSON zná jen seznamy
 _y, _x = np.mgrid[0:VH, 0:VW].astype(np.float32)
 VIN = (1 - .20 * (((_x / VW - .5) * 1.9) ** 2 + ((_y / VH - .5) * 1.75) ** 2) ** 1.25)[..., None]
 
@@ -91,11 +92,16 @@ def dokonci(B, R, W, H, svit):
     maska = None
     if R["obr"]:
         g = np.clip((B[..., 1] - np.maximum(B[..., 0], B[..., 2])) / 255 * 1.07, 0, 1)
+        kde = np.zeros((H, W), np.uint8)                            # klíčuje se jen uvnitř obrazovek, zelené listí zůstane
+        for _, _, _, rohy in R["obr"]:
+            q = np.clip(np.array(rohy, np.float64)[:, :2], -4 * W, 4 * W).round().astype(np.int32)
+            cv2.fillPoly(kde, [q], 1), cv2.polylines(kde, [q], True, 1, max(3, W // 240))
+        g = g * kde
         maska = cv2.warpAffine(g, M, (VW, VH), flags=cv2.INTER_LINEAR)
         B = B - g[..., None] * np.array([0, 255, 0], np.float32)
     I = cv2.warpAffine(B, M, (VW, VH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     for jm, fn, par, rohy in R["obr"]:
-        ob = np.asarray(getattr(O, fn)(**par))[..., :3]
+        ob = np.asarray(getattr(O, fn)(**ntice(par)))[..., :3]
         h, w_ = ob.shape[:2]
         q = np.c_[np.array(rohy), np.ones(4)] @ M.T
         L = cv2.getPerspectiveTransform(np.float32([[0, 0], [w_, 0], [w_, h], [0, h]]), np.float32(q))
@@ -129,7 +135,7 @@ def dokonci(B, R, W, H, svit):
     for fn, bod, par in R["nad"]:
         if bod is not None:
             bod = tuple(M @ np.array([bod[0], bod[1], 1.]))
-        getattr(O, fn)(out, bod, **par)
+        getattr(O, fn)(out, bod, **ntice(par))
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
@@ -139,7 +145,7 @@ def snimek(P, R):
 
 
 def nahled(jm, sl, vystup, sir=640):
-    F = sorted(glob.glob(V_ + "nahled/*.json"))
+    F = sorted(glob.glob(V_ + "nahled/*.json"), key=lambda f: (len(f), f))
     if jm != "-":
         poradi = jm.split(",")
         F = [f for j in poradi for f in F if os.path.basename(f).rsplit("_", 1)[0] == j]

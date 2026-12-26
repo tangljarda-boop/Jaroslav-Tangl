@@ -101,7 +101,9 @@ def pocitadlo(cislo, popis="", barva=(255, 92, 82), w_=900, h=300, pozadi=(14, 1
     im = Image.new("RGB", (w_, h), pozadi)
     d = ImageDraw.Draw(im)
     s = cislo if isinstance(cislo, str) else tisice(cislo)
-    vel = min(int(h * (.62 if popis else .78)), int(w_ * 1.45 / max(3, len(s))))
+    vel = int(h * (.62 if popis else .78))
+    while pismo(vel).getlength(s) + (h * .55 if ikona else 0) > w_ * .93:
+        vel -= 4
     y = h * (.40 if popis else .5)
     x = w_ / 2 + (h * .20 if ikona else 0)
     _text(d, (x, y), s, vel, barva)
@@ -159,6 +161,152 @@ def prehravac(u, zhl=0., nazev="JAK ROSTOU SHORTS", hlava=0, w_=1280, h=720):
         _text(d, (w_ * .748, h * .63), tisice(zhl), 74, TMAVA), _text(d, (w_ * .748, h * .735), "zhlédnutí", 46, TMAVA, rez="Bold")
     d.rectangle((0, h - 16, w_, h), fill=(90, 60, 60)), d.rectangle((0, h - 16, int(w_ * min(1, .05 + u * .05)), h), fill=CERVENA)
     return im
+
+
+def prehravac_v(u, hlava=0, w_=540, h=1170):
+    """Danovo video na výšku."""
+    im = plocha(w_, h, (255, 196, 84), (255, 122, 92)).convert("RGB")
+    d = ImageDraw.Draw(im)
+    for i in range(12):
+        a = i * math.pi / 6 + u * .25
+        d.polygon([(w_ / 2, h * .5)] + [(w_ / 2 + 1500 * math.cos(b), h * .5 + 1500 * math.sin(b)) for b in (a, a + .26)], fill=(255, 208, 110))
+    q = Image.open(os.path.join(HERE, "rady_textury", f"dan{hlava}.png")).convert("RGBA").resize((760, 820))
+    im.paste(q, (int(w_ / 2 - 380), int(h * .36 + 6 * math.sin(u * 6))), q)
+    d.rounded_rectangle((w_ * .14, h * .12, w_ * .86, h * .27), 30, fill=TMAVA)
+    _text(d, (w_ / 2, h * .165), "DAN", 80, (255, 214, 102)), _text(d, (w_ / 2, h * .228), "rady na Shorts", 46, BILA)
+    ikony(d, w_, h, 1.)
+    return im
+
+
+@functools.lru_cache(64)
+def _vlozka(jm, i, kresba, w_, h):
+    im = Image.open(os.path.join(HERE, "rady_textury", "vlozky", f"{jm}_{i:02d}.jpg")).convert("RGB").resize((w_, h), Image.LANCZOS)
+    if kresba:                                                      # náčrt tužkou s nádechem barvy (ve skutečnosti kočka nikdy nespadla)
+        a = np.asarray(im).astype(np.float32)
+        g = a.mean(2)
+        n = 255 - g
+        ob = np.minimum(255, g * 255 / np.maximum(1, 255 - cv2.GaussianBlur(n, (0, 0), 7)))
+        hr = np.abs(cv2.Laplacian(cv2.GaussianBlur(g, (0, 0), 1.2), cv2.CV_32F, ksize=3)) * 5
+        t = np.clip(ob - hr, 40, 255)[..., None] / 255
+        bar = 255 - (255 - np.clip(a * 1.5 + 60, 0, 255)) * .45
+        im = Image.fromarray(np.clip(bar * t * np.array([1., .985, .94]), 0, 255).astype(np.uint8))
+    return im
+
+
+def vlozka(jm, i, nazev="", srdce=0., kresba=0, postup=None, w_=540, h=1170):
+    """Krátká animace na displeji obřího telefonu."""
+    im = _vlozka(jm, i, kresba, w_, h).copy()
+    st = Image.new("L", (1, h), 0)
+    for y in range(h):
+        st.putpixel((0, y), int(190 * max(0, (y / h - .72) / .28) ** 1.2))
+    im.paste((8, 8, 14), (0, 0), st.resize((w_, h)))
+    d = ImageDraw.Draw(im)
+    ikony(d, w_, h, srdce)
+    for j, r_ in enumerate(nazev.split("|")):
+        _text(d, (int(w_ * .055), int(h * .885) + j * int(w_ * .085)), r_, int(w_ * .068), BILA, "lm")
+    p = i / 20 if postup is None else postup
+    d.rectangle((0, h - 12, w_, h), fill=(70, 70, 78)), d.rectangle((0, h - 12, int(w_ * p), h), fill=CERVENA)
+    return im
+
+
+def listuj(a, b, u, w_=540, h=1170):
+    """Přejetí z obsahu a na obsah b (u = 0–1)."""
+    A_ = globals()[a[0]](**a[1])
+    if u <= 0:
+        return A_
+    im = Image.new("RGB", (w_, h))
+    im.paste(A_, (0, -int(u * h))), im.paste(globals()[b[0]](**b[1]), (0, h - int(u * h)))
+    return im
+
+
+def prouzek(s, barva=(255, 214, 102), w_=900, h=90, pozadi=(14, 15, 20)):
+    """Úzký svítící nápis."""
+    im = Image.new("RGB", (w_, h), pozadi)
+    _text(ImageDraw.Draw(im), (w_ / 2, h / 2), s, int(h * .74), barva)
+    return im
+
+
+def znak(ok=True, prazdny=False, w_=720, h=348):
+    """Zelená fajfka, nebo červený křížek."""
+    im = Image.new("RGB", (w_, h), (14, 15, 20))
+    d = ImageDraw.Draw(im)
+    x, y, r_ = w_ / 2, h / 2, h * .28
+    if prazdny:
+        _text(d, (x, y), "ZKOUŠKA", int(h * .34), (140, 255, 222))
+    elif ok:
+        d.line([(x - r_ * 1.1, y), (x - r_ * .2, y + r_ * .9), (x + r_ * 1.4, y - r_ * .9)], fill=(110, 240, 150), width=int(h * .13), joint="curve")
+    else:
+        for s_ in (1, -1):
+            d.line([(x - r_, y - r_ * s_), (x + r_, y + r_ * s_)], fill=(255, 92, 82), width=int(h * .13))
+    return im
+
+
+@functools.lru_cache(80)
+def _obloha(n, w_, h):
+    u = n / 40
+    P = [(0, (120, 196, 240), (214, 238, 250)), (.30, (120, 196, 240), (214, 238, 250)), (.45, (244, 150, 108), (255, 205, 140)), (.56, (24, 26, 70), (62, 48, 110)), (.84, (24, 26, 70), (62, 48, 110)), (.94, (250, 170, 140), (255, 220, 170)), (1.01, (120, 196, 240), (214, 238, 250))]
+    for a, b in zip(P, P[1:]):
+        if a[0] <= u < b[0]:
+            q = (u - a[0]) / (b[0] - a[0])
+            c = [tuple(int(x + (y - x) * q) for x, y in zip(a[i], b[i])) for i in (1, 2)]
+            break
+    im = plocha(w_, h, *c)
+    d = ImageDraw.Draw(im)
+    if .52 < u < .9:
+        g = np.random.default_rng(4)
+        for x, y in g.random((26, 2)):
+            d.ellipse((x * w_ - 2, y * h * .8 - 2, x * w_ + 2, y * h * .8 + 2), fill=(255, 250, 225))
+        q = (u - .52) / .38
+        d.ellipse((w_ * q - 34, h * (.62 - 1.5 * q * (1 - q)) - 34, w_ * q + 34, h * (.62 - 1.5 * q * (1 - q)) + 34), fill=(255, 244, 205))
+    else:
+        q = (u + .1) / .62 if u < .52 else (u - .9) / .62
+        d.ellipse((w_ * q - 44, h * (.72 - 2.0 * q * (1 - q)) - 44, w_ * q + 44, h * (.72 - 2.0 * q * (1 - q)) + 44), fill=(255, 226, 120))
+    d.polygon([(0, h), (0, h * .80), (w_ * .25, h * .72), (w_ * .55, h * .84), (w_, h * .74), (w_, h)], fill=tuple(int(x * .55) for x in c[1]))
+    return im
+
+
+def obloha(u, w_=560, h=504):
+    """Výhled z okna: den, soumrak, noc, svítání (u = 0–1)."""
+    return _obloha(int(u * 40) % 40, w_, h)
+
+
+def noc(img, bod, u):
+    """Přechod do noci přes celý obraz."""
+    if u > .01:
+        img *= 1 - np.array([.62, .50, .22], np.float32) * u
+        img[..., 2] += 10 * u
+
+
+def konfety(img, bod, u, n=140, sm=1):
+    """Padající konfety přes obraz."""
+    g = np.random.default_rng(sm)
+    B = [(255, 107, 107), (255, 209, 102), (6, 214, 160), (76, 201, 240), (199, 125, 255), (255, 255, 255)]
+    X, v, f, s_ = g.random(n), g.uniform(330, 620, n), g.random(n) * 6.3, g.uniform(9, 20, n)
+    for i in range(n):
+        y = -60 - 500 * g.random() * (i % 3 > 0) + v[i] * u
+        x = X[i] * 1920 + 40 * math.sin(u * 3 + f[i])
+        if -30 < y < 1110:
+            c, e = math.cos(f[i] + u * 5), .25 + .75 * abs(math.sin(f[i] * 2 + u * 7))
+            a, b = s_[i], s_[i] * e
+            q = np.array([(-a, -b), (a, -b), (a, b), (-a, b)]) @ np.array([[c, math.sin(f[i] + u * 5)], [-math.sin(f[i] + u * 5), c]]) + (x, y)
+            cv2.fillConvexPoly(img, np.round(q * 8).astype(np.int32), B[i % 6], cv2.LINE_AA, 3)
+
+
+def srdicka(img, bod, u, n=24, sm=2):
+    """Srdíčka stoupající od spodního kraje."""
+    g = np.random.default_rng(sm)
+    for i in range(n):
+        x, z0, v, r_ = g.random() * 1500 + 210, g.random() * .5, g.uniform(520, 820), g.uniform(16, 34)
+        q = u - z0
+        if q < 0:
+            continue
+        y = 1130 - v * q
+        a = max(0., 1 - q / 1.5)
+        if a <= 0 or y < -60:
+            continue
+        T_ = np.linspace(0, 2 * math.pi, 26)
+        P_ = np.c_[16 * np.sin(T_) ** 3, -(13 * np.cos(T_) - 5 * np.cos(2 * T_) - 2 * np.cos(3 * T_) - np.cos(4 * T_))] * r_ / 16 + (x + 26 * math.sin(q * 5 + i), y)
+        cv2.fillPoly(img, [np.round(P_ * 8).astype(np.int32)], (255, 71, 96) if i % 3 else (255, 140, 160), cv2.LINE_AA, 3)
 
 
 def cerno(w_=1280, h=720):

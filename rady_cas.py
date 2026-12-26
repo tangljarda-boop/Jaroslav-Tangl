@@ -6,7 +6,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 24
 VETY = json.load(open(os.path.join(HERE, "rady_hlas", "slova.json")))
-KARTA = 4.0                                                       # kapitola s klapkou a dalším pokusem s kočkou
+KARTA = 4.4                                                       # kapitola s klapkou a dalším pokusem s kočkou
 KARTY = {6: 1, 23: 2, 30: 3, 41: 4, 52: 5, 64: 6}                  # před kterou větou je která rada
 NAVIC = {n: KARTA for n in KARTY} | {1: .15, 5: .25, 7: .25, 13: .2, 17: .15, 18: .95, 21: .5, 24: .2, 27: .3, 32: .9, 37: 1.3, 38: .35, 41: KARTA + .2, 44: .3, 49: .35, 50: .9, 54: .3, 58: .3, 61: .7, 62: .3, 64: KARTA + .6, 66: .7,
                                         70: .25, 71: .9, 73: .9, 76: .5, 78: .8, 79: .3, 81: .4, 82: .3}
@@ -17,7 +17,7 @@ for _i, _v in enumerate(VETY):
     ZAC.append(round(_t * FPS) / FPS)
     _t = ZAC[-1] + _v["dl"] + min(.45, max(.2, _v["mezera"]))
 KONEC_RECI = _t
-KONEC = round((_t + 9.5) * FPS) / FPS                              # po poslední větě ještě závěrečný gag
+KONEC = round((_t + 13) * FPS) / FPS                              # po poslední větě ještě závěrečný gag
 
 
 def Z(i):

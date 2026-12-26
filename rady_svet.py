@@ -200,13 +200,10 @@ class Robot:
             a.data.foreach_get("color", d)
             d = d.reshape(-1, 4)
             zl, or_, hn = d[:, 1] > .7, (d[:, 1] > .25) & (d[:, 1] <= .7), (d[:, 1] > .03) & (d[:, 1] <= .25)
-            for sel, h in ((zl, "#8DF3FF"), (or_, "#F1ECE2"), (hn, "#E23A3D"), (~(zl | or_ | hn), "#22252E")):
+            for sel, h in ((zl, "#14223D"), (or_, "#F1ECE2"), (hn, "#E23A3D"), (~(zl | or_ | hn), "#22252E")):
                 d[sel, :3] = srgb(h)[:3]
             a.data.foreach_set("color", d.ravel())
-            oci = np.repeat(False, len(me.polygons))
-            for p in me.polygons:
-                oci[p.index] = zl[p.loop_indices[0]]
-            me.polygons.foreach_set("material_index", np.where(oci, 1, 0).astype(np.int32))
+            me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), np.int32))
         self.d = rekv("robot", i, obarvi)
         bb = lambda n: np.array([tuple(v.co) for v in self.d[n].data.vertices])
         t, h, l, p = bb(""), bb("hlava"), bb("rl"), bb("rp")
@@ -303,7 +300,7 @@ def svetla_noc(s, klic_=260, teple="#FFD9A8", modre="#5C8DFF"):
 def studio():
     s = "studio"
     D_ = lambda *o: do_sady(s, *o)
-    svet(s, "#2A3350", .40)
+    svet(s, "#2F3A5C", .52)
     ZED, ZED2, LIST = mat("st_zed", "#1F4E57", .9), mat("st_zed2", "#17393F", .85), mat("st_lista", "#E8D9BE", .8)
     D_(prkna("st_podlaha", -3.7, 3.9, -4.2, 2.0, 22, [DREVO, DREVO2, DREVO3]))
     o = Obj("st_steny")
@@ -351,8 +348,9 @@ def studio():
     disp.data.materials.append(klic("st_klic", "#8FB4FF", 1.1))
     P = np.array([tuple(v.co) for v in disp.data.vertices])
     a, b = P.min(0), P.max(0)
+    VYCHOZI["monitor"] = ("prehravac", dict(u=6.2, zhl=75_000_000))
     obrazovka("monitor", disp, [(a[0], a[1], b[2]), (b[0], a[1], b[2]), (b[0], a[1], a[2]), (a[0], a[1], a[2])])
-    D_(lampa("st_monitor_s", "AREA", (.92, 1.30, 1.12), (.92, -1, 1.05), 9, "#8FB4FF", size=.8))
+    D_(lampa("st_monitor_s", "AREA", (.92, 1.30, 1.12), (.92, -1, 1.05), 17, "#A9C2FF", size=.8))
     poloz(s, "klavesnice", .90, 1.17, .762, 2), poloz(s, "mikrofon", .34, 1.24, .762, 25, 1.05), poloz(s, "hrnek", 1.78, 1.22, .762, 30), poloz(s, "sluchatka", 1.50, 1.20, .762, -40), poloz(s, "lampicka", .16, 1.60, .762, 160, 1.05)
     poloz(s, "lavalampa", 1.82, 1.62, .762, 0, 1.), poloz(s, "kaktus", 1.56, 1.66, .762, 20, .75), poloz(s, "kachna", 1.32, 1.12, .762, 210, .9), poloz(s, "ovladac", 1.24, 1.30, .765, 20), poloz(s, "zidle", 1.72, .30, 0, 150)
     D_(lampa("st_lampicka_s", "POINT", (.36, 1.40, 1.08), (0, 0, 0), 7, "#FFB765", shadow_soft_size=.05))
@@ -374,8 +372,21 @@ def studio():
     poloz(s, "softbox", 2.95, -1.35, 0, 115, 1.0), poloz(s, "reflektor", -3.05, -1.30, 0, -120, 1.0)
     zarovky(s, [(-3.55, 1.80, 2.72), (-1.9, 1.86, 2.55), (.2, 1.90, 2.74), (2.0, 1.88, 2.60), (3.8, 1.80, 2.74)])
     D_(matrace("st_matrace", -2.28, .38))
+    o = Obj("st_zadni")
+    o.box((.1, -5.4, 1.8), (7.7, .12, 3.6), mat("st_zed3", "#2B2550", .9)), o.box((.1, -5.33, .05), (7.6, .05, .10), LIST), o.box((-1.9, -5.32, 1.02), (.95, .06, 2.04), mat("st_dvere", "#D9A066", .7)), o.box((-1.55, -5.27, 1.0), (.05, .05, .12), KOV)
+    o.box((1.7, -5.18, 1.25), (1.9, .30, .04), TM), o.box((1.7, -5.18, 1.75), (1.9, .30, .04), TM)
+    g = random.Random(8)
+    for z in (1.27, 1.77):
+        x = .85
+        while x < 2.55:
+            b = g.uniform(.04, .09)
+            o.box((x + b / 2, -5.18, z + .13), (b * .9, .2, g.uniform(.2, .28)), mat(f"st_kn{g.randrange(5)}", ["#FF8A5B", "#4CC9F0", "#FFD166", "#B388FF", "#EF476F"][g.randrange(5)], .8))
+            x += b
+    D_(o.done(.004))
+    zarovky(s + "_z", [(-3.6, -5.2, 2.7), (-1.2, -5.2, 2.5), (1.2, -5.2, 2.72), (3.8, -5.2, 2.5)], cil=s)
     # světla
-    D_(lampa("st_klic", "AREA", (-1.4, -4.2, 3.0), (-.1, .4, 1.1), 330, "#FFE4C4", size=1.8, shape="DISK")), D_(lampa("st_fial", "AREA", (3.5, -1.2, 2.7), (.6, 1.2, 1.0), 42, "#8A6BFF", size=1.2, shape="DISK")), D_(lampa("st_okno_s", "AREA", (-3.6, -1.1, 1.8), (0, .2, .7), 60, "#5E93FF", size=1.6))
+    D_(lampa("st_zadni_s", "AREA", (.8, -3.2, 2.9), (0, -5.4, 1.1), 90, "#FFB98A", size=1.4))
+    D_(lampa("st_klic", "AREA", (-1.4, -4.2, 3.0), (-.1, .4, 1.1), 430, "#FFE4C4", size=1.8, shape="DISK")), D_(lampa("st_fial", "AREA", (3.5, -1.2, 2.7), (.6, 1.2, 1.0), 42, "#8A6BFF", size=1.2, shape="DISK")), D_(lampa("st_okno_s", "AREA", (-3.6, -1.1, 1.8), (0, .2, .7), 60, "#5E93FF", size=1.6))
 
 
 def skrz_okno():
@@ -424,16 +435,162 @@ def plakat(s, soubor, x, y, z, sir, i):
     do_sady(s, o, f.done(.004))
 
 
-def zarovky(s, B, prov=.10, sila=1.35, barva="#FF9A3C"):
+def zarovky(s, B, prov=.10, sila=1.35, barva="#FF9A3C", cil=None):
     """Provázek s žárovkami prověšený mezi body."""
     m, L = mat("zar_" + s, barva, .4, em=sila), []
     for a, b in zip(B, B[1:]):
         L += [tuple(V(a).lerp(V(b), i / 6) - V((0, 0, 4 * prov * (i / 6) * (1 - i / 6)))) for i in range(6)]
     L.append(B[-1])
-    do_sady(s, trubka("zar_drat_" + s, L, .005, CERNA))
+    do_sady(cil or s, trubka("zar_drat_" + s, L, .005, CERNA))
     o = Obj("zar_" + s)
     for i in range(len(L)):
         if i % 2:
             x, y, z = L[i]
             o.cyl((x, y, z), (x, y, z - .035), .012, .012, CERNA, 6), o.ball((x, y, z - .065), (.032,) * 3, m, 1)
-    do_sady(s, o.done())
+    do_sady(cil or s, o.done())
+
+
+# ============================================================================ DAN: jiný kluk než Jarpos (kšiltovka, blond, mikina)
+def dan():
+    """Vlastní vzhled z kopie Jarpose: bez vousů a brýlí, kšiltovka s kšiltem přidaná do sítě hlavy."""
+    me = D.body.data = D.body.data.copy()
+    barvy = dict(muz_tricko="#35C7A4", muz_kalhoty="#3E5C94", muz_vlasy="#E3A73F", muz_vousy="#F0B48E", muz_tetovani="#F0B48E", muz_kuze="#F0B48E", muz_bila="#F6F1E6")
+    for i, m in enumerate(me.materials):
+        if m and m.name in barvy:
+            n = m.copy()
+            n.name = "dan_" + m.name[4:]
+            b_ = next(x for x in n.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+            for l in list(b_.inputs["Base Color"].links):
+                n.node_tree.links.remove(l)
+            b_.inputs["Base Color"].default_value = srgb(barvy[m.name])
+            me.materials[i] = n
+    ob = me.materials[len(me.materials) - 1]                        # obrys musí zůstat poslední (bere si ho modifikátor)
+    ci = len(me.materials) - 1
+    me.materials[ci] = mat("dan_cepice", "#2F6FED", .8)
+    me.materials.append(ob)
+    for m in D.body.modifiers:
+        if m.type == "SOLIDIFY":
+            m.material_offset += 1
+            m.material_offset_rim += 1
+    ce = next(i for i, m in enumerate(me.materials) if m and m.name.startswith("muz_cerna"))
+    b = bmesh.new()
+    b.from_mesh(me)
+    bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index == ce and f.calc_center_median().z > 1.8], context="FACES")
+    dl, hi = b.verts.layers.deform.verify(), D.body.vertex_groups["head"].index
+    N, kr = 10, []
+    for z, a, c, dy in ((1.795, .158, .186, .010), (1.880, .150, .178, .012), (1.945, .112, .135, .012), (1.972, .045, .055, .010)):
+        kr.append([b.verts.new((a * math.cos(2 * math.pi * i / N + .31), dy + c * math.sin(2 * math.pi * i / N + .31), z)) for i in range(N)])
+    F = [b.faces.new((p[i], p[(i + 1) % N], q[(i + 1) % N], q[i])) for p, q in zip(kr, kr[1:]) for i in range(N)] + [b.faces.new(kr[-1])]
+    ks = [b.verts.new(p) for p in ((-.125, -.12, 1.800), (.125, -.12, 1.800), (.105, -.315, 1.782), (0, -.340, 1.780), (-.105, -.315, 1.782), (-.125, -.12, 1.818), (.125, -.12, 1.818), (.105, -.315, 1.797), (0, -.340, 1.795), (-.105, -.315, 1.797))]
+    F += [b.faces.new(ks[:5][::-1]), b.faces.new(ks[5:])] + [b.faces.new((ks[i], ks[(i + 1) % 5], ks[(i + 1) % 5 + 5], ks[i + 5])) for i in range(5)]
+    for f in F:
+        f.material_index = ci
+        for v in f.verts:
+            v[dl][hi] = 1.
+    b.to_mesh(me)
+    b.free()
+    for i, m in enumerate(D.face.data.materials):
+        if m and m.name.startswith("muz_oboci"):
+            n = m.copy()
+            next(x for x in n.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = srgb("#B07A2A")
+            D.face.data.materials[i] = n
+        elif m and m.name.startswith("muz_duhovka"):
+            n = m.copy()
+            next(x for x in n.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = srgb("#3B82D6")
+            D.face.data.materials[i] = n
+
+
+dan()
+
+
+def stativ_kamera(i=0):
+    """Kamera na stativu (stažené kusy) s červeným světýlkem; vrací funkci, která ji postaví."""
+    st, ka = rekv("stativ", i), rekv("kamera", i)
+    o = Obj(f"rec{i}")
+    o.ball((0, 0, 0), (.017,) * 3, S_REC, 1)
+    sv = vlastni(o.done())
+
+    def f(x, y, yaw, z=0., sviti=True, naklon=0.):
+        M = T((x, y, z)) @ R4(yaw)
+        dej(st, M)
+        K_ = M @ T((0, 0, 1.20)) @ Rx(naklon).to_4x4()
+        dej(ka, K_)
+        if sviti:
+            dej(sv, K_ @ T((-.07, -.155, .30)))
+    return f
+
+
+def cislice(jm, s, vel, m, hl=.05):
+    return vlastni(text(jm, s, vel, m, hl))
+
+
+class Roj:
+    """n kopií jednoho tvaru v jedné síti; každá se umisťuje maticí (papíry, srdíčka, kazety, písmena…)."""
+
+    def __init__(self, jm, vzor, n):
+        self.jm, self.n = jm, n
+        me = vzor.data
+        self.p = np.array([tuple(q.co) for q in me.vertices])
+        nv, F, mi = len(self.p), [tuple(p.vertices) for p in me.polygons], [p.material_index for p in me.polygons]
+        self.me = bpy.data.meshes.new(jm)
+        self.me.from_pydata(np.tile(self.p, (n, 1)).tolist(), [], [tuple(i + nv * a for i in f) for a in range(n) for f in F])
+        for m in me.materials:
+            self.me.materials.append(m)
+        self.me.polygons.foreach_set("material_index", np.tile(mi, n).astype(np.int32))
+        if "Barva" in me.attributes:
+            a = me.attributes["Barva"]
+            d = np.empty(len(a.data) * 4, np.float32)
+            a.data.foreach_get("color", d)
+            self.me.attributes.new("Barva", "FLOAT_COLOR", a.domain).data.foreach_set("color", np.tile(d, n))
+        self.o = vlastni(bpy.data.objects.new(jm, self.me))
+        sc.collection.objects.link(self.o)
+        if vzor.name not in REKV:                                   # samotný vzor ve scéně nemá být vidět
+            vzor.hide_render = True
+
+    def set(self, Ms):
+        """Ms = seznam matic (kratší než n → zbytek schovaný)."""
+        A_ = np.zeros((self.n, 4, 4))
+        for i, m in enumerate(Ms[:self.n]):
+            A_[i] = np.array(m)
+        q = np.einsum("nij,kj->nki", A_[:, :3, :3], self.p) + A_[:, None, :3, 3]
+        q[len(Ms):] = (0, 0, -50)
+        self.me.vertices.foreach_set("co", q.reshape(-1).astype(np.float32))
+        self.me.update()
+        # rámeček jen z viditelných kusů
+        zapis(self.jm, [self.o], ot(np.round(A_, 3).tolist()))
+        self.o["n"] = len(Ms)
+
+
+def na_usecku(a0, a1, b0, b1, natoc=0.):
+    """Matice, která úsečku a0–a1 v modelu položí na b0–b1 ve světě (jednotné zvětšení)."""
+    a0, a1, b0, b1 = map(V, (a0, a1, b0, b1))
+    u, v = a1 - a0, b1 - b0
+    return T(b0) @ (u.rotation_difference(v)).to_matrix().to_4x4() @ Matrix.Rotation(rad(natoc), 4, u) @ zv(v.length / u.length) @ T(-a0)
+
+
+def tyc(jm, r_, m, seg=6):
+    """Tyč jednotkové délky podél Z; umisťuje se funkcí mezi()."""
+    o = Obj(jm)
+    o.cyl((0, 0, 0), (0, 0, 1), r_, r_, m, seg)
+    return vlastni(pevne(o.done()))
+
+
+def mezi(o, a, b):
+    a, b = V(a), V(b)
+    v = b - a
+    return dej(o, T(a) @ V((0, 0, 1)).rotation_difference(v).to_matrix().to_4x4() @ zv(1, 1, max(v.length, 1e-3)))
+
+
+def pred_kamerou(x, y, d):
+    """Matice pro věc drženou před objektivem (líc −Y ke kameře)."""
+    return kam.matrix_world @ T((x, y, -d)) @ Rx(-90).to_4x4()
+
+
+def lezi(q, x, y, z, yaw, **kw):
+    """Leží na zádech (z = výška podložky), hlavou ve směru yaw (0 = dozadu)."""
+    n = lambda *v: tuple(V((x, y, z)) + Rz(yaw) @ V(v))
+    s = lambda *v: tuple(Rz(yaw) @ V(v))
+    d = dict(hip=(x, y, z + .13), yaw=yaw, pitch=-88, bend=4, twist=0, side=0, hlava=(0, 0), tilt=0, ramena=0, L=n(.42, .28, .08), R=n(-.42, .28, .08), Ld=s(.7, -.6, 0), Rd=s(-.7, -.6, 0), Lp=(0, 0, 1), Rp=(0, 0, 1), Lpole=s(.6, .3, -.2), Rpole=s(-.6, .3, -.2), pest=(24, 24),
+             fL=(*n(.16, -.80, .10), yaw + 14, -70), fR=(*n(-.16, -.80, .10), yaw - 14, -70), kolena=(0, 0, 1))
+    d.update(kw)
+    return d

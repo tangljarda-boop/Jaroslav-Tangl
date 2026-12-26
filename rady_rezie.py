@@ -29,7 +29,7 @@ ot = lambda x: hashlib.md5(repr(x).encode()).hexdigest()[:12]
 zaok = lambda x, n=3: tuple(zaok(y, n) for y in x) if hasattr(x, "__len__") and not isinstance(x, str) else round(float(x), n) if isinstance(x, (int, float)) else x
 
 
-cela = lambda v: v if isinstance(v, int) else tuple(cela(x) for x in v) if isinstance(v, (tuple, list)) else zaok(v)      # jako zaok, ale celá čísla nechá celá
+cela = lambda v: v if isinstance(v, int) else tuple(cela(x) for x in v) if isinstance(v, (tuple, list)) else {n: cela(x) for n, x in v.items()} if isinstance(v, dict) else zaok(v)      # jako zaok, ale celá čísla nechá celá
 
 
 def zv(*s):
@@ -423,6 +423,7 @@ def zaber(sada_, od, do, kamera_, k2=((1.0, 0, 0), (1.06, 0, 0)), ost=None, bez=
 
 
 OBRAZOVKY = {}      # jméno → (objekt, rohy v místních souřadnicích)
+VYCHOZI = {}        # obsah obrazovky, když si ho záběr neurčí
 OBSAH = {}          # co se v tomhle snímku kreslí na které obrazovce: jméno → (funkce v rady_obrazy, parametry)
 NADPISY = []        # popisky kreslené při skládání: (funkce, parametry, bod ve světě nebo obrazu)
 
@@ -432,11 +433,11 @@ def obrazovka(jm, o, rohy):
     OBRAZOVKY[jm] = (o, [V(p) for p in rohy])
 
 
-def kresli(jm, funkce, **par):
-    OBSAH[jm] = (funkce, {n: cela(v) for n, v in par.items()})
+def kresli(na, funkce, /, **par):
+    OBSAH[na] = (funkce, {n: cela(v) for n, v in par.items()})
 
 
-def nadpis(funkce, bod=None, **par):
+def nadpis(funkce, bod=None, /, **par):
     NADPISY.append((funkce, tuple(bod) if bod is not None else None, {n: cela(v) for n, v in par.items()}))
 
 
@@ -482,6 +483,10 @@ def nastav(Zb, t):
     else:
         kam.data.dof.use_dof = False
     Zb["fn"](t)
+    zive = {o for g in ZIVE.values() for o in g[0]}
+    for n, (o, _) in OBRAZOVKY.items():                             # obrazovka bez obsahu nesmí zůstat zelená
+        if n not in OBSAH and (o in zive or o.name in sada(Zb["sada"]).all_objects):
+            OBSAH[n] = VYCHOZI.get(n, ("cerno", {}))
     bpy.context.view_layer.update()
 
 
@@ -539,11 +544,17 @@ spoj2 = lambda a, b: (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3
 kryje = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def vynech(o, bez):
+    """Je objekt (nebo jeho díl) mezi věcmi, které v záběru nemají být?"""
+    n = o.name.split("#")[0].split(".")[0]
+    return n in bez or n.rsplit("_", 1)[0] in bez
+
+
 def otisk_sady(Zb):
     """Otisk všeho stálého v záběru: sada, světla, kamera, barvy."""
     L = [zaok(kam.matrix_world, 4) if not Zb["plna"] else 0, round(kam.data.angle_y if hasattr(kam.data, "angle_y") else kam.data.angle, 4), zaok(kam.data.dof.focus_distance, 2) if kam.data.dof.use_dof else 0, round(kam.data.dof.aperture_fstop, 2), W_, H_]
     for o in sorted(sada(Zb["sada"]).all_objects, key=lambda o: o.name):
-        if o.name.split("#")[0] in Zb["bez"] or o.hide_render:
+        if vynech(o, Zb["bez"]) or o.hide_render:
             continue
         L.append((o.name, [zaok(x) for x in o.matrix_world], len(o.data.vertices) if o.type == "MESH" else o.data.body if o.type == "FONT" else (round(o.data.energy, 2), zaok(o.data.color)) if o.type == "LIGHT" else 0))
         if o.type == "MESH":
@@ -718,7 +729,7 @@ def udelej(Zb, jm, q):
         for o in skr:
             o.hide_render = True
     else:
-        skr = [o for o in kol.all_objects if o.name.split("#")[0].split(".")[0] in Zb["bez"] and not o.hide_render]
+        skr = [o for o in kol.all_objects if vynech(o, Zb["bez"]) and not o.hide_render]
         for o in skr:
             o.hide_render = True
         for n in Zb["predni"]:
@@ -748,7 +759,7 @@ def main():
                 t = zb["od"] + (zb["do"] - zb["od"]) * (i + .5) / n
                 t = cas_stavu(zb, int(t * FPS))
                 NUCENE.clear(), nastav(zb, t), ukaz()
-                skr = [o for o in sada(zb["sada"]).all_objects if o.name.split("#")[0].split(".")[0] in zb["bez"] and not o.hide_render]
+                skr = [o for o in sada(zb["sada"]).all_objects if vynech(o, zb["bez"]) and not o.hide_render]
                 for o in skr:
                     o.hide_render = True
                 vyrezy(None)
