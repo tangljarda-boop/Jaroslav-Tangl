@@ -102,6 +102,11 @@ def kocour_u(kde, yaw, t, **kw):
     kocour(lambda t: cici(kde, yaw, t, **{n: (v(t) if callable(v) else v) for n, v in kw.items()}), t)
 
 
+def stara(n, u, t):
+    """Předchozí roleta za novou: neon zhasne hned, plátno zmizí, jakmile ho nová zakryje."""
+    return ROL[n].set(1., y=RY + .12, t=t, svit=False) if u < .62 else []
+
+
 def zakladni():
     """Vrátí na místo, co si záběry mění: skácená máma, plátno Azor."""
     for q in LIDE:
@@ -112,27 +117,27 @@ def zakladni():
 # ============================================================================ 1) odpočet: tři, dva, jedna a půlnoc… o jedenácté dopoledne
 def S1A(t):
     x, y = -.13, -.80
-    kamera(k(t, (0, (.12, -2.20, 1.20)), (C[1], (.09, -2.02, 1.24), "l")), (.07, -.6, 1.80), 50, roll=-5)
+    kamera(k(t, (0, (.10, -2.36, 1.48)), (C[1], (.08, -2.16, 1.50), "l")), (.08, -.6, 1.73), 50, roll=-5)
     svetla(ROL["noc"], KLIC=150, KLIC2=50, VYPLN=30, STROP=10, ROL=120)
 
     def poza(t):
         b, n = prostor(x, y, 8)
         c = .035 * math.sin(t * 46)
-        d = stoj(JP, x, y, 8, hip=(x, y, .915 + .010 * math.sin(t * 46 + 1)), bend=7, hlava=(3, -5), tilt=-9 + 2.5 * math.sin(t * 46), L=b(.13, -.33, 1.44 + c), R=b(-.10, -.36, 1.27 + c), Ld=n(-.8, -.45, .35), Rd=n(.7, -.6, .3), pest=(52, 52), Lpole=n(.9, .2, -.5), Rpole=n(-.9, .2, -.5))
+        d = stoj(JP, x, y, 8, hip=(x, y, .915 + .010 * math.sin(t * 46 + 1)), bend=7, hlava=(3, -5), tilt=-9 + 2.5 * math.sin(t * 46), L=b(.13, -.33, 1.30 + c), R=b(-.10, -.36, 1.08 + c), Ld=n(-.8, -.45, .35), Rd=n(.7, -.6, .3), pest=(52, 52), Lpole=n(.9, .2, -.5), Rpole=n(-.9, .2, -.5))
         d.update(tvar(t, "J", 1., OboNahoru=.9, OboDolu=.35, Udiv=.30 + .7 * usta(t, "J")))
         return d
     hraj(JP, poza, t)
     a, b = JP.dlan(".R"), JP.dlan(".L")
     o = (b - a).normalized()
     dej(SEKTL, T(*(a + o * .03 + V((0, -.03, 0)))), o.to_track_quat("Z", "Y").to_matrix().to_4x4())
-    scena((JP,), ROL["noc"].set(1., t=t) + [SEKTL, cepicka(JP), VYZD] + cislice(3, (.50, .35, 2.02), .80 * pop(t, .03)), bez=("O_",))
+    scena((JP,), ROL["noc"].set(1., t=t, svit=False) + [SEKTL, cepicka(JP), VYZD] + cislice(3, (.44, .10, 1.98), .62 * pop(t, .03)), bez=("O_",))
     ukaz(ROL["noc"].ohne(t, -.6))
     na_tvar((-.5, -2.0, 1.4), (x, y, 1.7), 8)
 
 
 def S1B(t):
     x, y = .15, -.80
-    kamera(k(t, (C[1], (-.14, -2.16, 1.16)), (C[2], (-.10, -1.98, 1.20), "l")), (-.05, -.6, 1.64), 50, roll=5)
+    kamera(k(t, (C[1], (-.10, -2.34, 1.44)), (C[2], (-.07, -2.14, 1.46), "l")), (-.06, -.6, 1.62), 50, roll=5)
     svetla(ROL["noc"], KLIC=150, KLIC2=50, VYPLN=30, STROP=10, ROL=120)
 
     def poza(t):
@@ -142,17 +147,17 @@ def S1B(t):
         d.update(tvar(t, "J", 1., OboNahoru=.9, Udiv=.25 + .7 * usta(t, "J"), Mrk=mrk(t, 1.22)))
         return d
     hraj(MP, poza, t)
-    scena((MP,), ROL["noc"].set(1., t=t) + [cepicka(MP), VYZD, drz(FLET[0], MP, "L", (-.12, -.1, 1)), drz(FLET[1], MP, "R", (.12, -.1, 1))] + cislice(2, (-.52, .35, 1.92), .80 * pop(t, C[1])), bez=("O_",))
+    scena((MP,), ROL["noc"].set(1., t=t, svit=False) + [cepicka(MP), VYZD, drz(FLET[0], MP, "L", (-.12, -.1, 1), posun=(0, 0, -.055)), drz(FLET[1], MP, "R", (.12, -.1, 1), posun=(0, 0, -.055))] + cislice(2, (-.46, .10, 1.90), .64 * pop(t, C[1])), bez=("O_",))
     ukaz(ROL["noc"].ohne(t, -.6))
-    na_tvar((.5, -2.0, 1.3), (x, y, 1.6), 8)
+    na_tvar((.4, -2.1, 1.12), (x, y, 1.55), 9)
 
 
 def S1C(t):
     u = w(t, 1.50, 9, .35)
-    kamera(k(t, (C[2], (-1.02, -2.72, 1.12)), (C[3], (-1.08, -2.44, 1.06), "l")), (-1.10, -1.20, .98), 36, roll=-4)
+    kamera(k(t, (C[2], (-1.20, -2.86, 1.14)), (C[3], (-1.24, -2.60, 1.10), "l")), (-1.26, -1.2, 1.00), 44, roll=-4)
     svetla(ROL["noc"], KLIC=150, KLIC2=60, VYPLN=34, STROP=10, ROL=120)
     kocour_u((-1.40, -1.26, .44), 36, t, krk=lambda t: (4, 8 * u, 0), Zornice=.55 + .45 * u, Usmev=.35, Udiv=.75 * u, usi=0, tlapky={"P.L": (.05, -.20, .40 - .02 * u, -20)}, mavni=(14, t * 9))
-    scena((A,), ROL["noc"].set(1., t=t) + tabule(t, 0) + [cepicka_a(), VYZD] + cislice(1, (-.62, .5, 1.62), .72 * pop(t, C[2])), bez=("O_",))
+    scena((A,), ROL["noc"].set(1., t=t, svit=False) + tabule(t, 0) + [cepicka_a(), VYZD] + cislice(1, (-.93, .3, 1.66), .66 * pop(t, C[2])), bez=("O_",))
     ukaz(ROL["noc"].ohne(t, -.6))
     na_tvar((-.7, -2.4, 1.3), (-1.35, -1.3, .9), 7)
 
@@ -201,14 +206,14 @@ def pena(t, t0, usti, dl=1.35):
 
 def S1D(t):
     dop = dozniva(t, C[3], .035, 9, 7)
-    kamera(k(t, (C[3], (.06, -4.15, 1.50)), (2.4, (.08, -4.45, 1.56), "o"), (C[4], (.10, -4.05, 1.52))), (.10, -.2, 1.52 + dop), 50, roll=2 * dop * 20)
+    kamera(k(t, (C[3], (.06, -4.35, 1.54)), (2.4, (.08, -4.70, 1.60), "o"), (C[4], (.10, -4.30, 1.56))), (.10, -.2, 1.66 + dop), 47, roll=2 * dop * 20)
     svetla(ROL["noc"], KLIC=170, KLIC2=70, VYPLN=40, STROP=22, ROL=130)
     L_ = rodina(t)
     d, u = snidane(t)
     hraj(K, lambda t: snidane(t)[0], t)
     scena((JP, MP, K), ROL["noc"].set(1., t=t) + L_ + tabule(t) + lzice(t, u) + [cepicka(K, .12), VYZD], bez=("O_",))
     us = SEKTL.matrix_world @ V((0, 0, .19))
-    ukaz(ROL["noc"].ohne(t, 1.95, .36)), ukaz(pena(t, 2.0, us)), ukaz(konfety(t, 2.0, (0, -.5, 1.5), 5.2, r_=.024, vyska=1.0))
+    ukaz(ROL["noc"].ohne(t, 1.95, .36)), ukaz(pena(t, 2.0, us)), ukaz(konfety(t, 2.0, (0, .35, 1.6), 5.2, r_=.024, vyska=1.0))
     if t < 2.40:                                               # zátka letí do objektivu
         v = (t - 1.98) / .42
         dej(SPUNT, T(*V(us).lerp(kam.location + V((.10, .30, .05)), v ** 1.3)), R4(500 * v, 400 * v), zv(1.2 + .4 * v))
@@ -229,7 +234,7 @@ ZABR = dilek("S_zabradli", _zabradli, 0)
 
 
 def S2(t):
-    kamera(k(t, (C[4], (.34, -2.92, 1.30)), (T_ROL, (.36, -2.72, 1.28)), (C[5], (.37, -2.60, 1.30), "l")), k(t, (C[4], (.36, -.2, 1.26)), (C[5], (.36, -.2, 1.32))), 48)
+    kamera(k(t, (C[4], (.24, -3.35, 1.34)), (T_ROL, (.25, -3.10, 1.34)), (C[5], (.26, -2.98, 1.36), "l")), k(t, (C[4], (.24, -.2, 1.40)), (C[5], (.24, -.2, 1.44))), 48)
     u = 1 - float(k(t, (T_ROL, 0.), (T_ROL + .30, 1., "i")))
     de = float(t > T_ROL + .02)
     okoli(t, de)
@@ -255,7 +260,7 @@ def S2(t):
     scena((JP, MP, K), rek, bez=("O_",))
     if u > .98:
         ukaz(ROL["noc"].ohne(t, 1.95, .36))
-    ukaz(konfety(t, 2.0, (0, -.5, 1.5), 5.2, r_=.024, vyska=1.0))
+    ukaz(konfety(t, 2.0, (0, .35, 1.6), 5.2, r_=.024, vyska=1.0))
     na_tvar((.2, -2.4, 1.3), (.62, -.4, 1.1), 7 + 3 * sv)
 
 
@@ -263,7 +268,7 @@ def S2(t):
 def S3(t):
     u = pad(t, T_KIR, .25)
     dop = dozniva(t, T_KIR + .25, .03, 8, 8)
-    kamera(k(t, (C[5], (0, -4.15, 1.42)), (T_KIR, (0, -4.05, 1.42), "l"), (T_KIR + .3, (0, -3.85, 1.45), "o"), (C[6], (0, -3.70, 1.47), "l")), (0, 0, 1.62 + dop), 48)
+    kamera(k(t, (C[5], (0, -4.15, 1.42)), (T_KIR, (0, -4.05, 1.42), "l"), (T_KIR + .3, (0, -3.95, 1.45), "o"), (C[6], (0, -3.80, 1.47), "l")), (0, 0, 1.66 + dop), 48)
     okoli(t, float(u < .9))
     svetla(ROL["kiribati"], KLIC=70 + 70 * u, KLIC2=30 + 30 * u, VYPLN=62 - 30 * u, STROP=20 * u, ROL=125 * u, DEN=430 * (1 - u))
     x, y = .0, -.85
@@ -272,20 +277,20 @@ def S3(t):
         b, n = prostor(x, y, 0)
         a1, a2, a3 = w(t, 6.52, T_KIR - .02, .16, .10), w(t, T_KIR - .06, 7.28, .08, .12), w(t, 7.26, 99, .14)
         d = stoj(JP, x, y, 0, hip=(x, y, .93 - .05 * a2 + .03 * a3), bend=4 - 8 * a1 + 9 * a2 - 6 * a3, hlava=(0, -4 - 8 * a1 + 6 * a2), tilt=6 * a3 * math.sin(t * 6))
-        ruka(d, "R", a1, b(-.22, -.16, 2.02), n(0, -.1, 1)), ruka(d, "R", a2, b(-.24, -.30, .98), n(0, -.3, -1)), ruka(d, "R", a3, b(-.52, -.20, 1.52 + .02 * math.sin(t * 9)), n(-.6, -.3, .8), n(.3, -1, .2))
-        ruka(d, "L", a1, b(.30, -.24, 1.16), n(-.2, -.6, .4)), ruka(d, "L", a3, b(.52, -.20, 1.52 - .02 * math.sin(t * 9)), n(.6, -.3, .8), n(-.3, -1, .2))
+        ruka(d, "R", a1, b(-.30, -.10, 1.98), n(0, -.1, 1)), ruka(d, "R", a2, b(-.24, -.30, .98), n(0, -.3, -1)), ruka(d, "R", a3, b(-.34, -.12, 1.96 + .02 * math.sin(t * 9)), n(-.2, -.1, 1), n(.3, -1, .2))
+        ruka(d, "L", a1, b(.30, -.24, 1.16), n(-.2, -.6, .4)), ruka(d, "L", a3, b(.42, -.24, 1.12 - .02 * math.sin(t * 9)), n(.8, -.5, .1), n(0, -.3, 1))
         d.update(tvar(t, "J", .5 + .5 * a3, OboNahoru=.5 + .5 * a3, Mrk=mrk(t, 6.7, 7.75)), pest=(30, 40 - 30 * a3))
         return d
 
     def mama(t):
         a3 = w(t, 7.30, 99, .16)
-        d = stuj_d(MP, .58, -.30, -10, hlava=(6, -8 * a3), tilt=-7 * a3, look=None)
-        b, n = prostor(.58, -.30, -10)
+        d = stuj_d(MP, .66, -.20, -12, hlava=(6, -8 * a3), tilt=-7 * a3, look=None)
+        b, n = prostor(.66, -.20, -12)
         ruka(d, "L", a3, b(.36, -.12, 1.78), n(.2, -.1, 1)), ruka(d, "R", a3, b(-.30, -.14, 1.74), n(-.2, -.1, 1))
         d.update(Usmev=.2 + .7 * a3, OboNahoru=.3 + .5 * a3, Mrk=mrk(t, 6.9, 7.6), Udiv=.4 * a3)
         return d
     hraj(JP, tata, t), hraj(MP, mama, t)
-    hraj(K, lambda t: kluk(-.60, -1.30, 14, hlava=(-14 + 22 * w(t, 7.35, 99, .2), -16 + 14 * w(t, 7.35, 99, .2)), Mrk=max(.32, mrk(t, 7.1, 7.7)), Usmev=-.12, OboNahoru=.25), t)
+    hraj(K, lambda t: kluk(-.50, -1.22, 14, hlava=(-14 + 22 * w(t, 7.35, 99, .2), -16 + 14 * w(t, 7.35, 99, .2)), Mrk=max(.32, mrk(t, 7.1, 7.7)), Usmev=-.12, OboNahoru=.25), t)
     scena((JP, MP, K), ROL["kiribati"].set(max(u, .001), t=t) + [cepicka(JP, .12), cepicka(MP, .05), cepicka(K, .16), VYZD], bez=("O_",))
     ukaz(ROL["kiribati"].ohne(t, T_KIR + .30, .40)), ukaz(konfety(t, T_KIR + .24, (0, 1.6, 1.2), 3.2, 160))
     na_tvar((-.4, -2.6, 1.6), (x, y, 1.6), 9)
@@ -299,8 +304,8 @@ def stuj_d(q, x, y, yaw=0, **kw):
 
 # ============================================================================ 4) hostina a první krádež
 def S4(t):
-    x = float(k(t, (C[6], -.86), (8.75, -.84), (C[7] - .1, .72)))
-    kamera((x, -2.34 + .05 * math.sin(t), 1.52), (x + .02, -1.02, .84), 38, roll=k(t, (C[6], -2.), (C[7], 2.)))
+    kamera(k(t, (C[6], (-1.12, -2.95, 1.66)), (8.72, (-1.06, -2.86, 1.64), "l"), (9.45, (-.50, -2.52, 1.52)), (C[7] - .1, (.70, -2.40, 1.52))), k(t, (C[6], (-1.10, -1.10, .90)), (8.72, (-1.02, -1.08, .90)), (9.45, (-.46, -1.02, .86)), (C[7] - .1, (.72, -1.02, .84))), 40, roll=k(t, (C[6], -2.), (C[7], 2.)))
+    x = kam.location.x
     svetla(ROL["kiribati"], KLIC=170, KLIC2=60, VYPLN=44, STROP=24, ROL=110)
     s = w(t, 8.10, 8.52, .22, .20)                             # tlapka sáhne a zmizí i s chlebíčkem
     ma = t > 8.44
@@ -316,13 +321,13 @@ def S4(t):
 
 # ============================================================================ 5) disko glóbus: každou hodinu jinde
 def S5(t):
-    kamera(k(t, (C[7], (0, -3.65, .80)), (C[8], (0, -3.25, .88), "l")), (0, -.25, k(t, (C[7], 1.78), (C[8], 1.86))), 54, roll=k(t, (C[7], -3.), (C[8], 3., "l")))
+    kamera(k(t, (C[7], (0, -3.75, 1.02)), (C[8], (0, -3.35, 1.06), "l")), (0, -.25, k(t, (C[7], 1.76), (C[8], 1.82))), 52, roll=k(t, (C[7], -3.), (C[8], 3., "l")))
     svetla(ROL["noc"], KLIC=52, KLIC2=26, VYPLN=16, STROP=6, ROL=70)
     n = (t - C[7]) / .40                                       # každé .4 s o hodinu (15°) dál na západ
     i = math.floor(n)
     ot = 186 - 15 * (i + float(k(n - i, (0, 0.), (.45, 1.10, "o"), (.7, 1.))))
-    kde = (0, -.35, 2.46)
-    L_ = glob(t, kde, ot, 300., 1.05)
+    kde = (0, -.95, 2.38)
+    L_ = glob(t, kde, ot, 300., .82)
     ob = lambda q, x, y, yaw, f: stuj_d(q, x, y, yaw, look=(kde[0] + .3 * math.sin(t * 1.5), kde[1], kde[2] + .1), bend=-3, tilt=5 * math.sin(t * 7.8 + f), Udiv=.35, Usmev=.8, OboNahoru=.9, Mrk=mrk(t, 11.6 + .1 * f, 12.7))
 
     def krok(q, x, y, yaw, f):
@@ -335,20 +340,34 @@ def S5(t):
             d["pest"] = (46, 46)
             return d
         return g_
-    hraj(JP, krok(JP, -.50, -.10, -12, 0), t), hraj(MP, krok(MP, .50, -.10, 12, 1.6), t), hraj(K, krok(K, 0, -.95, 0, .8), t)
-    scena((JP, MP, K), ROL["noc"].set(1., t=t) + [cepicka(JP, .16), cepicka(MP, .08), cepicka(K, .1), VYZD] + L_, bez=("O_",))
+    hraj(JP, krok(JP, -.50, .12, -12, 0), t), hraj(MP, krok(MP, .50, .12, 12, 1.6), t), hraj(K, krok(K, 0, -.55, 0, .8), t)
+    scena((JP, MP, K), ROL["noc"].set(1., t=t, svit=False) + [cepicka(JP, .16), cepicka(MP, .08), cepicka(K, .1), VYZD] + L_, bez=("O_",))
     L_DISKO.data.energy = 300
     for j, o in enumerate(PALBA_M):                            # na čáře půlnoci v každé „zemi“ bouchne ohňostroj
         m = i - (i - j) % 5
         if m >= 0:
             v = t - (C[7] + m * .40 + .16)
             la = rad((22, -8, 40, 5, -26, 30)[m % 6])
-            a, _ = o.set(v, (kde[0], kde[1] - .46 * math.cos(la), kde[2] + .46 * math.sin(la)), .30, (ZLT, RUZ, MODR, TYR, ORAN)[m % 5], dol=.95, plocho=.5, tl=.026, sila=3., zar=.35, ocas=.18)
+            a, _ = o.set(v, (kde[0], kde[1] - .37 * math.cos(la), kde[2] + .37 * math.sin(la)), .26, (ZLT, RUZ, MODR, TYR, ORAN)[m % 5], dol=.95, plocho=.5, tl=.026, sila=3., zar=.35, ocas=.18)
             ukaz(a)
-    na_tvar((0, -2.6, 1.0), (0, -.5, 1.4), 9)
+    na_tvar((0, -2.7, 1.2), (0, -.3, 1.5), 16)
 
 
 # ============================================================================ 6) Kiribati, 7) Samoa
+HOLE = dilek("S_hole", lambda g: (g.cyl((0, 0, -.30), (0, 0, .30), .013, .013, V_DRE, 7), [g.cyl((0, 0, sg * .30), (0, 0, sg * .36), .017, .022, V_ORA, 7) for sg in (-1, 1)], [g.cyl((0, 0, z - .012), (0, 0, z + .012), .0155, .0155, V_ZLA, 7) for z in (-.07, .07)]), .002)      # tyč s prskavkou na obou koncích
+STOLEK = dilek("S_stolek", lambda g: (g.cyl((.06, -1.36, .455), (.06, -1.36, .495), .165, .165, V_DRE, 14), [g.cyl((.06 + .11 * math.cos(a), -1.36 + .11 * math.sin(a), .455), (.06 + .15 * math.cos(a), -1.36 + .15 * math.sin(a), 0), .016, .013, V_DRE2, 6) for a in (.8, 2.4, 3.9, 5.5)]), .003)
+
+
+def prskavka(t, kde, i0=0, v=1.1, n=80):
+    """Trvalá prskavka: krátké jiskry létají z bodu do všech stran."""
+    q = kf[i0:i0 + n]
+    u = (t * 3.2 + q[:, 0]) % 1
+    a, b = 6.283 * q[:, 1], np.arccos(1 - 2 * q[:, 2])
+    r_ = .26 * v * u * (.5 + q[:, 3])
+    P = np.array(kde) + np.stack([np.sin(b) * np.cos(a) * r_, np.sin(b) * np.sin(a) * r_ * .6, np.cos(b) * r_ - .10 * u * u], 1)
+    return P, .0105 * (1 - u) + .002
+
+
 def hula(q, x, y, yaw, t, f=0., mira=1., **kw):
     """Boky do vln, ruce na jednu stranu jako mořský vánek."""
     s, c = math.sin(t * 8.6 + f), math.sin(t * 4.3 + f)
@@ -367,10 +386,10 @@ def hula(q, x, y, yaw, t, f=0., mira=1., **kw):
 def S6(t):
     kamera(k(t, (C[8], (0, -3.95, 1.30)), (C[9], (0, -3.45, 1.34), "l")), (0, 0, 1.50), 48)
     svetla(ROL["kiribati"], KLIC=150, KLIC2=70, VYPLN=40, STROP=22, ROL=140)
-    hraj(JP, lambda t: hula(JP, -.44, -.35, 6, t, 0), t), hraj(MP, lambda t: hula(MP, .46, -.35, -6, t, .5), t), hraj(K, lambda t: hula(K, .02, -1.05, 0, t, 1.2, Usmev=.35, Mrk=max(.22, mrk(t, 14.2))), t)
-    kocour_u((-.62, -1.42, 0), 14, t, krk=(0, -6, 0), Privrene=.5, Usmev=.6)
+    hraj(JP, lambda t: hula(JP, -.44, -.35, 6, t, 0), t), hraj(MP, lambda t: hula(MP, .46, -.35, -6, t, .5), t), hraj(K, lambda t: kluk(.02, -1.05, 0, L=(.10, -1.30, .80), Ld=(-.6, -.5, .2), R=(-.10, -1.30, .80), Rd=(.6, -.5, .2), pest=(26, 26), hlava=(8 * math.sin(t * 2.2), 4), Usmev=-.15, Mrk=max(.38, mrk(t, 14.05)), Udiv=.18, OboDolu=.2), t)
+    kok = (K.dlan(".L") + K.dlan(".R")) / 2
     dej(IBIS, na_kosti(MP), T(.125, -.075, 1.685))
-    scena((JP, MP, K, A), ROL["kiribati"].set(1., t=t) + [venec(JP), venec(MP), venec(K), dej(VENEC["A"], na_kocce("chest"), T(0, -.125, .300), R4(0, 30)), IBIS, cepicka(JP, .22), cepicka(K, .1), VYZD], bez=("O_",))
+    scena((JP, MP, K), ROL["kiribati"].set(1., t=t) + [venec(JP), venec(MP), venec(K), dej(KOKOS[0], T(*(kok + V((0, -.02, -.01)))), zv(.95)), IBIS, cepicka(JP, .22), cepicka(K, .1), VYZD], bez=("O_",))
     ukaz(ROL["kiribati"].ohne(t, C[8] - .9, .40))
     na_tvar((-.3, -2.8, 1.5), (0, -.4, 1.4), 9)
 
@@ -389,18 +408,18 @@ def S7(t):
         return d
 
     def syn(t):                                                # bubnuje na hrnec
-        d = klek(.06, -1.16, 0, 0)
         a, c = math.sin(t * 24), -math.sin(t * 24)
-        d.update(L=(.06 + .10, -1.44, .42 + .07 * a), R=(.06 - .10, -1.44, .42 + .07 * c), Ld=(-.2, -.7, -.45), Rd=(.2, -.7, -.45), hlava=(10 * math.sin(t * 6), 4), Usmev=1., OboNahoru=.6, Udiv=.35, pest=(14, 14))
-        return d
+        return kluk(.06, -1.06, 0, .012 * abs(a), L=(.06 + .10, -1.30, .745 + .06 * a), R=(.06 - .10, -1.30, .745 + .06 * c), Ld=(-.2, -.7, -.45), Rd=(.2, -.7, -.45), hlava=(10 * math.sin(t * 6), 4), Usmev=1., OboNahoru=.6, Udiv=.35, pest=(14, 14))
     hraj(JP, tata, t), hraj(MP, lambda t: hula(MP, .50, -.34, -8, t * 1.25, .5, Udiv=.3), t), hraj(K, syn, t)
     p = JP.dlan(".R") + V((0, -.06, .03))
-    dej(KLOBA, T(*p), Ry(ot).to_4x4(), zv(4.2))
+    dej(HOLE, T(*p), Ry(ot).to_4x4())
+    ko = [HOLE.matrix_world @ V((0, 0, sg * .33)) for sg in (-1, 1)]
     dej(IBIS, na_kosti(MP), T(.125, -.075, 1.685))
-    scena((JP, MP, K), ROL["samoa"].set(u, t=t) + (ROL["kiribati"].set(1., y=RY + .10, t=t) if t < C[9] + .3 else []) + [KLOBA, IBIS, dej(HRNC, T(.06, -1.52, .20)), venec(MP), venec(K), sukne_t(JP, t, 9), sukne_t(MP, t, 10.7), cepicka(JP, .32), cepicka(K, .1), VYZD], bez=("O_",))
+    scena((JP, MP, K), ROL["samoa"].set(u, t=t) + stara("kiribati", u, t) + [HOLE, IBIS, dej(HRNC, T(.06, -1.36, .50)), STOLEK, venec(MP), venec(K), sukne_t(JP, t, 9), sukne_t(MP, t, 10.7), cepicka(JP, .32), cepicka(K, .1), VYZD], bez=("O_",))
     ukaz(ROL["samoa"].ohne(t, C[9] + .25, .36))
     na_tvar((-.3, -2.8, 1.5), (0, -.4, 1.4), 9)
-    bod_svetlo((0, -1.6, .8), 6, "#FF9A50")
+    ukaz(dej_jiskry(*[prskavka(t, q, 80 * i) for i, q in enumerate(ko)]))
+    bod_svetlo(p + V((0, -.5, .1)), 9 + 2 * math.sin(t * 31), "#FFB050")
 
 
 # ============================================================================ 8) Tokio, 9) Dubaj: večer, ve společenském
@@ -414,18 +433,18 @@ def S8(t):
         x, y = -.26, -.42
         b, n = prostor(x, y, 10)
         a = w(t, C[10] - .3, 99, .2)
-        d = stoj(JS, x, y, 10, bend=4, hlava=(8, -2), tilt=-6, R=b(-.12, -.36, 1.50), Rd=n(.35, -.55, .75), Rp=n(.8, -.2, -.3), Rpole=n(-1, .1, -.5), L=b(.14, -.34, 1.20), Ld=n(-.7, -.6, .1), pest=(18, 34), look=b(-.05, -.6, 1.70))
+        d = stoj(JS, x, y, 10, bend=4, hlava=(8, -2), tilt=-6, R=b(-.27, -.33, 1.41), Rd=n(.55, -.55, .62), Rp=n(.8, -.2, -.3), Rpole=n(-1, .1, -.5), L=b(.14, -.34, 1.20), Ld=n(-.7, -.6, .1), pest=(18, 34), look=b(-.05, -.6, 1.70))
         d.update(tvar(t, "J", .9, OboNahoru=.8, Mrk=mrk(t, 16.3)))
         return d
 
     def mama(t):
         x, y = .34, -.30
         b, n = prostor(x, y, -10)
-        d = stoj(MS, x, y, -10, bend=3, hlava=(-4, 0), tilt=7, L=b(.18, -.30, 1.34 + .02 * math.sin(t * 9)), Ld=n(-.2, -.4, .9), Lp=n(-.9, -.2, 0), Lpole=n(1, .1, -.6), R=b(-.21, -.05, .98), Rd=n(.5, -.3, -.6), Rpole=n(-1, .3, 0), pest=(40, 20), Usmev=.85, OboNahoru=.5, Mrk=mrk(t, 16.45))
+        d = stoj(MS, x, y, -10, bend=3, hlava=(-4, 0), tilt=7, L=b(.18, -.30, 1.34 + .02 * math.sin(t * 9)), Ld=n(-.2, -.4, .9), Lp=n(-.9, -.2, 0), Lpole=n(1, .1, -.6), R=b(-.21, -.05, .98), Rd=n(.5, -.3, -.6), Rpole=n(-1, .3, 0), pest=(40, 20), Usmev=.85, OboNahoru=.5, Mrk=mrk(t, 16.72))
         return d
     hraj(JS, tata, t), hraj(MS, mama, t)
     h = drz(HULKY, JS, "R", V((.25, -.35, .9)))
-    scena((JS, MS), ROL["tokio"].set(u, t=t) + (ROL["samoa"].set(1., y=RY + .10, t=t) if t < C[10] + .3 else []) + [h, dej(CELENKA, na_kosti(JS)), drz(FLET[0], MS, "L", (0, -.05, 1)), cepicka(MS, .1), VYZD], bez=("O_",))
+    scena((JS, MS), ROL["tokio"].set(u, t=t) + stara("samoa", u, t) + [h, dej(CELENKA, na_kosti(JS)), drz(FLET[0], MS, "L", (0, -.05, 1)), cepicka(MS, .1), VYZD], bez=("O_",))
     ukaz(ROL["tokio"].ohne(t, C[10] + .25, .36))
     if t < C[10] + .7:
         ukaz(dej_jiskry(jiskry(t, C[10], (-.26, -.9, 1.3), 90, 1.9, .55, .012), jiskry(t, C[10], (.34, -.8, 1.2), 90, 1.9, .55, .012, i0=90)))
@@ -434,20 +453,20 @@ def S8(t):
 
 def S9(t):
     u = pad(t, C[11] - .05, .24)
-    kamera(k(t, (C[11], (-.05, -3.25, 1.40)), (C[12], (-.02, -2.75, 1.46), "l")), (0, -.2, 1.44 + dozniva(t, C[11] + .19, .03, 8, 8)), 47)
+    kamera(k(t, (C[11], (-.02, -3.85, 1.46)), (C[12], (0, -3.45, 1.48), "l")), (0, -.2, 1.56 + dozniva(t, C[11] + .19, .03, 8, 8)), 47)
     svetla(ROL["dubaj"], KLIC=140, KLIC2=60, VYPLN=32, STROP=14, ROL=140)
     un = w(t, 17.2, 99, .9)
     kl = max(0, math.sin((t - 17.0) * 3.2)) * un
 
     def tata(t):
-        x, y = -.24, -.42
+        x, y = -.40, -.30
         b, n = prostor(x, y, 6)
         d = stoj(JS, x, y, 6, hip=(x, y, .92 - .02 * un), bend=10 + 14 * un, hlava=(0, 6 + 12 * kl), tilt=-7 * un + 4 * kl, L=b(.29, -.12, .92), R=b(-.29, -.12, .92), ramena=-8 * un)
         d.update(Usmev=.1, Mrk=.45 + .42 * un, Udiv=.8 * usta(t, "J"), OboNahoru=.7 * w(t, 17.4, 17.9))
         return d
 
     def mama(t):
-        x, y = .36, -.34
+        x, y = .46, -.26
         b, n = prostor(x, y, -8)
         z = w(t, 17.45, 18.15, .22, .3)                        # zívá
         d = stoj(MS, x, y, -8, bend=4, hlava=(0, -8 * z), tilt=5, R=b(-.28, -.10, .92))
@@ -456,8 +475,8 @@ def S9(t):
         return d
     sk = abs(math.sin((t - 17.0) * 9.5))
     hraj(JS, tata, t), hraj(MS, mama, t)
-    hraj(K, lambda t: kluk(.06, -1.12, 0, z=.30 * sk, L=(.27, -1.20, 1.02 + .30 * sk), R=(-.15, -1.20, 1.02 + .30 * sk), Ld=(.2, 0, 1), Rd=(-.2, 0, 1), Usmev=1., OboNahoru=.8, Udiv=.5), t)
-    scena((JS, MS, K), ROL["dubaj"].set(u, t=t) + (ROL["tokio"].set(1., y=RY + .10, t=t) if t < C[11] + .3 else []) + [cepicka(JS, float(k(t, (17.3, .45), (17.75, 1.)))), cepicka(MS, .35), cepicka(K, 0), VYZD], bez=("O_",))
+    hraj(K, lambda t: kluk(.04, -.86, 0, z=.24 * sk, L=(.25, -.94, 1.02 + .24 * sk), R=(-.17, -.94, 1.02 + .24 * sk), Ld=(.2, 0, 1), Rd=(-.2, 0, 1), Usmev=1., OboNahoru=.8, Udiv=.5), t)
+    scena((JS, MS, K), ROL["dubaj"].set(u, t=t) + stara("tokio", u, t) + [cepicka(JS, float(k(t, (17.3, .45), (17.75, 1.)))), cepicka(MS, .35), cepicka(K, 0), VYZD], bez=("O_",))
     ukaz(ROL["dubaj"].ohne(t, C[11] + .25, .36))
     na_tvar((-.2, -2.3, 1.5), (0, -.4, 1.5), 9)
 
@@ -469,19 +488,19 @@ T_PLAC = 19.92
 
 def hostina2():
     """Prostřený stůl s volným prostředkem pro velkou mísu."""
-    return [STUL, dej(POMAZ, T(0, -1.02, TZ)), dej(KOLENO, T(-.62, -1.05, TZ)), dej(VAJ_T, T(.52, -1.20, TZ)), dej(FLET[0], T(.40, -.80, TZ + .045)), dej(FLET[1], T(.52, -.76, TZ + .045)), dej(CHLEB[1], T(-.30, -1.38, TZ + .004), R4(10)), dej(CHLEB[2], T(.24, -1.40, TZ + .004), R4(-14)), dej(SEKTL, T(-.40, -.72, TZ + .12))]
+    return [STUL, dej(POMAZ, T(0, -1.02, TZ), zv(1.35)), dej(KOLENO, T(-.62, -1.05, TZ)), dej(VAJ_T, T(.52, -1.20, TZ)), dej(FLET[0], T(.40, -.80, TZ + .045)), dej(FLET[1], T(.52, -.76, TZ + .045)), dej(CHLEB[1], T(-.30, -1.38, TZ + .004), R4(10)), dej(CHLEB[2], T(.24, -1.40, TZ + .004), R4(-14)), dej(SEKTL, T(-.40, -.72, TZ + .12))]
 
 
 def S10(t):
     PLACHTA.zpet()
     dop = sum(dozniva(t, a + .16, .012, 9, 10) for a, _ in PADA) + dozniva(t, T_PLAC, .05, 7, 7)
-    kamera(k(t, (C[12], (0, -3.75, 1.52)), (19.5, (0, -3.35, 1.48), "l"), (T_PLAC + .1, (0, -2.95, 1.40)), (C[13], (.05, -2.75, 1.34), "l")), k(t, (C[12], (0, -.3, 1.52 + dop)), (19.6, (0, -.3, 1.50 + dop)), (T_PLAC + .15, (.02, -.9, 1.06 + dop)), (C[13], (.04, -.9, 1.02 + dop))), 46)
-    L_, posl = [], "dubaj"
-    for i, (a, n) in enumerate(PADA):
+    kamera(k(t, (C[12], (0, -3.75, 1.52)), (19.5, (0, -3.35, 1.48), "l"), (T_PLAC + .1, (0, -3.10, 1.80)), (C[13], (.05, -2.90, 1.78), "l")), k(t, (C[12], (0, -.3, 1.60 + dop)), (19.6, (0, -.3, 1.58 + dop)), (T_PLAC + .15, (.03, -.95, 1.04 + dop)), (C[13], (.05, -.95, 1.00 + dop))), 46)
+    posl, pred, a_ = "dubaj", None, 0.                         # rolety padají jedna přes druhou; vidět je poslední a pod ní ta předchozí
+    for a, n in PADA:
         if t >= a:
-            L_ += [ROL[n].set(pad(t, a, .16), y=RY - .028 * i, t=t)]
-            posl = n
-    L_ = [o for q in (L_[-3:]) for o in q] or ROL["dubaj"].set(1., t=t)
+            posl, pred, a_ = n, posl, a
+    u_ = pad(t, a_, .16) if pred else 1.
+    L_ = ROL[posl].set(u_, t=t) + (stara(pred, u_, t) if pred else [])
     svetla(ROL[posl], KLIC=140, KLIC2=60, VYPLN=34, STROP=14, ROL=140)
     pl = float(k(t, (19.42, 0.), (T_PLAC, 1., "i"), (T_PLAC + .10, .955, "o"), (T_PLAC + .20, 1., "i")))
 
@@ -494,7 +513,7 @@ def S10(t):
     ji = float(k(t, (20.02, 0.), (20.14, 1.), (20.35, .7)))
 
     def syn(t):
-        x = .58
+        x = .52
         d = stul_kluk(x, t, -.36, hlava=(-22, 6), tilt=-6 * w(t, T_PLAC, 99, .1))
         ruka(d, "R", w(t, T_PLAC + .02, 99, .14), (.24, -.72, TZ + .20), (-.8, -.45, -.3), (0, 0, -1))
         d.update(Usmev=.25 + .3 * w(t, 20.0, 99), OboNahoru=.7 * w(t, T_PLAC, 99, .06), Mrk=mrk(t, T_PLAC + .02), Udiv=.35 * puls(t, T_PLAC, .05, .1, .2))
@@ -540,9 +559,9 @@ def S11(t):
     kr = cepicka(MS, .55)
     kr.matrix_world = X @ kr.matrix_world
     odl = w(t, T_BONG + .20, 99, .3)                           # šálek zůstane na chvíli viset ve vzduchu a Arnymod ho chytí na hlavu
-    sp = V(ruce).lerp(V((.62, -.72, .475)), float(k(t, (T_BONG + .26, 0.), (T_BONG + .78, 1., "i"))))
+    sp = V(ruce).lerp(V((.50, -.52, .475)), float(k(t, (T_BONG + .26, 0.), (T_BONG + .78, 1., "i"))))
     dej(SALEK, T(*sp), R4(0, 0, 14 * math.sin(t * 20) * w(t, T_BONG + .3, T_BONG + .78)))
-    kocour_u((.62, -.58, 0), -16, t, krk=lambda t: (22 - 30 * w(t, T_BONG + .75, 99, .2), -16 * (1 - w(t, T_BONG + .7, 99, .1)), 0), Zornice=.6, Usmev=.5, Mrk=mrk(t, T_BONG + .80), Privrene=.4 * w(t, T_BONG + .9, 99))
+    kocour_u((.50, -.38, 0), -14, t, krk=lambda t: (22 - 30 * w(t, T_BONG + .75, 99, .2), -16 * (1 - w(t, T_BONG + .7, 99, .1)), 0), Zornice=.6, Usmev=.5, Mrk=mrk(t, T_BONG + .80), Privrene=.4 * w(t, T_BONG + .9, 99))
     zavoj(PARA1, tuple(sp + V((0, 0, .15))), (.05, 1, .11), .8, t)
     scena((MS, A), ROL["londyn"].set(1., t=t) + [kr, SALEK, PARA1[0], VYZD], bez=("O_",))
     ukaz(ROL["londyn"].ohne(t, C[13] - .4, .5))
@@ -552,18 +571,18 @@ def S11(t):
 
 
 # ============================================================================ 12) „My to taháme až na Azory!“
-T_UTR = 26.02
-TAHY = [(23.75, 0.), (24.12, .02), (24.36, .30), (24.62, .28), (24.86, .62), (25.12, .60), (25.36, 1.0), (T_UTR, 1.0)]
+T_UTR = 25.75
+TAHY = [(23.75, 0.), (23.98, .01), (24.20, .33), (24.42, .31), (24.64, .66), (24.86, .64), (25.08, 1.0), (T_UTR, 1.0)]
 
 
 def S12(t):
-    pada = float(k(t, (T_UTR, 0.), (T_UTR + .36, 1., "i")))
-    kamera(k(t, (C[14], (0, -4.20, 1.36)), (T_UTR, (0, -4.0, 1.40), "l"), (T_UTR + .4, (0, -3.55, 1.56), "o"), (C[15], (0, -3.15, 1.62), "l")), k(t, (C[14], (0, 0, 1.62)), (T_UTR, (0, 0, 1.62)), (T_UTR + .4, (0, .3, .98 + dozniva(t, T_UTR + .36, .05, 8, 7))), (C[15], (0, .5, .92), "l")), 48)
+    pada = float(k(t, (T_UTR, 0.), (T_UTR + .45, 1., "l")))
+    kamera(k(t, (C[14], (-.10, -4.00, 1.40)), (T_UTR, (-.08, -3.75, 1.42), "l"), (T_UTR + .5, (-.10, -3.60, 1.66), "o"), (C[15], (-.10, -3.30, 1.68), "l")), k(t, (C[14], (-.10, 0, 1.64)), (T_UTR, (-.08, 0, 1.64)), (T_UTR + .5, (-.10, .3, 1.06 + dozniva(t, T_UTR + .45, .05, 8, 7))), (C[15], (-.10, .5, 1.02), "l")), 48)
     svetla(ROL["azory"], KLIC=140, KLIC2=60, VYPLN=36, STROP=16, ROL=140 * (1 - pada), MESTO=60 * pada)
     u = float(k(t, *TAHY))
     ta = [max(puls(t, a - .06, .18, .04, .16) for a, _ in TAHY[2:7:2])]
     ta = ta[0]
-    nk = 3.2 * math.sin(t * 9) * (1 - u) * (t > 24.0)
+    nk = 3.2 * math.sin(t * 9) * (1 - u) * (t > 23.9)
     zz = 2.02 - .92 * u                                        # madla klesají s roletou
 
     def syn(t):
@@ -573,12 +592,12 @@ def S12(t):
         z = max(0., z)
         s = math.sin(t * 13) * min(1, z * 6)
         d = kluk(x, y, 0, z, L=(x + .065, y - .10, z + 1.20), R=(x - .065, y - .10, z + 1.20), Ld=(-.1, -.1, 1), Rd=(.1, -.1, 1), Lp=(0, -1, 0), Rp=(0, -1, 0), pest=(60, 60), hlava=(0, -10), fL=(x + .09, y - .02 - .14 * s, z + .09 + .03 * abs(s), 8, 20 * s), fR=(x - .09, y - .02 + .14 * s, z + .09 + .03 * abs(s), -8, -20 * s))
-        d.update(tvar(t, "K", .7, OboNahoru=.5, OboDolu=.5 * w(t, 24.1, 25.3), Mrk=mrk(t, 25.6)))
+        d.update(tvar(t, "K", .7, OboNahoru=.5, OboDolu=.5 * w(t, 23.95, 25.1), Mrk=mrk(t, 25.6)))
         return d
 
     def tata(t):
         x, y = -.78, .30
-        d = stoj(JS, x, y, -14, hip=(x, y + .05, .80 - .05 * ta), pitch=-8 * ta, bend=6 + 8 * (1 - ta), hlava=(-6, -8), L=(x + .10, y - .24, 1.34 - .20 * ta), R=(x - .04, y - .26, 1.20 - .20 * ta), Ld=(-.3, -.2, 1), Rd=(.4, -.2, 1), pest=(58, 58), Lpole=(1, .2, -.5), Rpole=(-1, .2, -.5), Usmev=-.1, Mrk=.62, OboDolu=.7 * ta)
+        d = stoj(JS, x, y, 10, hip=(x, y + .05, .86 - .10 * ta), pitch=-7 * ta, bend=2 + 6 * (1 - ta), hlava=(4, -10), L=(x + .20, y - .10, 2.02 - .26 * ta), R=(x + .10, y - .12, 1.88 - .26 * ta), Ld=(-.2, .1, 1), Rd=(.2, .1, 1), pest=(58, 58), Lpole=(1, .2, -.5), Rpole=(-1, .2, -.5), Usmev=-.1, Mrk=.62 * ta + mrk(t, 25.3), OboDolu=.7 * ta, Udiv=.25 * ta)
         return d
     rek = [VYZD]
     if pada < 1:
@@ -590,23 +609,31 @@ def S12(t):
         rek += provaz(p.x, p.y, p.z + .02, .0, 1.4)
         o2 = kus(PROVAZ, 1)
         d_ = V((-.95, 1.6, STR)) - a
-        rek += ROL["azory"].set(max(.001, u), nakl=nk, t=t) + [cepicka(JS, .75), cepicka(K, .08), dej(o2, T(*a), d_.to_track_quat("Z", "Y").to_matrix().to_4x4(), zv(1, 1, d_.length))]
+        rek += ROL["azory"].set(max(.001, u), nakl=nk, t=t) + [cepicka(JS, .55), cepicka(K, .08), dej(o2, T(*a), d_.to_track_quat("Z", "Y").to_matrix().to_4x4(), zv(1, 1, d_.length))]
         PLACHTA.zpet() if u < .01 else None
         scena((JS, K), rek, bez=("O_",))
-        ukaz(ROL["azory"].ohne(t, 25.40, .30) if t > 25.4 else [])
+        ukaz(ROL["azory"].ohne(t, 25.10, .24) if t > 25.1 else [])
     else:
-        vy = float(k(t, (T_UTR + .42, 0.), (T_UTR + .56, 1.12, "o"), (T_UTR + .66, 1.)))
-        PLACHTA.set(pada, [(0, .60, .30 + .52 * vy, .95), (-.86, .30, .92 + .02 * math.sin(t * 3), .85)], vlni=1 - w(t, T_UTR + .4, 99, .3))
+        vy = float(k(t, (T_UTR + .50, 0.), (T_UTR + .64, 1.12, "o"), (T_UTR + .74, 1.)))
+        kryt = pada > .72                                      # dokud látka letí obloukem, jsou táta i syn ještě vidět
+        PLACHTA.set(pada, [(0, .60, .30 + .52 * vy, .95), (-.66, .30, .92 + .02 * math.sin(t * 3), .85)], vlni=1 - w(t, T_UTR + .5, 99, .3))
 
         def hlava(t):
-            z = -.60 + .60 * float(k(t, (T_UTR + .42, 0.), (T_UTR + .56, 1.12, "o"), (T_UTR + .66, 1.)))
-            return kluk(0, .60, 0, z, hlava=(float(k(t, (26.62, 0.), (26.72, -16.), (26.80, 0.))), -4), L=(.15, .60, .3), R=(-.15, .60, .3), Usmev=1., OboNahoru=.8, Udiv=.3, Mrk=mrk(t, 26.70))
+            if not kryt:                                       # překvapení: v ruce zůstal jen provaz
+                return kluk(0, .42, 0, 0, L=(.20, .30, 1.02), R=(-.20, .30, 1.02), Ld=(.2, 0, 1), Rd=(-.2, 0, 1), hlava=(0, -22), OboNahoru=1., Udiv=.7, Usmev=0)
+            z = -.60 + .60 * float(k(t, (T_UTR + .50, 0.), (T_UTR + .64, 1.12, "o"), (T_UTR + .74, 1.)))
+            return kluk(0, .60, 0, z, hlava=(float(k(t, (26.55, 0.), (26.65, -16.), (26.75, 0.))), -4), L=(.15, .60, .3), R=(-.15, .60, .3), Usmev=1., OboNahoru=.8, Udiv=.3, Mrk=mrk(t, 26.70))
         hraj(K, hlava, t)
-        rek += [ROL["azory"].o, dej(CEPY["J"], T(-.86, .28, .93 + .02 * math.sin(t * 3)), R4(0, 6, -14)), cepicka(K, .3)]
-        scena((K,) if vy > .02 else (), rek, bez=("O_",))
+        if not kryt:
+            hraj(JS, lambda t: stoj(JS, -.70, .34, 10, hip=(-.70, .42, .84), pitch=-10, L=(-.42, .20, 1.70), R=(-.62, .18, 1.62), Ld=(.1, 0, 1), Rd=(.1, 0, 1), pest=(58, 58), hlava=(0, -16), OboNahoru=1., Udiv=.8), t)
+            rek += [ROL["azory"].o, cepicka(JS, .55), cepicka(K, .1)]
+            scena((JS, K), rek, bez=("O_",))
+        else:
+            rek += [ROL["azory"].o, dej(CEPY["J"], T(-.66, .28, .93 + .02 * math.sin(t * 3)), R4(0, 6, -14)), cepicka(K, .3)]
+            scena((K,) if vy > .02 else (), rek, bez=("O_",))
         if vy > .02:                                           # „výbuch sopky“
-            ukaz(konfety(t, T_UTR + .44, (0, .60, .95), 3.6, 200, vyska=2.0, rozptyl=.6)), ukaz(dej_jiskry(jiskry(t, T_UTR + .44, (0, .60, 1.1), 90, 2.0, .7, .012)))
-            bod_svetlo((0, .1, 1.5), 12 * puls(t, T_UTR + .42, .04, .1, .4), "#FFB050")
+            ukaz(konfety(t, T_UTR + .52, (0, .60, .95), 3.6, 200, vyska=2.0, rozptyl=.6)), ukaz(dej_jiskry(jiskry(t, T_UTR + .52, (0, .60, 1.1), 90, 2.0, .7, .012)))
+            bod_svetlo((0, .1, 1.5), 12 * puls(t, T_UTR + .50, .04, .1, .4), "#FFB050")
     na_tvar((-.2, -2.8, 1.6), (0, .2, 1.3), 9)
 
 

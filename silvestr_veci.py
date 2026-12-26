@@ -685,8 +685,8 @@ class Plachta:
             h = np.maximum(h, v * np.clip(1 - np.maximum(0, d - .10) / r_, 0, 1) ** 1.7)
         h += .035 * np.sin(X * 5 + 1.3) * np.sin(y * 4) ** 2 + .02 * vlni * np.sin(X * 9 + y * 7)
         lez = np.stack([X + x, y, np.maximum(.012, h) - D * .25], 1)
-        W_ = vis + (lez - vis) * u
-        W_[:, 2] = np.maximum(W_[:, 2], np.where(u > 0, lez[:, 2] * min(1, u * 1.6), -9))
+        W_ = vis + (lez - vis) * u ** 1.25
+        W_[:, 2] += 1.9 * np.clip(-Z / RH, 0, 1) * 4 * u * (1 - u)      # spodní kraj se zvedne a přeletí přes hlavy
         o.data.vertices.foreach_set("co", W_.ravel())
         o.data.update()
         o.matrix_world = Matrix.Identity(4)

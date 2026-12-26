@@ -243,7 +243,7 @@ class Roleta:
         self.o.visible_diffuse = False
         (a, sa), (b, sb) = neon(f"Z_{jm}_n", tahy(nadpis), v1, b1, .023, 1.9, .16), neon(f"Z_{jm}_c", tahy(cas), .30, b2, .021, 1.9, .16)
         novy(a, b)
-        self.neony, self.v1 = [(a, sa, -.16 - v1), (b, sb, -.28 - v1 - .30)], v1
+        self.neony, self.v1 = [(a, sa, -.235 - v1), (b, sb, -.345 - v1 - .30)], v1
         self.z = zare(f"Z_{jm}_zar", b1, .16, .5)
         novy(self.z[0])
         self.b1, self.b2 = b1, b2
@@ -296,7 +296,7 @@ for i in range(38):
 for sg in (-1, 1):
     hvezda(_g, .075, .030, .012, ZLP, T(sg * 1.36, RY - .530, 3.393)), hvezda(_g, .050, .020, .010, ZLP, T(sg * 1.56, RY - .530, 3.393)), hvezda(_g, .034, .014, .010, ZLP, T(sg * 1.71, RY - .530, 3.393))
 TRUHLIK = _g.done()
-PRANI = napis("B_prani", "ŠŤASTNÝ NOVÝ ROK", .185, (0, RY - .522, 3.390), P_("#FFD36A", 1.5))
+PRANI = [napis(f"B_prani{i}", x_, .170, (x, RY - .522, 3.388), P_("#FFD36A", 1.5)) for i, (x_, x) in enumerate((("ŠŤASTNÝ", -.565), ("NOVÝ ROK", .600)))]      # mezerou mezi slovy vede trám
 # světýlka na šňůrách vedou pohled po trámech k oknu, mezi nimi visí papírové koule a hvězdy
 _g = Obj("B_svetylka")
 _b = [mat(f"s_zar{i}", c, .4, em=2.6) for i, c in enumerate(("#FFD79A", "#FFB45A", "#FFE9C4"))]
@@ -304,7 +304,7 @@ for m in _b:
     m.cycles.emission_sampling = "NONE"
 for j, x in enumerate((-2.1, -1.26, -.42, .42, 1.26, 2.1)):
     for k_ in range(4):
-        a, b = V((x, 1.70 - 1.15 * k_, 3.40)), V((x + .10 * (-1) ** (j + k_), 1.70 - 1.15 * (k_ + 1), 3.40))
+        a, b = V((x, 1.15 - 1.15 * k_, 3.40)), V((x + .10 * (-1) ** (j + k_), 1.15 - 1.15 * (k_ + 1), 3.40))
         p_ = lambda u: a + (b - a) * u - V((0, 0, .62 * u * (1 - u)))
         for i in range(10):
             _g.cyl(p_(i / 10), p_((i + 1) / 10), .0045, .0045, DR2, 3)
@@ -313,7 +313,7 @@ for j, x in enumerate((-2.1, -1.26, -.42, .42, 1.26, 2.1)):
             _g.cyl(c, c - V((0, 0, .030)), .011, .011, P_("#241F3C", .1), 5).ball(c - V((0, 0, .052)), (.022, .022, .028), _b[(i + j + k_) % 3], 1)
 SVETYLKA = _g.done()
 _g = Obj("B_lampiony")
-for i, (x, y, z_, r_, c) in enumerate(((-1.50, .95, 3.05, .19, "#F0357F"), (-1.02, .10, 3.18, .125, "#F2B63C"), (1.52, .85, 3.06, .19, "#1FA7B8"), (1.06, .0, 3.17, .130, "#7A55E8"), (-.60, 1.15, 3.22, .105, "#2E7BE8"), (.64, 1.10, 3.20, .110, "#F0357F"), (-1.95, .2, 2.96, .16, "#1FA7B8"), (1.98, .25, 2.98, .16, "#F2B63C"))):
+for i, (x, y, z_, r_, c) in enumerate(((-1.50, .95, 3.05, .19, "#F0357F"), (-1.02, .10, 3.18, .125, "#F2B63C"), (1.52, .85, 3.06, .19, "#1FA7B8"), (1.06, .0, 3.17, .130, "#7A55E8"), (-.86, -.85, 3.27, .105, "#2E7BE8"), (.86, -.90, 3.27, .105, "#F0357F"), (-1.95, .2, 2.96, .16, "#1FA7B8"), (1.98, .25, 2.98, .16, "#F2B63C"))):
     n = 18                                                     # papírová koule skládaná z plátků
     m1, m2 = P_(c, .50), P_(mich(c, "#1A1040", .35), .36)
     P = [(r_ * math.sin(math.pi * a / 9) + .004, -r_ * math.cos(math.pi * a / 9)) for a in range(10)]
@@ -330,7 +330,7 @@ for x, y, z_, r_ in ((-.30, .35, 3.24, .13), (.34, .30, 3.23, .13), (0., -.75, 3
         hvezda(_g, r_, r_ * .40, r_ * .22, P_(("#FFE08A", "#FFC43A")[i % 2], .95), T(x, y, z_) @ Rz(45 * i).to_4x4(), 6)
     _g.cyl((x, y, z_ + r_), (x, y, STR), .003, .003, ZLP, 3)
 LAMPIONY = _g.done()
-for o in (TRUHLIK, PRANI, SVETYLKA, LAMPIONY):
+for o in (TRUHLIK, *PRANI, SVETYLKA, LAMPIONY):
     o.visible_diffuse = False
 
 
@@ -418,6 +418,7 @@ _st = O["B_steny"]
 _st.data.materials.append(mat("s_strop", "#262B5E", .8)), _st.data.materials.append(povrch(mat("s_zed", "#233066"), 26, barva=.07, relief=.15))
 for f in _st.data.polygons:
     f.material_index = len(_st.data.materials) - (2 if f.center.z > STR - .2 and abs(f.normal.z) > .5 else 1)
+bsdf(LEDP).inputs["Base Color"].default_value = srgb("#1E1840")
 bsdf(LEDP).inputs["Emission Color"].default_value, bsdf(LEDP).inputs["Emission Strength"].default_value = srgb("#8A4FD8"), .30      # pásky ve stropě jen tlumeně, hlavní jsou světýlka
 SLUNCE = novy(Obj("M_slunce").ball((-7.5, 60, 13.5), (3.4,) * 3, mat("m_slunce", "#FFE9A8", em=5.), 3).done())
 _g = Obj("M_mraky")
@@ -478,7 +479,7 @@ def bod_svetlo(poz, e, barva="#FFC070"):
 
 
 # ============================================================================ co je kdy vidět
-STALE = [o for o in BYT if o.name.split("_")[0] in ("B", "M") and o.name.split(".")[0] not in ("M_cedule", "B_obrazky", "M_mesto", "M_vyvesni")] + [TRUHLIK, PRANI, SVETYLKA, LAMPIONY, M_PRAHA, *KOURI]
+STALE = [o for o in BYT if o.name.split("_")[0] in ("B", "M") and o.name.split(".")[0] not in ("M_cedule", "B_obrazky", "M_mesto", "M_vyvesni")] + [TRUHLIK, *PRANI, SVETYLKA, LAMPIONY, M_PRAHA, *KOURI]
 STALE += [o for o in sc.objects if o.type in ("MESH", "CURVE") and o.name.split("_")[0] == "O" and o.name.split(".")[0] in ("O_strom", "O_ozdoby", "O_svetylka", "O_darky")]
 for o in sc.objects:                                           # vše ostatní z minulých filmů pryč
     if o.type in ("MESH", "CURVE", "FONT") and o not in STALE and o not in VSECH:

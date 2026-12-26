@@ -493,11 +493,12 @@ def z_samoa(g):
     vrstva(g, okraj(lambda x: S_(x + .10) + .09, 70), -.052, "#4A3A8A", dol=-2.2)
     vrstva(g, okraj(S_, 80), -.060, "#23796A", dol=-2.4, pasy=4, krok=.12, do="#0C2C48")
     kere(g, -1.75, -.12, -1.78, .058, "#2A9068", -.082, 24, 4)
-    for i, (z0, h, w_) in enumerate(((-1.52, .24, .046), (-1.86, .33, .072))):      # vodopád o dvou stupních s tůňkou mezi skalami
-        deska_(g, -.665 + .012 * i, -.0785 - .0045 * i, z0, w_, h, P_("#BFEBFF", .8)), deska_(g, -.665 + .012 * i, -.0795 - .0045 * i, z0, w_ * .45, h, P_("#F4FDFF", .95))
-        for sg in (-1, 1):
-            g.poly([(-.665 + sg * (w_ / 2 + .002), -.0790 - .0045 * i, z0), (-.665 + sg * (w_ / 2 + .050), -.0790 - .0045 * i, z0), (-.665 + sg * (w_ / 2 + .030), -.0790 - .0045 * i, z0 + h * .7), (-.665 + sg * (w_ / 2 + .004), -.0790 - .0045 * i, z0 + h)], P_("#14505A", .34))
-    kotouc(g, -.660, -.0830, -1.525, .062, P_("#7CD8F0", .75), 14, .014)
+    vo = lambda u, k_: V((-.668 + .016 * u + k_ * (.016 + .060 * u ** 1.4), -.0820, -1.43 - .44 * u))      # vodopád: rozšiřuje se k tůni, v proudu bílé pramínky
+    for i in range(8):
+        a, b = i / 8, (i + 1) / 8
+        g.poly([vo(a, -1.35), vo(b, -1.35 - .15 * (i % 2)), vo(b, 1.35 + .15 * (i % 2)), vo(a, 1.35)], P_("#123F4C", .30)).poly([p_ - V((0, .0010, 0)) for p_ in (vo(a, -1), vo(b, -1), vo(b, 1), vo(a, 1))], P_(("#6CC4E0", "#84D2EA")[i % 2], .60))
+        for k_ in (-.62, .05, .66):
+            g.poly([p_ - V((0, .0018, 0)) for p_ in (vo(a, k_ - .11), vo(b, k_ - .15), vo(b, k_ + .13), vo(a, k_ + .10))], P_("#E8FAFF", .80))
     for i in range(6):
         kotouc(g, -.725 + .028 * i, -.108, -1.87 - .012 * (i % 2), .032, P_("#E4F8FF", .8), 9)
     voda(g, -1.74, -2.28, "#C9608E", "#1F96AC", -.086, 8, lem=.30)
@@ -539,7 +540,7 @@ def z_samoa(g):
                 a = 1.257 * i
                 kotouc(g, sg * (1.75 - dx) + .036 * math.cos(a), -.336, z + .036 * math.sin(a), .029, BIL_P, 8)
             kotouc(g, sg * (1.75 - dx), -.340, z, .024, P_("#FFC43A", .9), 8)
-    return [odlesk("sam_s", .02, -1.77, -2.32, .13, "#FFE08A", -.166, 1.2, 14), zivy("sam_v", lambda h: [deska_(h, .010 * (-1) ** i, 0, -.045 * i, .010, .028, P_("#8AD0F4", .7)) for i in range(7)], lambda t: T(-.653, -.0856, -1.56 - .045 * ((t * 3.2) % 1))),
+    return [odlesk("sam_s", .02, -1.77, -2.32, .13, "#FFE08A", -.166, 1.2, 14), zivy("sam_v", lambda h: [deska_(h, (.012 + .004 * i) * (-1) ** i, 0, -.045 * i, .009, .022, P_("#FFFFFF", .95)) for i in range(8)], lambda t: T(-.656, -.0850, -1.475 - .045 * ((t * 3.2) % 1))),
             palma("sam_a", -1.60, -.255, -2.60, 1.16, .14, 4, ("#2E9A70", "#1C6E5C", "#124C50")), palma("sam_b", -1.74, -.245, -2.58, .80, -.02, 5, ("#2E9A70", "#1C6E5C", "#124C50")), palma("sam_c", 1.66, -.200, -2.30, 1.14, -.10, 6, ("#2E9A70", "#1C6E5C", "#124C50")),
             plamen("sam_f1", .28, -.232, -2.33, 1.1), plamen("sam_f2", -.66, -.232, -2.33, 1.1), roj_p("sam_j", 26, "#FFB04A", 2.2, .008, lambda q, t: np.stack([np.where(q[:, 0] < .5, -.66, .28) + .10 * (q[:, 1] - .5) + .05 * np.sin(t * 3 + 9 * q[:, 2]), np.full(26, -.24), -2.26 + ((t * (.25 + .2 * q[:, 3]) + q[:, 4]) % 1) * .62], 1)),
             zivy("sam_p", lambda h: ptak(h, .8, "#3A1F5A"), lambda t: T(-.52 + .10 * math.sin(t * .5), -.060, -1.22 + .03 * math.sin(t * .9)) @ Ry(7 * math.sin(t * .8)).to_4x4())]
@@ -1292,7 +1293,7 @@ def praha():
         """Dům: průčelí ke kameře, bok do středu, sněhová střecha s taškami u okapu, vikýře, komíny."""
         (a, b), z0, f = ZDI[q.randrange(6)], h - 5.5, y - d / 2
         mz, mb = ven(dal(a, u), dald(b, u * .7)), ven(dal(mich(a, "#0E1440", .35), u), dald(mich(b, "#7A86B4", .30), u * .7))
-        S1, S2 = ven(dal("#A9B8F0", u), dald("#FFFFFF", u * .5), .84, 1.0), ven(dal("#7C8CD2", u), dald("#D3E0F6", u * .5), .80, .96)
+        S1, S2 = ven(dal("#A9B8F0", u), dald("#FFFFFF", u * .5), .84, .90), ven(dal("#7C8CD2", u), dald("#C3D3F0", u * .5), .80, .86)
         T1, T2 = ven(dal("#6A3E6A", u), dald("#C8603E", u * .6)), ven(dal("#55335E", u), dald("#A84A30", u * .6))
         TM = ven(dal("#1E2350", u), dald("#5A6C94", u * .6), .5, .7)
         g.poly([(x - w_ / 2, f, z0), (x + w_ / 2, f, z0), (x + w_ / 2, f, h), (x - w_ / 2, f, h)], mz)
@@ -1307,18 +1308,20 @@ def praha():
         if typ == "stit":                                      # štít do ulice
             g.poly([(x - w_ / 2, f, h), (x + w_ / 2, f, h), (x, f, h + hs)], mz).box((x, f - .03, h + hs * .36), (2.4 * k_, .05, 3 * k_), q.choice(OKN))
             for s_ in (-1, 1):
-                g.poly([(x + s_ * (w_ / 2 + .14), f - .12, h - .10), (x + s_ * (w_ / 2 + .14), y + d / 2, h - .10), (x, y + d / 2, h + hs + .06), (x, f - .12, h + hs + .06)][::s_], S1 if s_ * sg > 0 else S2)
+                p = lambda v, yy: (x + s_ * (w_ / 2 + .14) * (1 - v), yy, h - .10 + (hs + .16) * v)
+                for v0, v1, m in ((0, .16, T2), (.16, .32, T1), (.32, .46, T2), (.46, 1., S1 if s_ * sg > 0 else S2)):
+                    g.poly([p(v0, f - .12), p(v0, y + d / 2), p(v1, y + d / 2), p(v1, f - .12)][::s_], m)
                 g.poly([(x + s_ * (w_ / 2 + .14), f - .13, h - .18), (x, f - .13, h + hs - .06), (x, f - .13, h + hs + .08), (x + s_ * (w_ / 2 + .14), f - .13, h - .02)][::s_], S1)
         else:                                                  # hřeben podél ulice: řady tašek u okapu, výš sníh
             p = lambda s_, v: (x + s_ * (w_ / 2 + .10), f - .16 + (d / 2 + .16) * v, h - .04 + (hs + .04) * v)
-            for i, (v0, v1, m) in enumerate(((0, .10, T2), (.10, .20, T1), (.20, .30, T2), (.30, 1., S1))):
+            for i, (v0, v1, m) in enumerate(((0, .12, T2), (.12, .24, T1), (.24, .36, T2), (.36, .48, T1), (.48, 1., S1))):
                 A_, B_, C_, D_ = p(-1, v0), p(1, v0), p(1, v1), p(-1, v1)
                 g.poly([A_, B_, C_, D_], m)
             n = round(w_ / .30)
             for i in range(n):                                 # sníh sjíždí po taškách nepravidelně
                 s0, s1 = -1 + 2 * i / n, -1 + 2 * (i + 1) / n
-                v = q.uniform(.06, .27)
-                P0, P1, P2, P3 = (V(p(s_, v_)) + V((0, -.02, .03)) for s_, v_ in ((s0, v + .04), (s1, v), (s1, .34), (s0, .34)))
+                v = q.uniform(.12, .46)
+                P0, P1, P2, P3 = (V(p(s_, v_)) + V((0, -.02, .03)) for s_, v_ in ((s0, v + .05), (s1, v), (s1, .52), (s0, .52)))
                 g.poly([P0, P1, P2, P3], S1)
             g.poly([(x + sg * w_ / 2, f, h), (x + sg * w_ / 2, y + d / 2, h), (x + sg * w_ / 2, y, h + hs)][::sg], mb)
             for i in range(max(1, round(w_ / 1.5))):           # vikýře
