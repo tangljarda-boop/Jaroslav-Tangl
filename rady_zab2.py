@@ -209,7 +209,7 @@ def t2f1(t):
     kresli("mobil", "feed", poz=(t - Z(28)) * 1.2)
     hraj(A, cici(t, (.60, .34, .72), -18, krk=(40, 14, 0), Zornice=.9))
     srdce_let(t, a - .05, (.0, .98, 1.05), 16, 3, 1.0, .95)
-    for i, (x, z) in enumerate(((-.78, 1.55), (.82, 1.62), (-.62, 1.98), (.55, 2.02))):
+    for i, (x, z) in enumerate(((-.80, 1.45), (.84, 1.49), (-.60, 1.80), (.58, 1.81))):
         m = pop(t, b - .15 + .13 * i)
         if m > .02:
             dej(BUBLINY(i), T((x, -.12, z + .02 * math.sin(t * 3 + i))) @ R4(-x * 10) @ zv(m * .9))
@@ -489,7 +489,7 @@ def t3h1(t):
 def t3h2(t):
     raketa(0)
     z = S(39, "spam")
-    hraj(M, mluv(M, t, -1.02, .15, 14, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.29)), (S(39, "protože") - .1, "ukaz", dict(na=(.9, .6, .9), strana="L")), (z + .1, "krc", {})], pohled=lambda t: (-.95, -.4, 1.1) if Z(39) + .3 < t < S(39, "varoval") - .3 else (.9, .5, .9) if S(39, "protože") < t < z + .2 else "kam", nalada=.1))
+    hraj(M, mluv(M, t, -1.02, .15, 14, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.29)), (S(39, "protože") - .1, "ukaz", dict(na=(.9, .6, .9), strana="L")), (z + .1, "krc", {})], pohled=lambda t: (-.75, -1.1, 1.17) if Z(39) + .3 < t < S(39, "varoval") - .3 else (.9, .5, .9) if S(39, "protože") < t < z + .2 else "kam", nalada=.1, tvar=dict(Privrene=lambda t: .5 * (Z(39) + .3 < t < S(39, "varoval") - .3))))
     if t < S(39, "protože"):
         dej(KN_OTEV(), T((-.94, -.24, 1.06)) @ R4(14, -58) @ zv(.76))
     for i, x in enumerate((.18, .84, 1.50)):                        # tři stejné rakety → tři konzervy

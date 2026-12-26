@@ -242,7 +242,7 @@ def t4h1(t):
     dej(KN_ZAV() if t < a else KN_OTEV(), M_)
     if a + .5 < t < a + .85:
         dej(KN_LIST(), M_ @ R4(0, 0, -170 * (t - a - .5) / .35))
-    hraj(M, mluv(M, t, x, y, 4, [(-1, "drz", dict(vys=1.10, pred=.38, sirka=.29))], pohled=lambda t: "kam" if t < a - .1 else (x, y - .4, 1.1) if t < S(49, "zjistíš") else "kam", nalada=.2, tvar=dict(OboNahoru=.4 * w(t, S(49, "zjistíš")))))
+    hraj(M, mluv(M, t, x, y, 4, [(-1, "drz", dict(vys=1.10, pred=.38, sirka=.29))], pohled=lambda t: "kam" if t < a - .1 else (x + .05, y - 1.25, 1.17) if t < S(49, "zjistíš") else "kam", nalada=.2, tvar=dict(Privrene=.5 * (a - .1 < t < S(49, "zjistíš")), OboNahoru=.4 * w(t, S(49, "zjistíš")))))
     ROBOT().poza(.12, .75, -26, 0, hlava=(-6, 10, 0), L=(16, 6), R=(16, -6), m=1.1)
 
 
@@ -566,7 +566,7 @@ def t5f(t):
     if q > .38:
         DROBKY().set([T((x + (.55 if i % 2 else -.55) + .34 * math.sin(i * 2.4) * min(1, (q - .38) * 5), -.18 + .24 * math.cos(i * 1.9) * min(1, (q - .38) * 5), .02 + .20 * max(0, math.sin(min(1, (q - .38) * 4) * math.pi)))) @ zv(.6 + .5 * (i % 3)) for i in range(20)])
     ot_ = S(58, "říkají")
-    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.52, -.4, 1.1) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .9 else (x, 0, .8), nalada=.3, tvar=dict(Udiv=.7 * w(t, z + .1, z + .9))))
+    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.42, -1.2, 1.17) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .9 else (x, 0, .8), nalada=.3, tvar=dict(Privrene=.5 * (t < ot_ - .1), Udiv=.7 * w(t, z + .1, z + .9))))
     if t < S(58, "jedno") - .1:
         dej(KN_OTEV(), T((-.50, -.37, 1.08)) @ R4(8, -57) @ zv(.80))
 

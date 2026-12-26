@@ -116,6 +116,7 @@ KAPITOLY
 ZDROJE
 Danovo video z roku 2024: (sem vlož odkaz)
 Jak se u Shorts počítají zhlédnutí: https://support.google.com/youtube/thread/333869549
+Od 24. srpna 2026 se zhlédnutí počítá hned po spuštění i u dlouhých videí: https://techcrunch.com/2026/08/17/youtube-will-now-count-a-view-as-soon-as-a-video-starts-playing/
 K čemu jsou tagy: https://support.google.com/youtube/answer/146402
 
 Animace je celá z Blenderu, hudba a zvuky jsou vlastní, hlasy namluvil počítač.

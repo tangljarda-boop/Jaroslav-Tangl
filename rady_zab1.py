@@ -159,9 +159,9 @@ def t1f2(t):
 def t1g(t):
     b = S(12, "Danovu")
     kresli("telefon", "prehravac_v", u=t - Z(12), hlava=0)
-    kresli("citac", "pocitadlo", cislo="86 ze 100" if t < b - .1 else "DAN ŘÍKÁ", popis="prý" if t < b - .1 else "jeho zkušenost", barva=(255, 92, 82) if t < b - .1 else (255, 214, 102), w_=920, h=380)
+    kresli("citac", "pocitadlo", cislo="86 ze 100" if t < b - .1 else "DAN ŘÍKÁ", popis="prý" if t < b - .1 else "jeho zkušenost", barva=(255, 92, 82) if t < b - .1 else (255, 214, 102), ikona=t < b - .1, w_=920, h=380)
     ot_ = V((.42, -.36, 1.08))
-    hraj(M, mluv(M, t, .42, .08, 2, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.30)), (S(12, "takže") - .05, "drz", dict(vys=1.0, pred=.34, sirka=.30))], pohled=lambda t: tuple(ot_) if Z(12) + .4 < t < S(12, "neříká") else "kam", nalada=.3, tvar=dict(OboNahoru=lambda t: .7 if t > S(12, "neříká") else .3)))
+    hraj(M, mluv(M, t, .42, .08, 2, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.30)), (S(12, "takže") - .05, "drz", dict(vys=1.0, pred=.34, sirka=.30))], pohled=lambda t: (.12, -1.2, 1.20) if Z(12) + .4 < t < S(12, "neříká") else "kam", nalada=.3, tvar=dict(Privrene=lambda t: .5 * (Z(12) + .4 < t < S(12, "neříká")), OboNahoru=lambda t: .7 if t > S(12, "neříká") else .3)))
     dej(KN_OTEV(), T(ot_ + V((0, .02, -.08 * w(t, S(12, "takže"))))) @ R4(0, -58) @ zv(.82))
     u = (t - Z(12) - .2) / .55
     if 0 < u < 5:                                                   # listuje a nic nenachází
