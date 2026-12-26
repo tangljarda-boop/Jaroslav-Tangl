@@ -446,6 +446,7 @@ def rampa():
     zarovky(s, [(-6.5, 5.5, 3.4), (-2.8, 5.8, 2.9), (0, 6.2, 3.6)], .10)
     o = Obj("r_strop")                                              # nebe nad hlavou jen pro kameru, světlo nestíní
     o.box((0, 3, 29.4), (96, 50, .1), mat("r_nebe12", "#10102E", .95, em=.85))
+    o.box((0, 26, 28.6), (96, .1, 1.8), mat("r_nebe12", "#10102E", .95, em=.85))   # spoj stěny nebe se stropem
     for _ in range(90):
         o.ball((g.uniform(-26, 26), g.uniform(4, 25), 29.2), (g.uniform(.05, .12),) * 3, mat("r_hvezda", "#FFF4D8", .4, em=1.2), 1)
     st = o.done()

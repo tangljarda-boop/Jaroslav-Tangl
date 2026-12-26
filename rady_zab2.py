@@ -461,8 +461,8 @@ def t3f4(t):
     M_ = raketa(0, m=.82, bod=B, plamen=.9 + .35 * (int(t * 24) % 2), ry=24 + 3 * math.sin(t * 4), yaw=8 * math.sin(t * 2))
     hraj(A, dict(kde=tuple(M_ @ V((0, 0, 2.52))), yaw=8, pitch=0, roll=22, akce=("Sed", 60), scale=1.1, Usmev=1., Zornice=.9, mavni=(16, t * 9)))
     c = float(k(t, (S(36, "bylo"), .02), (S(36, "milionů") + .25, 1., "o")))
-    nadpis("popisek", None, s=O_tis(5_900_000 * c), vel=150, barva=(255, 214, 102), dy=-360, mer=pop(t, S(36, "bylo")) * (1 + .12 * puls(t, S(36, "milionů") + .2, .08, .04, .2)))
-    nadpis("popisek", None, s="zhlédnutí", vel=64, dy=-245, mer=pop(t, S(36, "bylo") + .1))
+    nadpis("popisek", None, s=O_tis(5_900_000 * c), vel=150, barva=(255, 214, 102), dx=-210, dy=-360, mer=pop(t, S(36, "bylo")) * (1 + .12 * puls(t, S(36, "milionů") + .2, .08, .04, .2)))
+    nadpis("popisek", None, s="zhlédnutí", vel=64, dx=-210, dy=-245, mer=pop(t, S(36, "bylo") + .1))
 
 
 O_tis = lambda n: f"{int(round(n / 1000) * 1000):,}".replace(",", " ")
