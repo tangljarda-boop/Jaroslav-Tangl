@@ -756,13 +756,13 @@ def main():
     a = sys.argv[sys.argv.index("--") + 1:]
     co, jen = a[0], a[1].split(",") if len(a) > 1 and a[1] != "-" else None
     Zs = [z for z in ZABERY if not jen or z["jm"] in jen or z["sada"] in jen]
-    if co == "nahled":                                              # nahled jména [počet snímků na záběr] [díl/dílů]
+    if co == "nahled":                                              # nahled jména [počet snímků na záběr] [díl/dílů]; CAS_OD, CAS_DELKA = jen úsek záběru
         n, (d, dd) = int(a[2]) if len(a) > 2 else 1, map(int, (a[3] if len(a) > 3 else "0/1").split("/"))
         os.makedirs(f"{VYSTUP}/nahled", exist_ok=True)
         for zb in Zs[d::dd]:
             postav(zb["sada"])
             for i in range(n):
-                t = zb["od"] + (zb["do"] - zb["od"]) * (i + .5) / n
+                t = zb["od"] + float(os.environ.get("CAS_OD", 0)) + float(os.environ.get("CAS_DELKA", zb["do"] - zb["od"])) * (i + .5) / n
                 t = cas_stavu(zb, int(t * FPS))
                 NUCENE.clear(), nastav(zb, t), ukaz()
                 skr = [o for o in sada(zb["sada"]).all_objects if vynech(o, zb["bez"]) and not o.hide_render]

@@ -541,6 +541,8 @@ def zhasni():
         if o.type == "LIGHT":
             if o.name.startswith("st_okno_s"):
                 svetlo(o, 190, "#7FA2FF")
+            elif o.name.startswith("st_mesic"):
+                svetlo(o, 60, "#C9D6FF")
             elif o.name.startswith("st_klic"):
                 svetlo(o, 75, "#6E8CFF")
             elif o.name.startswith("st_lampicka"):
@@ -553,8 +555,7 @@ PAD0 = VYPNUTO + 1.35                                               # kocour se 
 PAD1 = PAD0 + .56
 
 
-@zaber("studio", VYPNUTO, KONEC, ((.10, -3.7, 1.50), (-.78, .75, 1.38), 45), k2=((1.05, 0, 0), (1.05, 0, 0)), ost=((-1.6, .5, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))), trhni=((PAD1, .016),))
-def z8(t):
+def _tma(t):
     zhasni()
     KAM_(.58, .95, -66, sviti=False)
     dej(PILULE(), T((.02, -.55, 0)))
@@ -570,3 +571,15 @@ def z8(t):
         hraj(A, cici(t, (-2.26, .40, .235 + o_), 22, krk=(-8, -4, 0), Zornice=1., Usmev=.9 * w(t, PAD1 + .5), Mrk=mrk(t, PAD1 + 1.1) + mrk(t, PAD1 + 3.4)))
     if t > PAD1 + .55 and t < PAD1 + 3.0:
         nadpis("popisek", (-2.2, .40, .98), s="…a nikdo to netočil", vel=58, barva=(214, 226, 255), mer=pop(t, PAD1 + .55, PAD1 + 2.9))
+
+
+# pád zblízka, ať pointu nikdo nepřehlédne
+@zaber("studio", VYPNUTO, PAD1 + 3.0, ((-1.22, -2.62, 1.32), (-2.02, .9, 1.18), 43), ost=((-2.2, .7, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))), trhni=((PAD1, .016),))
+def z8(t):
+    _tma(t)
+
+
+# široký tmavý pokoj: místo pro závěrečné prvky YouTube
+@zaber("studio", PAD1 + 3.0, KONEC, ((.10, -3.7, 1.50), (-.78, .75, 1.38), 45), k2=((1.05, 0, 0), (1.05, 0, 0)), ost=((-1.6, .5, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))))
+def z9(t):
+    _tma(t)

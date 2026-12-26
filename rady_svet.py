@@ -386,6 +386,7 @@ def studio():
     zarovky(s + "_z", [(-3.6, -5.2, 2.7), (-1.2, -5.2, 2.5), (1.2, -5.2, 2.72), (3.8, -5.2, 2.5)], cil=s)
     # světla
     D_(lampa("st_zadni_s", "AREA", (.8, -3.2, 2.9), (0, -5.4, 1.1), 90, "#FFB98A", size=1.4))
+    D_(lampa("st_mesic", "AREA", (-3.45, -1.25, 2.35), (-2.15, .85, 1.25), 0, "#C9D6FF", size=.45))   # svítí jen po zhasnutí
     D_(lampa("st_klic", "AREA", (-1.4, -4.2, 3.0), (-.1, .4, 1.1), 430, "#FFE4C4", size=1.8, shape="DISK")), D_(lampa("st_fial", "AREA", (3.5, -1.2, 2.7), (.6, 1.2, 1.0), 42, "#8A6BFF", size=1.2, shape="DISK")), D_(lampa("st_okno_s", "AREA", (-3.6, -1.1, 1.8), (0, .2, .7), 60, "#5E93FF", size=1.6))
 
 
