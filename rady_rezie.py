@@ -467,6 +467,11 @@ def promitni(P):
     return np.c_[W_ / 2 + q[:, 0] / z * f, H_ / 2 - q[:, 1] / z * f], -q[:, 2]
 
 
+def odzadu():
+    """Obsah obrazovek od nejvzdálenější po nejbližší (bližší při skládání vyhrává)."""
+    return dict(sorted(OBSAH.items(), key=lambda q: -float(promitni([OBRAZOVKY[q[0]][0].matrix_world @ p for p in OBRAZOVKY[q[0]][1]])[1].mean())))
+
+
 def nastav(Zb, t):
     """Postaví snímek: schová všechno živé, zavolá záběr, zapíše, co je vidět."""
     ZIVE.clear(), SCENA.clear(), OBSAH.clear(), NADPISY.clear()
@@ -630,7 +635,7 @@ def planuj(Zb):
             for g, (objs, st, hl) in ZIVE.items():
                 a, b = ramecek(g, Zb["stin"], dg)
                 S_[g] = (ot(st), hl, a, b)
-            stavy[t] = (S_, ot(sorted(SCENA.items())), dict(OBSAH), {n: [[round(float(x), 2) for x in p] for p in promitni([OBRAZOVKY[n][0].matrix_world @ p for p in OBRAZOVKY[n][1]])[0]] for n in OBSAH},
+            stavy[t] = (S_, ot(sorted(SCENA.items())), odzadu(), {n: [[round(float(x), 2) for x in p] for p in promitni([OBRAZOVKY[n][0].matrix_world @ p for p in OBRAZOVKY[n][1]])[0]] for n in OBSAH},
                         [(a, None if b is None else [round(float(x), 1) for x in promitni([b])[0][0]], c) for a, b, c in NADPISY], ot([zaok(x, 4) for x in kam.matrix_world]) if Zb["plna"] else "")
         radky.append((f, t))
     vsech = {g for s in stavy.values() for g in s[0]}
@@ -767,7 +772,7 @@ def main():
                 r.film_transparent, r.image_settings.color_mode, sc.cycles.samples = False, "RGB", SPP_V
                 r.filepath = f"{VYSTUP}/nahled/{zb['jm']}_{i}.png"
                 bpy.ops.render.render(write_still=True)
-                json.dump(dict(k2=k2_v(zb, t), t=t, svit=zb["svit"], obr=[[x, *OBSAH[x], [[float(v) for v in p] for p in promitni([OBRAZOVKY[x][0].matrix_world @ p for p in OBRAZOVKY[x][1]])[0]]] for x in OBSAH],
+                json.dump(dict(k2=k2_v(zb, t), t=t, svit=zb["svit"], obr=[[x, *OBSAH[x], [[float(v) for v in p] for p in promitni([OBRAZOVKY[x][0].matrix_world @ p for p in OBRAZOVKY[x][1]])[0]]] for x in odzadu()],
                                nad=[(x, None if b is None else [float(v) for v in promitni([b])[0][0]], c) for x, b, c in NADPISY]), open(f"{VYSTUP}/nahled/{zb['jm']}_{i}.json", "w"))
                 for o in skr:
                     o.hide_render = False

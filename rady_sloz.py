@@ -93,14 +93,15 @@ def dokonci(B, R, W, H, svit):
     if R["obr"]:
         g = np.clip((B[..., 1] - np.maximum(B[..., 0], B[..., 2])) / 255 * 1.07, 0, 1)
         kde = np.zeros((H, W), np.uint8)                            # klíčuje se jen uvnitř obrazovek, zelené listí zůstane
-        for _, _, _, rohy in R["obr"]:
+        for i, (_, _, _, rohy) in enumerate(R["obr"], 1):           # odzadu dopředu: bližší obrazovka překryje vzdálenější
             q = np.clip(np.array(rohy, np.float64)[:, :2], -4 * W, 4 * W).round().astype(np.int32)
-            cv2.fillPoly(kde, [q], 1), cv2.polylines(kde, [q], True, 1, max(3, W // 240))
-        g = g * kde
+            cv2.fillPoly(kde, [q], i), cv2.polylines(kde, [q], True, i, max(3, W // 240))
+        g = g * (kde > 0)
+        cislo = cv2.warpAffine(kde, M, (VW, VH), flags=cv2.INTER_NEAREST)
         maska = cv2.warpAffine(g, M, (VW, VH), flags=cv2.INTER_LINEAR)
         B = B - g[..., None] * np.array([0, 255, 0], np.float32)
     I = cv2.warpAffine(B, M, (VW, VH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    for jm, fn, par, rohy in R["obr"]:
+    for i, (jm, fn, par, rohy) in enumerate(R["obr"], 1):
         ob = np.asarray(getattr(O, fn)(**ntice(par)))[..., :3]
         h, w_ = ob.shape[:2]
         q = np.c_[np.array(rohy), np.ones(4)] @ M.T
@@ -115,7 +116,7 @@ def dokonci(B, R, W, H, svit):
         if x1 <= x0 or y1 <= y0:
             continue
         S_ = cv2.warpPerspective(ob, np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]]) @ L, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-        I[y0:y1, x0:x1] += S_ * maska[y0:y1, x0:x1, None]
+        I[y0:y1, x0:x1] += S_ * (maska[y0:y1, x0:x1] * (cislo[y0:y1, x0:x1] == i))[..., None]
     if pr is not None:                                              # přední vrstva se hýbe o trochu víc než scéna
         z, x, y, ro = R["k2"]
         F = cv2.warpAffine(pr, matice((1 + (z - 1) * 1.7, x * 1.7, y * 1.7, ro), W, H), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)

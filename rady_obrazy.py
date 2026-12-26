@@ -101,17 +101,18 @@ def pocitadlo(cislo, popis="", barva=(255, 92, 82), w_=900, h=300, pozadi=(14, 1
     im = Image.new("RGB", (w_, h), pozadi)
     d = ImageDraw.Draw(im)
     s = cislo if isinstance(cislo, str) else tisice(cislo)
-    vel = int(h * (.62 if popis else .78))
-    while pismo(vel).getlength(s) + (h * .55 if ikona else 0) > w_ * .93:
+    v = min(h, w_ * .62)                                            # na výšku se písmo řídí šířkou
+    vel = int(v * (.62 if popis else .78))
+    while pismo(vel).getlength(s) + (v * .55 if ikona else 0) > w_ * .93:
         vel -= 4
-    y = h * (.40 if popis else .5)
-    x = w_ / 2 + (h * .20 if ikona else 0)
+    y = h / 2 - (v * .10 if popis else 0)
+    x = w_ / 2 + (v * .20 if ikona else 0)
     _text(d, (x, y), s, vel, barva)
     if ikona:
         b = d.textbbox((x, y), s, font=pismo(vel), anchor="mm")
-        oko(d, b[0] - h * .26, y, h * .16, barva)
+        oko(d, b[0] - v * .26, y, v * .16, barva)
     if popis:
-        _text(d, (w_ / 2, h * .80), popis, int(h * .19), (190, 196, 210), rez="Bold")
+        _text(d, (w_ / 2, h / 2 + v * .30), popis, int(v * .19), (190, 196, 210), rez="Bold")
     for i in range(0, h, 6):
         d.line((0, i, w_, i), fill=tuple(int(c * .6) for c in pozadi))
     return im
@@ -311,6 +312,129 @@ def srdicka(img, bod, u, n=24, sm=2):
         cv2.fillPoly(img, [np.round(P_ * 8).astype(np.int32)], (255, 71, 96) if i % 3 else (255, 140, 160), cv2.LINE_AA, 3)
 
 
+# ============================================================================ kino a metro
+def _pismeno(im, c, x, y, vel, sir, vys, s, barva):
+    """Jedno písmeno na překlápěcí destičce; s = svislé zploštění 0–1."""
+    if c == " " or s <= .03:
+        return
+    q = Image.new("L", (sir, vys), 0)
+    ImageDraw.Draw(q).text((sir / 2, vys / 2), c, font=pismo(vel), fill=255, anchor="mm")
+    q = q.resize((sir, max(1, int(vys * s))), Image.BILINEAR)
+    im.paste(barva, (int(x - sir / 2), int(y - q.height / 2)), q)
+
+
+def markyza(r1="", r2="", p1="", p2="", u=1., faze=0, sila=1., sloty=-1, w_=2000, h=424):
+    """Svítící tabule kina: písmena se po sloupcích překlopí z p1/p2 na r1/r2 (u = 0–1); faze = běžící žárovky; sloty = kolik míst na slova je plných."""
+    im = Image.new("RGB", (w_, h), (142, 22, 34))
+    d = ImageDraw.Draw(im)
+    for i in range(int(w_ / 52) + 1):                               # žárovky po obvodu
+        for x, y in ((26 + i * 52, 17), (26 + i * 52, h - 17)):
+            z = (i + faze) % 3 != 0
+            d.ellipse((x - 12, y - 12, x + 12, y + 12), fill=tuple(int(c * (.55 + .45 * sila)) for c in ((255, 236, 170) if z else (176, 92, 40))))
+    for i in range(1, int(h / 52)):
+        for x in (17, w_ - 17):
+            z = (i + faze) % 3 != 0
+            d.ellipse((x - 12, 26 + i * 52 - 12, x + 12, 26 + i * 52 + 12), fill=(255, 236, 170) if z else (176, 92, 40))
+    d.rounded_rectangle((36, 36, w_ - 36, h - 36), 10, fill=tuple(int(c * sila) for c in (255, 243, 212)))
+    if sloty >= 0:                                                  # jen čtyři místa na slova
+        b = (w_ - 170) / 4
+        for i in range(4):
+            x0 = 62 + i * (b + 15)
+            d.rounded_rectangle((x0, 96, x0 + b, h - 96), 22, fill=(229, 56, 59) if i < sloty else (238, 222, 184), outline=(120, 96, 70), width=6)
+            _text(d, (x0 + b / 2, h / 2), "SLOVO" if i < sloty else "?", 104, (255, 248, 232) if i < sloty else (186, 160, 118))
+        return im
+    n, y1, y2 = 14, h * .305, h * .695
+    cw = (w_ - 110) / n
+    for y in (y1, y2):
+        d.line((44, y + h * .175, w_ - 44, y + h * .175), fill=(206, 184, 142), width=6), d.line((44, y - h * .175, w_ - 44, y - h * .175), fill=(224, 206, 166), width=4)
+    for (nova, stara), y in (((r1, p1), y1), ((r2, p2), y2)):
+        a, b = nova.center(n), stara.center(n)
+        for i in range(n):
+            q = max(0., min(1., (u * 1.5 - i * .036) / .5))
+            c, s = (b[i], 1 - 2 * q) if q < .5 else (a[i], 2 * q - 1)
+            mriz = "#" in (stara if q < .5 else nova) and i >= (b if q < .5 else a).index("#")
+            _pismeno(im, c, 55 + cw * (i + .5), y, 140, int(cw) + 26, 160, s, (214, 40, 48) if mriz else (30, 24, 34))
+    return im
+
+
+def tabule(a="", b="", c="", vb=150, w_=640, h=800, guma=0.):
+    """Křídová tabule (stojan před kinem): nadpis, řádek a velké slovo; guma = kolik z posledního řádku je smazáno."""
+    im = Image.new("RGB", (w_, h), (30, 58, 56))
+    d = ImageDraw.Draw(im)
+    g = np.random.default_rng(3)
+    for _ in range(26):                                             # šmouhy od houby
+        x, y = g.random(2) * (w_, h)
+        d.ellipse((x - 90, y - 16, x + 90, y + 16), fill=(33, 63, 61))
+    K_ = (244, 240, 226)
+    d.rounded_rectangle((22, 22, w_ - 22, h - 22), 18, outline=(214, 208, 188), width=5)
+
+    def radek(s, y, vel, barva):
+        while pismo(vel).getlength(s) > w_ * .86:
+            vel -= 4
+        _text(d, (w_ / 2, y), s, vel, barva)
+    radek(a, h * .17, 96, (255, 214, 102)), d.line((w_ * .2, h * .27, w_ * .8, h * .27), fill=K_, width=5)
+    for i, r_ in enumerate(b.split("|")):
+        radek(r_, h * (.37 + .10 * i), 66, K_)
+    radek(c, h * .74, vb, (255, 122, 112))
+    if guma > 0:
+        d.rectangle((40, h * .58, 40 + (w_ - 80) * min(1., guma), h * .92), fill=(36, 67, 65))
+    return im
+
+
+def plakat_kina(jm, nazev, kriz=0., w_=1000, h=562):
+    """Plakát ve vitríně: snímek z vlastního videa a název; kriz = přeškrtnutí hashtagů."""
+    im = foto(jm, w_, h).copy()
+    d = ImageDraw.Draw(im)
+    R_ = nazev.split("|")
+    vel = int(min(w_ * .115, 110))
+    while max(pismo(vel).getlength(r_) for r_ in R_) > w_ * .9:
+        vel -= 3
+    y0 = h - (len(R_) * vel * 1.12 + vel * .5)
+    d.rectangle((0, y0, w_, h), fill=(20, 24, 52))
+    for i, r_ in enumerate(R_):
+        y = y0 + vel * (.8 + 1.12 * i)
+        m = r_.startswith("#")
+        _text(d, (w_ / 2, y), r_, vel, (255, 110, 104) if m else (255, 243, 212))
+        if m and kriz > 0:
+            q = max(0., min(1., kriz * len(R_) - i + 1))
+            a = pismo(vel).getlength(r_) / 2 + 14
+            d.line((w_ / 2 - a, y, w_ / 2 - a + 2 * a * q, y), fill=(255, 236, 170), width=int(vel * .16))
+    return im
+
+
+def cedule(r1, r2="", b1=(255, 176, 60), b2=(255, 236, 190), w_=1500, h=360):
+    """Informační tabule v metru: svítící body."""
+    im = Image.new("RGB", (w_, h), (12, 14, 18))
+    d = ImageDraw.Draw(im)
+    for s, y, v, b in ((r1, .5 if not r2 else .30, .52 if not r2 else .34, b1), (r2, .72, .34, b2)):
+        vel = int(h * v)
+        while s and pismo(vel).getlength(s) > w_ * .93:
+            vel -= 3
+        _text(d, (w_ / 2, h * y), s, vel, b)
+    a = np.asarray(im).astype(np.float32)
+    a[::6] *= .45
+    a[:, ::6] *= .62
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def statistiky(u, w_=1280, h=720):
+    """Statistiky ve vlastní podobě: kolik lidí zůstalo a kolik přejelo (bez čísel, jen poměr)."""
+    im = plocha(w_, h, (24, 26, 34), (32, 36, 48))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, w_, 104), fill=(16, 18, 24)), d.rounded_rectangle((36, 30, 104, 76), 14, fill=CERVENA), d.polygon([(60, 40), (60, 66), (84, 53)], fill=BILA)
+    _text(d, (130, 54), "STATISTIKY", 50, BILA, "lm")
+    e = lambda a, b: 1 - (1 - max(0., min(1., (u - a) / (b - a)))) ** 3
+    for i, (tx, v, c) in enumerate((("zhlédnutí", 1., (120, 132, 156)), ("zůstali", .34, (94, 224, 160)), ("přejeli", .66, (240, 98, 92)))):
+        y = 200 + i * 172
+        _text(d, (60, y), tx, 58, BILA, "lm")
+        b = int((w_ - 470) * v * e(.06 + .12 * i, .5 + .12 * i))
+        d.rounded_rectangle((400, y - 46, 400 + max(b, 20), y + 46), 18, fill=c)
+        if i == 1 and u > .75:
+            q = min(1., (u - .75) / .12)
+            d.rounded_rectangle((40, y - 74, 40 + (w_ - 80) * q, y + 74), 30, outline=(255, 214, 102), width=10)
+    return im
+
+
 def cerno(w_=1280, h=720):
     return Image.new("RGB", (w_, h), (9, 10, 14))
 
@@ -359,3 +483,19 @@ def vloz(img, q, x, y, mer=1., alfa=1., uhel=0.):
 def popisek(img, bod, s, vel=110, barva=(255, 255, 255), okraj=(20, 22, 34), mer=1., alfa=1., uhel=0., dx=0, dy=0):
     x, y = bod if bod else (960, 540)
     vloz(img, nalepka(s, int(vel), tuple(barva), tuple(okraj), max(4, int(vel * .085))), x + dx, y + dy, mer, alfa, uhel)
+
+
+def bublina(img, bod, s, x=960, y=540, mer=1., vpravo=True, vel=76):
+    """Komentářová bublina přes obraz."""
+    f = pismo(vel)
+    b, h = f.getlength(s) + 110, vel * 2.1
+    im = Image.new("RGBA", (int(b) + 60, int(h) + 80), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for o, c in ((10, (10, 12, 24, 120)), (0, (250, 247, 240, 255))):
+        d.rounded_rectangle((30, 10 + o, 30 + b, 10 + o + h), h * .42, fill=c)
+        q = 30 + b * (.24 if vpravo else .76)
+        d.polygon([(q - 34, 4 + o + h), (q + 34, 4 + o + h), (q + (-52 if vpravo else 52), 62 + o + h)], fill=c)
+    d.text((30 + b / 2, 10 + h / 2), s, font=f, fill=(32, 34, 48), anchor="mm")
+    a = np.array(im).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255
+    vloz(img, a, x, y, mer)

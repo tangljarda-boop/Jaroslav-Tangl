@@ -8,12 +8,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rady_zab3 import *          # noqa: E402,F403
+from rady_zab4 import *          # noqa: E402,F403
 
 KN_Z = KN_ZAV()
 TEL = TEL_M()
-KL, KLR = klapka()
-KAM_ = stativ_kamera(0)
 KT = {n: [cislice(f"kt{n}_a", f"RADA {n}", .135, S_ZLATA, .004), cislice(f"kt{n}_b", "KOČKA PADÁ ZE SKŘÍNĚ", .049, BILA, .003), cislice(f"kt{n}_c", f"POKUS Č. {n}", .062, BILA, .003)] for n in range(1, 7)}
 LANKO, PRUT, RYBA, VETRAK, VAZA = tyc("lanko", .005, BILA), rekv("prut"), rekv("ryba"), rekv("vetrak"), rekv("vaza")
 KACHNA, ZEBRIK = rekv("kachna"), rekv("zebrik")
@@ -22,7 +20,6 @@ _o.box((0, 0, 0), (.21, .004, .297), PAPIR)
 for _i in range(5):
     _o.box((-.01, -.003, .10 - _i * .045), (.15, .002, .012), mat("kniha_pismo", "#5A5346", .9))
 PAPIRY = Roj("papiry", pevne(_o.done()), 16)
-SK = (-2.12, 1.30, 1.955)                                           # místo kocoura na skříni
 VYSTRAH = lambda t, a, b: a <= t < b
 
 
@@ -102,7 +99,7 @@ def u8(t):
     dopad = float(k(t, (z - .42, 0.), (z - .02, 1., "i")))
     hraj(J, mluv(J, t, .22, .35, -14, [(-1, "sem", {}), (S(5, "přidám"), "ukaz", dict(na=(1.3, .5, 1.1), strana="L")), (S(5, "protože"), "krc", {})], pohled=lambda t: "kam" if t < z - .5 or t > n + .2 else (1.35, .5, 1.45), nalada=.4))
     zv_ = .52 * (1 - dopad)
-    hraj(M, mluv(M, t, 1.46, .42, -8 + 8 * w(t, n), [(-1, "drz", dict(vys=1.34, pred=.34, sirka=.27)), (z - .42, "drz", dict(vys=1.02, pred=.40, sirka=.27)), (z + .5, "bok", {}), (n - .2, "zkriz", {})], pohled=lambda t: (.3, .3, 1.6) if t > S(5, "protože") else (1.35, 0, .9), nalada=.5, tvar=dict(OboDolu=.5 * w(t, n - .1))))
+    hraj(M, mluv(M, t, 1.46, .42, -8 + 8 * w(t, n), [(-1, "drz", dict(vys=1.34, pred=.34, sirka=.27)), (z - .42, "drz", dict(vys=1.02, pred=.40, sirka=.27)), (z + .5, "bok", {}), (n - .2, "zkriz", {})], pohled=lambda t: (.3, .3, 1.6) if t > z + .5 else (1.35, 0, .9), nalada=.5, tvar=dict(OboDolu=.5 * w(t, n - .1))))
     if t < z - .02:
         dej(KN_Z, T((1.42, .02, 1.16 + zv_ * .6)) @ R4(-6, -6))
     else:
