@@ -34,7 +34,10 @@ def add(bus, t, sig, gain):
     i = int(t * SR)
     n = min(len(sig), N - i)
     if n > 0:
-        bus[i:i + n] += sig[:n] * gain
+        q = sig[:n] * gain
+        m = min(48, n)
+        q[:m] *= np.linspace(0, 1, m)                               # milisekundový náběh, ať zvuk nezačne lupnutím
+        bus[i:i + n] += q
 
 
 def obal(d, nab, dob):
