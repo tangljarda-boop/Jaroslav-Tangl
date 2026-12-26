@@ -46,7 +46,7 @@ Modely jsou ze Sketchfabu (přes sbírku Objaverse) a jsou upravené: zjednoduš
 | pizzy | [Pizza Box](https://sketchfab.com/3d-models/f671b486002848adbfe2f3771f3266e3) | ManuMagana | CC BY 4.0 |
 | planetka | [Little Planet](https://sketchfab.com/3d-models/37f059291bbe40aa89e63d788df3fe1f) | iKuroiNeko | CC BY 4.0 |
 | pohar | [A cool little cup just for fun :)](https://sketchfab.com/3d-models/afd10a0435184da58cb5f391c0499b14) | Synty Studios | CC BY 4.0 |
-| popcorn | [Popcorn Tub | Cinema Movie Prop](https://sketchfab.com/3d-models/bb08a069f19a455c886c4787af4d11fe) | arctiem | CC BY 4.0 |
+| popcorn | [Popcorn Tub / Cinema Movie Prop](https://sketchfab.com/3d-models/bb08a069f19a455c886c4787af4d11fe) | arctiem | CC BY 4.0 |
 | projektor | [Low poly Projector](https://sketchfab.com/3d-models/e4e834f066ef411a8c0ada65adec9767) | Reece.D.R | CC BY 4.0 |
 | prut | [Fishing Rod](https://sketchfab.com/3d-models/ab78aaf5ea154edcabdc118196916ddd) | Inuciian | CC BY 4.0 |
 | raketa | [Rocket](https://sketchfab.com/3d-models/ffedf6c2e1de40bcaef5c57301ca94fd) | Constantine Tvalashvili | CC BY 4.0 |

@@ -89,7 +89,7 @@ def ukulele(t0, t1, doba=.29, L=(C_, AM, FF, GG), mel=True):
     for i in range(n):
         t, ak = t0 + i * doba, L[i // 8 % len(L)]
         if (1, 0, 1, 1, 0, 1, 1, 1)[i % 8]:
-            drnk(t, [a + 7 if a < 60 else a for a in ak], .10, .40, i % 2 == 0)
+            drnk(t, [a + 12 if a < 60 else a for a in ak], .10, .40, i % 2 == 0)
         if i % 8 in (0, 5):
             buben(t, .22)
         if i % 4 == 0:

@@ -3,6 +3,7 @@
 python3 rady_finale.py kontrola            záběry na sebe navazují a mají všechny snímky?
 python3 rady_finale.py titulky  [.srt]     titulky z časů slov
 python3 rady_finale.py autori   info.json  přehled použitých modelů → rady_modely/AUTORI.md
+python3 rady_finale.py popis               název, popis s kapitolami a autory, komentáře → rady_POPIS.txt
 python3 rady_finale.py sestrih  [.mp4]     spojí rady_out/seg/*.mp4 se zvukem rady_out/zvuk.wav
 """
 import glob
@@ -12,7 +13,7 @@ import re
 import subprocess
 import sys
 
-from rady_cas import FPS, KONEC, VETY, ZAC
+from rady_cas import FPS, KARTA, KARTY, KONEC, VETY, Z, ZAC
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 V_ = os.path.join(HERE, "rady_out", "")
@@ -93,9 +94,46 @@ def autori(info):
     lic = {"by": "CC BY 4.0", "cc0": "CC0"}
     for n in pouzite:
         q = J[MODELY[n]]
-        R.append(f"| {n} | [{q['nazev'].strip()}]({q['url']}) | {q['autor']} | {lic[q['lic']]} |")
+        R.append(f"| {n} | [{q['nazev'].strip().replace(' | ', ' / ')}]({q['url']}) | {q['autor']} | {lic[q['lic']]} |")
     open(os.path.join(HERE, "rady_modely", "AUTORI.md"), "w", encoding="utf-8").write("\n".join(R) + "\n")
     print("AUTORI", len(pouzite), "modelů, z toho s povinným uvedením autora", sum(J[MODELY[n]]["lic"] != "cc0" for n in pouzite), "| nepoužité:", " ".join(sorted(set(MODELY) - set(pouzite))))
+
+
+def popis(vystup):
+    """Texty pod video; popis se musí vejít do 5000 znaků, komentář s odkazy do 10 000."""
+    cas = lambda t: f"{int(t) // 60}:{int(t) % 60:02d}"
+    M = re.findall(r"\| \[(.*)\]\((\S+)\) \| (.*) \| CC", open(os.path.join(HERE, "rady_modely", "AUTORI.md"), encoding="utf-8").read())
+    K = [(0, "Proč moje Shorts nikdo nevidí")] + [(Z(v) - KARTA, f"Rada {n}: {j}") for (v, n), j in zip(KARTY.items(), ("udrž lidi u videa", "nový účet nech chvíli žít", "když se video nechytne", "tagy", "kolik videí denně", "název bez hashtagů"))]
+    K += [(Z(73) - .1, "Co Dan neříká: jak se teď počítá zhlédnutí"), (Z(78) - .1, "Po deseti videích to nevzdávej")]
+    assert all(b[0] - a[0] >= 10 for a, b in zip(K, K[1:])), "kapitola kratší než 10 s"
+    P = f"""Děláš Shorts a nemají ani tisíc zhlédnutí? Tak to jsme na tom stejně.
+
+Jarpos zkouší šest rad od Dana, který má na Shorts prý přes 75 milionů zhlédnutí. Marmodl je kontroluje v nápovědě YouTube. A kočka Arnymod má celou dobu jediný úkol: spadnout ze skříně.
+
+KAPITOLY
+""" + "\n".join(f"{cas(t)} {j}" for t, j in K) + """
+
+ZDROJE
+Danovo video z roku 2024: (sem vlož odkaz)
+Jak se u Shorts počítají zhlédnutí: https://support.google.com/youtube/thread/333869549
+K čemu jsou tagy: https://support.google.com/youtube/answer/146402
+
+Animace je celá z Blenderu, hudba a zvuky jsou vlastní, hlasy namluvil počítač.
+
+3D MODELY
+Část rekvizit je ze Sketchfabu pod licencí CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), upravená do low-poly stylu. Odkazy na všechny jsou v komentáři. Děkuju autorům:
+""" + ", ".join(f"{n} – {a}" for n, _, a in M) + """
+
+#youtubeshorts #animace #blender"""
+    KOM = """Kolik zhlédnutí mají tvoje Shorts a co zkusíš jako první? Stačí napsat číslo rady 👇
+1 silný začátek · 2 nový účet · 3 nahrát znovu · 4 tagy · 5 jedno denně · 6 název bez hashtagů
+A kdo vydržel až do úplné tmy na konci, ať Jarposovi nic neříká. 😼"""
+    ODK = "Odkazy na 3D modely z videa (CC BY 4.0, upravené):\n" + "\n".join(f"{n} – {a}: {u}" for n, u, a in M)
+    assert len(P) <= 5000 and len(ODK) <= 10000 and not re.search("[<>]", P), (len(P), len(ODK))
+    nazvy = ("Proč tvoje Shorts nikdo nevidí? 6 rad a jedna padající kočka", "Shorts nemají ani 1000 zhlédnutí? Zkus těchhle 6 věcí", "6 rad na Shorts (a YouTube s jednou nesouhlasí)")
+    c = "\n\n" + "=" * 60 + "\n"
+    open(vystup, "w", encoding="utf-8").write("NÁZEV (první je nejlepší, další dva na výměnu)\n" + "\n".join(nazvy) + c + "POPIS\n\n" + P + c + "KOMENTÁŘ K PŘIPNUTÍ\n\n" + KOM + c + "DRUHÝ KOMENTÁŘ: ODKAZY NA MODELY\n\n" + ODK + "\n")
+    print(f"POPIS {len(P)} znaků, odkazy {len(ODK)} znaků, nejdelší název {max(map(len, nazvy))}, modelů {len(M)}")
 
 
 def sestrih(vystup):
@@ -113,4 +151,4 @@ if __name__ == "__main__":
     co, arg = sys.argv[1], sys.argv[2:]
     if co == "kontrola":
         sys.exit(not kontrola())
-    {"titulky": lambda: titulky(arg[0] if arg else V_ + "titulky.srt"), "autori": lambda: autori(arg[0]), "sestrih": lambda: sestrih(arg[0] if arg else V_ + "video.mp4")}[co]()
+    {"titulky": lambda: titulky(arg[0] if arg else V_ + "titulky.srt"), "autori": lambda: autori(arg[0]), "popis": lambda: popis(os.path.join(HERE, "rady_POPIS.txt")), "sestrih": lambda: sestrih(arg[0] if arg else V_ + "video.mp4")}[co]()
