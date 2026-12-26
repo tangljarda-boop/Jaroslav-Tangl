@@ -245,6 +245,12 @@ def karta6(t):
     hraj(J, lezi(J, -2.02, .40, .20, 90, hlava=(16, 0), Mrk=1., Usmev=.15, Udiv=.3 + .3 * (math.floor(u * 6) % 8 < 4), L=(-2.14, .20, .52 + d_), R=(-2.16, .56, .52 + d_), Ld=(-.6, .5, -.2), Rd=(-.6, -.5, -.2)))
     na_skrini(t, 0, krk=(-10 + 14 * w(u, 2.6, 3.4), 22 * (1 - w(u, 2.6, 3.4)), 0), Mrk=mrk(u, 3.1), Usmev=.2)
     dej(KACHNA, T((-1.72, .46, .215)) @ R4(200))
+    if u > 1.7:
+        nadpis("popisek", None, s="o 3 hodiny později", vel=84, barva=(255, 214, 102), mer=pop(u, 1.7), dx=330, dy=330)
+    for i in range(3):                                              # chrápe
+        q = (u - 1.9 - .45 * i) % 1.8 / 1.8
+        if u > 1.9 + .45 * i:
+            nadpis("popisek", (-2.62, .30, .62), s="Z", vel=70 + 14 * i, barva=(214, 226, 255), dx=-20 + 46 * q + 26 * i, dy=-20 - 150 * q, uhel=14 - 24 * q, mer=min(1., q * 5), alfa=min(1., (1 - q) * 2.5))
 
 
 if __name__ == "__main__":

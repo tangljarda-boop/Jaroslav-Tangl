@@ -149,7 +149,7 @@ def t6e(t):
 @cache
 def STREPY():
     o = Obj("strep_v")
-    o.poly([(-.06, -.03, 0), (.07, -.02, .01), (.01, .07, .02)], mat("strep", "#4FA3C7", .5)), o.poly([(.01, .07, .015), (.07, -.02, .005), (-.06, -.03, -.005)], mat("strep2", "#E7F3F4", .5))
+    o.poly([(-.06, -.03, 0), (.07, -.02, .01), (.01, .07, .02)], mat("strep", "#B5703A", .7)), o.poly([(.01, .07, .015), (.07, -.02, .005), (-.06, -.03, -.005)], mat("strep2", "#E3B47C", .7))
     return Roj("strepy", pevne(o.done()), 14)
 
 
@@ -219,9 +219,11 @@ def b1(t):
         kresli("cedule", "cedule", r1="DANOVO VIDEO", r2="ROK 2024")
     kresli("platno", "prehravac", u=6.2, zhl=75_000_000)
     x, y = -.62, -.62
-    hraj(M, mluv(M, t, x, y, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(73, "věc") - .1, "prst", dict(strana="R")), (a, "ukaz", dict(na=(1.5, .3, 1.2), strana="L")), (z + .5, "krc", {})], pohled=lambda t: "kam" if t < a or t > z + .4 else (1.4, .2, 1.3), nalada=.5))
-    if t < S(73, "věc") - .1:
-        dej(KN_ZAV(), T((x + .04, y - .41, 1.08)) @ R4(8, -56) @ zv(.80))
+    v = S(73, "věc") - .1
+    obe = dict(R=(x - .02, y - .20, .918), Rd=(1, -.20, 0), Rp=(0, 0, 1))                                      # pravou rukou nese knihu zespodu u těla, levou mluví
+    hraj(M, mluv(M, t, x, y, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.255)), (v, "prst", dict(strana="L", **obe)), (a, "ukaz", dict(na=(1.5, .3, 1.2), strana="L", **obe)), (z + .5, "krc", obe)], pohled=lambda t: "kam" if t < a or t > z + .4 else (1.4, .2, 1.3), nalada=.5))
+    q = float(k(t, (v - .12, 0.), (v + .26, 1., "s")))
+    dej(KN_ZAV(), T((x + .04, y - .41 + .21 * q, 1.08 + .09 * q)) @ R4(8, -56 + 52 * q) @ zv(.68))
     hraj(D, mluv(D, t, 1.12, -.10, -14, [(-1, "drz", dict(vys=1.06, pred=.32, sirka=.22))], pohled=lambda t: (-.4, -.6, 1.5) if t < a else "kam" if t < z else (1.1, -.5, 1.1), nalada=.2 - .5 * (t > z), kyv=0))
     dej(KALENDAR24(), T((1.04, -.46, .92)) @ R4(-14, -8))
 
@@ -268,7 +270,7 @@ def b3(t):
     kde.hotovo()
     if 0 < u < 1.2:
         nadpis("popisek", (x, 1.4, 1.95), s="+1", vel=130, barva=(126, 240, 164), mer=pop(t, z), dy=-60 * u)
-    hraj(M, mluv(M, t, -.86, -.35, 6, [(-1, "vyklad", {}), (z - .5, "stop", dict(strana="R")), (z + .45, "krc", {}), (q, "ukaz", dict(na=(0, 1.3, 2.7), strana="L"))], pohled=lambda t: "kam" if t < z - .6 or t > q + .3 else (x, min(3.4, y), 1.1) if t < z + .6 else (0, 1.3, 2.7), nalada=.4, tvar=dict(Udiv=.8 * w(t, z - .3, z + .6))))
+    hraj(M, mluv(M, t, -.86, -.35, 6, [(-1, "vyklad", {}), (z - .5, "stop", dict(strana="R")), (z + .45, "krc", {}), (q, "ukaz", dict(na=(0, 1.3, 2.7), strana="L"))], pohled=lambda t: "kam" if t < z - .6 or t > z + .4 else (x, min(3.4, y), 1.1), nalada=.4, tvar=dict(Udiv=.8 * w(t, z - .3, z + .6))))
     ROBOT().poza(1.92, .75, -26, 0, hlava=(26 * float(k(t, (z - .3, -1.), (z + .15, 1.))), 0, 0), L=(18, 6), R=(64 + 18 * (0 < u < .2), -4), m=1.05)
     if 0 < u < 1.6:                                                 # jízdenka zavlaje
         dej(JIZDENKA(), T((x + .3 * math.sin(u * 6), 1.2 - .5 * u, 1.25 + .5 * math.sin(min(1., u) * 2.2) - .75 * u * u * .5)) @ R4(200 * u, 260 * u, 90 * u))

@@ -675,8 +675,8 @@ def t5j(t):
     if t > z:
         dej(UTERKA(), T((TRX, 1.90, 1.60 + .5 * h)))
     kou = 10 * w(t, S(63, "pět") - .2, z) * abs(kolo(t, 18))
-    hraj(J, mluv(J, t, TRX - .22 + 1.06 * w(t, z - .2, 99, .4), 1.32, 172 if t < z - .1 else -24, [(-1, "bez", dict(bend=20, L=(TRX - .40, 1.70, 1.05), R=(TRX - .02, 1.68, 1.05), Ld=(0, .2, 1), Rd=(0, .2, 1), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(4, 4))), (z - .1, "krc", {})], pohled=lambda t: (TRX, 2.2, .9) if t < z - .1 else "kam", nalada=.2, kyv=0))
-    hraj(M, mluv(M, t, TRX - 1.72 + .62 * w(t, z - .1, 99, .4), .92, 26, [(-1, "stop", dict(strana="R")), (S(63, "každých") - .1, "ukaz", dict(na=(TRX - .3, 1.3, 1.4), strana="L")), (z - .15, "ukaz", dict(na=(TRX, 1.7, 1.4), strana="L")), (z + .7, "prst", dict(strana="R"))], pohled=lambda t: "kam" if t < S(63, "každých") or t > z + .6 else (TRX - .2, 1.4, 1.4), nalada=.4))
+    hraj(J, mluv(J, t, TRX - .22 + 1.06 * w(t, z - .2, 99, .4), 1.32, 172 - 196 * w(t, z - .2, 99, .3), [(-1, "bez", dict(bend=20, L=(TRX - .40, 1.70, 1.05), R=(TRX - .02, 1.68, 1.05), Ld=(0, .2, 1), Rd=(0, .2, 1), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(4, 4))), (z - .1, "krc", {})], pohled=lambda t: (TRX, 2.2, .9) if t < z - .1 else "kam", nalada=.2, kyv=0))
+    hraj(M, mluv(M, t, TRX - 1.28, .92, 26, [(-1, "stop", dict(strana="R")), (S(63, "každých") - .1, "ukaz", dict(na=(TRX - .3, 1.3, 1.4), strana="L")), (z - .15, "ukaz", dict(na=(TRX, 1.7, 1.4), strana="L")), (z + .7, "prst", dict(strana="R"))], pohled=lambda t: "kam" if t < S(63, "každých") or t > z + .6 else (TRX - .2, 1.4, 1.4), nalada=.4))
 
 
 @cache
