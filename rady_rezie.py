@@ -566,7 +566,7 @@ def otisk_sady(Zb):
     """Otisk všeho stálého v záběru: sada, světla, kamera, barvy."""
     L = [zaok(kam.matrix_world, 4) if not Zb["plna"] else 0, round(kam.data.angle_y if hasattr(kam.data, "angle_y") else kam.data.angle, 4), zaok(kam.data.dof.focus_distance, 2) if kam.data.dof.use_dof else 0, round(kam.data.dof.aperture_fstop, 2) if kam.data.dof.use_dof else 0, W_, H_]
     for o in sorted(sada(Zb["sada"]).all_objects, key=lambda o: (zakl(o.name), [zaok(x) for x in o.matrix_world])):
-        if vynech(o, Zb["bez"]) or o.hide_render:
+        if vynech(o, Zb["bez"]) or o.hide_render or o.name == "st_dvere" and not o.data.energy:              # zhasnuté světlo navíc nemá měnit starší záběry
             continue
         L.append((zakl(o.name), [zaok(x) for x in o.matrix_world], len(o.data.vertices) if o.type == "MESH" else o.data.body if o.type == "FONT" else (round(o.data.energy, 2), zaok(o.data.color)) if o.type == "LIGHT" else 0))
         if o.type == "MESH":

@@ -150,7 +150,7 @@ def t6e(t):
 def STREPY():
     o = Obj("strep_v")
     o.poly([(-.06, -.03, 0), (.07, -.02, .01), (.01, .07, .02)], mat("strep", "#B5703A", .7)), o.poly([(.01, .07, .015), (.07, -.02, .005), (-.06, -.03, -.005)], mat("strep2", "#E3B47C", .7))
-    return Roj("strepy", pevne(o.done()), 14)
+    return Roj("strepy_hlina", pevne(o.done()), 14)
 
 
 # 71 Co by tě zaujalo víc?
@@ -315,7 +315,6 @@ def b5(t):
 
 
 # ============================================================================ ZÁVĚR ve studiu
-VYPNUTO = E(84) + 1.35                                              # cvakne vypínač
 
 
 # 78 No a to je všechno.
@@ -553,35 +552,53 @@ def zhasni():
                 svetlo(o, o.data.energy * .05)
 
 
-PAD0 = VYPNUTO + 1.35                                               # kocour se odrazí
-PAD1 = PAD0 + .56
+
+
 
 
 def _tma(t):
     zhasni()
+    dv = sum(w(t, NAKUK - .20 + z, NAKUK + 2.65 - z, .01, .01) for z in (0, .09)) / 2                     # dveře: světlo z chodby ve dvou krocích
+    if dv > .1:
+        svetlo(bpy.data.objects["st_dvere"], 250 * (1. if dv > .6 else .5))
     KAM_(.58, .95, -66, sviti=False)
     dej(PILULE(), T((.02, -.55, 0)))
-    u = (t - PAD0) / (PAD1 - PAD0)
+    a, u, v = (-2.26, .40, .235), (t - PAD0) / (PAD1 - PAD0), (t - SKOK) / .72
     if u < 0:
-        na_skr = dict(cici(t, (SK[0], SK[1] - .10 * w(t, PAD0 - .5), SK[2]), 6, krk=(18 * math.sin((t - VYPNUTO) * 4.5) * (t < PAD0 - .55), 14 + 10 * w(t, PAD0 - .5), 0), Zornice=1., Udiv=.2), Mrk=0.)
+        na_skr = dict(cici(t - VYPNUTO, (SK[0], SK[1] - .10 * w(t, PAD0 - .5), SK[2]), 6, krk=(18 * math.sin((t - VYPNUTO) * 4.5) * (t < PAD0 - .55), 14 + 10 * w(t, PAD0 - .5), 0), Zornice=1., Udiv=.2), Mrk=0.)
         hraj(A, na_skr)
     elif u < 1:
         p = V(oblouk(t, PAD0, PAD1, (SK[0], SK[1] - .12, SK[2]), (-2.26, .40, .24)))
-        hraj(A, dict(cici(t, tuple(p), 6 + 60 * u, Zornice=1., Udiv=1.), akce=("Jump", 14), roll=0))
-    else:
+        hraj(A, dict(cici(t - VYPNUTO, tuple(p), 6 + 60 * u, Zornice=1., Udiv=1.), akce=("Jump", 14), roll=0))
+    elif t < NAVRAT + .45:
         o_ = .10 * abs(math.sin((t - PAD1) * 8)) * math.exp(-5 * (t - PAD1))
-        hraj(A, cici(t, (-2.26, .40, .235 + o_), 22, krk=(-8, -4, 0), Zornice=1., Usmev=.9 * w(t, PAD1 + .5), Mrk=mrk(t, PAD1 + 1.1) + mrk(t, PAD1 + 3.4)))
+        hraj(A, cici(t - VYPNUTO, (-2.26, .40, .235 + o_), 22, krk=(-8, -4, 0), Zornice=1., Usmev=.9 * w(t, PAD1 + .5), Mrk=mrk(t, PAD1 + 1.1)))
+    elif v < 0:                                                     # nastraží uši po krocích a přikrčí se
+        s = w(t, NAVRAT + .45, 99, .16)
+        hraj(A, cici(t - VYPNUTO, a, 22 + 24 * s, krk=(-8 + 10 * s, -4 + 34 * s, 0), telo=(0, -.06 * w(t, SKOK - .22, 99, .14), 0), usi=-10 * s, Zornice=1., Udiv=.9 * s, Usmev=.9 * (1 - s), Mrk=0.))
+    elif v < 1:                                                     # skok zpátky: nejdřív vzhůru, pak přes římsu
+        c = .72 * v
+        hraj(A, dict(cici(t - VYPNUTO, (a[0] + (SK[0] - a[0]) * v, a[1] + (SK[1] - a[1]) * v ** 2.4, a[2] + 5.917 * c - 4.9 * c * c), 180, Zornice=1., Udiv=1.), akce=("Jump", 8 + 8 * v), pitch=55 * (1 - v) ** .8, roll=0))
+    else:                                                           # otočí se a kouká do stropu, jako by se odtud nehnul
+        n_ = w(t, SKOK + 1.0, NAKUK + 3.0, .2, .3)
+        hraj(A, cici(t - VYPNUTO, SK, 180 - 174 * w(t, SKOK + .74, 99, .22), krk=(-26 * n_, 30 * n_, 0), Zornice=1. - .3 * n_, Usmev=.2 + .8 * w(t, NAKUK + 3.2), Mrk=max(mrk(t, NAKUK + 3.6), mrk(t, NAKUK + 6.2), mrk(t, NAKUK + 8.4))))
     if t > PAD1 + .55 and t < PAD1 + 3.0:
         nadpis("popisek", (-2.2, .40, .98), s="…a nikdo to netočil", vel=58, barva=(214, 226, 255), mer=pop(t, PAD1 + .55, PAD1 + 2.9))
+    q = w(t, NAKUK, NAKUK + 2.35, .22, .22)
+    if q > .01:
+        z = NAKUK + 1.05
+        hraj(J, mluv(J, t, -.22 + 1.2 * (1 - q), .02, -80, [(-1, "klid", dict(bend=38)), (z, "krc", dict(bend=34))], pohled=lambda t: (SK[0], SK[1], 2.2) if t < z - .05 else "kam", nalada=-.2, tvar=dict(OboNahoru=.7)))
+        if t > z:
+            nadpis("popisek", None, s="Pořád nic.", vel=58, barva=(255, 224, 170), mer=pop(t, z, NAKUK + 2.25), dx=330, dy=-372)
 
 
-# pád zblízka, ať pointu nikdo nepřehlédne
-@zaber("studio", VYPNUTO, PAD1 + 3.0, ((-1.22, -2.62, 1.32), (-2.02, .9, 1.18), 43), ost=((-2.2, .7, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))), trhni=((PAD1, .016),))
+# pád zblízka, ať pointu nikdo nepřehlédne; pak kroky, skok zpátky a Jarpos nic nepozná
+@zaber("studio", VYPNUTO, KLID, ((-1.22, -2.62, 1.32), (-2.02, .9, 1.18), 43), ost=((-2.2, .7, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))), trhni=((PAD1, .016),))
 def z8(t):
     _tma(t)
 
 
 # široký tmavý pokoj: místo pro závěrečné prvky YouTube
-@zaber("studio", PAD1 + 3.0, KONEC, ((.10, -3.7, 1.50), (-.78, .75, 1.38), 45), k2=((1.05, 0, 0), (1.05, 0, 0)), ost=((-1.6, .5, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))))
+@zaber("studio", KLID, KONEC, ((.10, -3.7, 1.50), (-.78, .75, 1.38), 45), k2=((1.05, 0, 0), (1.05, 0, 0)), ost=((-1.6, .5, 1.2), 9), bez=("zidle", "monitor", "st_neon1", "st_neon2", *(f"st_led{i}" for i in range(12))))
 def z9(t):
     _tma(t)

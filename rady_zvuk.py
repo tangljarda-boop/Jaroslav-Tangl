@@ -9,7 +9,7 @@ import sys
 import wave
 from functools import lru_cache
 
-from rady_cas import E, KARTA, KARTY, KONEC, S, VETY, Z, ZAC
+from rady_cas import E, KARTA, KARTY, KLID, KONEC, NAKUK, NAVRAT, PAD0, PAD1, S, SKOK, VETY, VYPNUTO, Z, ZAC
 
 os.environ["DELKA"] = str(KONEC)
 from zvuk_jadro import *         # noqa: E402,F401,F403
@@ -17,9 +17,6 @@ from zvuk_jadro import N, SR, add, band, bzz, cas, cinkot, cvak, davu, dopad, ef
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 K = {n: Z(v) - KARTA - .1 for v, n in KARTY.items()}                # začátek předělové karty n
-VYPNUTO = E(84) + 1.35                                              # stejné jako v rady_zab4.py
-PAD0 = VYPNUTO + 1.35
-PAD1 = PAD0 + .56
 
 
 # ============================================================================ nástroje
@@ -745,9 +742,16 @@ def zaver():
     # tma: cvakne vypínač, kocour skočí, nikdo to netočí
     cvak(VYPNUTO - .06, .30, 700), dopad(VYPNUTO - .05, .12, 170, .08), cvrcci(VYPNUTO + .1, KONEC, .010), tikani(VYPNUTO + .4, KONEC - .2, .040)
     vrz(PAD0 - .42, .30, .035, 240, 320), svist(PAD0, .5, .06), pruzina(PAD1, .20, 130), dopad(PAD1, .28, 92, .3), mnau(PAD1 + .62, .17, .42, (520, 760, 640))
-    for i in range(5):                                              # spokojené předení
-        hlasek(PAD1 + 1.9 + i * 1.05, (70, 82, 74), .85, .070, (420, 900), .85)
+    for z in (PAD1 + 1.7, *(KLID + .3 + i * 1.05 for i in range(5))):  # spokojené předení
+        hlasek(z, (70, 82, 74), .85, .070, (420, 900), .85)
     pizz_(PAD1 + 1.25, (72, 76, 79, 84), .11, .12)
+    # kroky na chodbě, skok zpátky na skříň, dveře, nakouknutí
+    kroky(NAVRAT + .10, NAVRAT + 1.1, .05, .30), kroky(NAVRAT + 1.2, NAKUK - .25, .09, .28)
+    vrz(SKOK - .18, .14, .03, 200, 260), svist(SKOK, .55, .07), dopad(SKOK + .72, .20, 118, .2), latka(SKOK + .80, .22, .05)
+    cvak(NAKUK - .26, .16, 900), vrz(NAKUK - .20, .34, .045, 180, 300), latka(NAKUK, .22, .05)
+    pizz_(NAKUK + 1.05, (64, 63), .12, .20)
+    vrz(NAKUK + 2.36, .28, .040, 290, 180), dopad(NAKUK + 2.70, .20, 130, .12), kroky(NAKUK + 2.95, NAKUK + 4.1, .045, .30)
+    cinkot(NAKUK + 3.62, .045, (2093, 2637))
 
 
 # ============================================================================ složení
@@ -755,7 +759,7 @@ def hudba_po_kapitolach():
     """Každou kapitolu srovná na stejnou hlasitost a přechody změkčí."""
     vse = np.zeros(N)
     Ck = [(0., K[1], ukulele, 1.), (Z(6) - .1, K[2], arena, 1.), (Z(23) - .1, K[3], plizeni, 1.), (Z(30) - .1, K[4], vesmir, 1.05), (Z(41) - .1, K[5], dilna, 1.), (Z(52) - .1, K[6], valcik, 1.),
-          (Z(64) - .1, Z(73) - .7, ragtime, 1.), (Z(73) + .2, Z(78) - .15, chuze, 1.), (Z(78) - .1, VYPNUTO - .1, ukulele, 1.)] + [(t0, t0 + KARTA + .1, None, .9) for t0 in K.values()]
+          (Z(64) - .1, Z(73) - .7, ragtime, 1.), (Z(73) + .2, Z(78) - .15, chuze, 1.), (Z(78) - .1, VYPNUTO - .1, ukulele, 1.), (KLID, KONEC - .5, ukulele, .55)] + [(t0, t0 + KARTA + .1, None, .9) for t0 in K.values()]
     for t0, t1, fn, q in Ck:
         hudba[:] = 0
         fn(t0, t1) if fn else napeti(t0, {round(v, 3): n for n, v in K.items()}[round(t0, 3)])

@@ -1,5 +1,6 @@
 """Časová osa videa „Šest rad na Shorts“ (bez Blenderu): kdy začíná která věta a slovo, úrovně pusy a důrazy z hlasu."""
 import json
+import math
 import os
 import unicodedata
 
@@ -17,7 +18,6 @@ for _i, _v in enumerate(VETY):
     ZAC.append(round(_t * FPS) / FPS)
     _t = ZAC[-1] + _v["dl"] + min(.45, max(.2, _v["mezera"]))
 KONEC_RECI = _t
-KONEC = round((_t + 13) * FPS) / FPS                              # po poslední větě ještě závěrečný gag
 
 
 def Z(i):
@@ -28,6 +28,17 @@ def Z(i):
 def E(i):
     """Konec věty i."""
     return ZAC[i] + VETY[i]["dl"]
+
+
+# závěr po poslední větě, společný pro obraz i zvuk (na dvanáctiny, aby se po posunu řeči nemusel znovu kreslit)
+VYPNUTO = math.ceil((E(len(ZAC) - 1) + 1.35) * 12) / 12              # cvakne vypínač
+PAD0 = VYPNUTO + 1.35                                               # kocour se odrazí
+PAD1 = PAD0 + .56                                                   # a dopadne
+NAVRAT = PAD1 + 3.0                                                 # na chodbě se ozvou kroky
+SKOK = NAVRAT + 1.10                                                # kocour vyskočí zpátky na skříň
+NAKUK = NAVRAT + 2.35                                               # Jarpos nakoukne ze dveří
+KLID = NAVRAT + 6.6                                                 # široký tmavý pokoj pro závěrečné prvky YouTube
+KONEC = round((KLID + 5.8) * FPS) / FPS
 
 
 def S(i, slovo, n=1):
