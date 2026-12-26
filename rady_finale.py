@@ -127,7 +127,7 @@ Animace je celá z Blenderu, hudba a zvuky jsou vlastní, hlasy namluvil počít
 
 #youtubeshorts #animace #blender"""
     KOM = """Kolik zhlédnutí mají tvoje Shorts a co zkusíš jako první? Stačí napsat číslo rady 👇
-1 silný začátek · 2 nový účet · 3 nahrát znovu · 4 tagy · 5 jedno denně · 6 název bez hashtagů
+1 silný začátek · 2 nový účet · 3 nahrát znovu (opatrně) · 4 tagy · 5 jedno denně · 6 název bez hashtagů
 A kdo vydržel až do úplné tmy na konci, ať Jarposovi nic neříká. 😼"""
     ODK = "Odkazy na 3D modely z videa (CC BY 4.0, upravené):\n" + "\n".join(f"{n} – {a}: {u}" for n, u, a in M)
     assert len(P) <= 5000 and len(ODK) <= 10000 and not re.search("[<>]", P), (len(P), len(ODK))
