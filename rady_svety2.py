@@ -133,6 +133,7 @@ def kino():
     poloz(s, "zmrzlina", -8.0, 2.35, 0, -72, .95), poloz(s, "kos", 2.35, 2.35, 0, 0, 1.0, obarvi=nabarvi("#3F57B8", .8)), poloz(s, "strom", 1.98, 2.55, 0, 0, .95), poloz(s, "strom", -1.95, 2.60, 0, 60, .95), poloz(s, "popcorn", -3.10, 1.66, 1.09, 0, 1.15)
     zarovky(s, [(-9.0, 1.2, 3.7), (-4.75, .9, 3.05), (-2.7, 1.5, 3.75)], .16), zarovky(s + "_b", [(2.75, 1.7, 3.80), (5.6, 1.7, 3.62), (10.0, 2.5, 3.8)], .16, cil=s)
     D_(lampa("k_klic", "AREA", (-3.4, -4.6, 3.6), (0, .5, 1.1), 430, "#FFDDB8", size=2.0, shape="DISK")), D_(lampa("k_modra", "AREA", (5.2, -2.6, 4.2), (.6, 1.0, 1.0), 260, "#6F86FF", size=2.0, shape="DISK")), D_(lampa("k_vitriny", "AREA", (5.8, -.6, 3.4), (5.8, 3.0, 1.5), 130, "#FFD0A0", size=2.4))
+    D_(lampa("k_vypln", "AREA", (3.4, -4.4, 2.3), (-.4, .3, 1.35), 250, "#FFD6B0", size=1.8, shape="DISK")), D_(lampa("k_vit_klic", "AREA", (3.0, -3.4, 3.0), (5.6, 1.2, 1.2), 230, "#FFDDB8", size=1.6, shape="DISK")), D_(lampa("k_cukr", "AREA", (-5.0, -4.3, 2.4), (-6.2, .2, 1.3), 170, "#FFE0C0", size=1.5, shape="DISK"))
 
 
 @cache
@@ -312,7 +313,7 @@ def metro():
     D_(o.done(.012))
     napis_do(s, "m_jizd", "JÍZDENKY", .13, BILA, -6.55, 2.19, 1.90, hl=.01), napis_do(s, "m_stanice", "STANICE ZHLÉDNUTÍ", .30, MZE2, 0, 3.24, 3.16, hl=.02)
     poloz(s, "kos", 2.75, 2.7, 0, 0, 1.0), poloz(s, "monstera", 6.7, 2.4, 0, 0, 1.15), poloz(s, "monstera", -3.0, 2.75, 0, 80, .95), poloz(s, "kytara", -2.62, 2.92, .52, 0, 1.0, rx=80)
-    D_(lampa("m_klic", "AREA", (-3.2, -4.2, 3.4), (0, .5, 1.1), 330, "#FFF4DE", size=2.0, shape="DISK")), D_(lampa("m_vypln", "AREA", (4.4, -3.2, 2.8), (.3, .6, 1.0), 110, "#D8F0FF", size=2.0, shape="DISK"))
+    D_(lampa("m_klic", "AREA", (-3.2, -4.2, 3.4), (0, .5, 1.1), 330, "#FFF4DE", size=2.0, shape="DISK")), D_(lampa("m_vypln", "AREA", (4.4, -3.2, 2.8), (.3, .6, 1.0), 110, "#D8F0FF", size=2.0, shape="DISK")), D_(lampa("m_prava", "AREA", (4.6, -2.4, 2.9), (3.6, 2.6, 1.4), 210, "#FFEBD2", size=1.8, shape="DISK"))
 
 
 @cache

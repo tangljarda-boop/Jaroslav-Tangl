@@ -640,7 +640,7 @@ def visacky():
     o = Obj("d_kruh")
     o.cyl((0, 0, 0), (0, 0, .02), 1.12, 1.12, VCE, 28), o.cyl((0, 0, .01), (0, 0, .026), 1.0, 1.0, VKR, 28)
     D_(o.done())
-    D_(lampa("d_klic", "AREA", (-3.2, -4.2, 3.6), (0, .5, 1.0), 400, "#FFF0D8", size=2.0, shape="DISK")), D_(lampa("d_mata_s", "AREA", (4.2, -3.0, 2.6), (.2, .4, 1.0), 130, "#BFF5E4", size=1.8, shape="DISK")), D_(lampa("d_zada", "AREA", (2.8, 2.6, 3.3), (0, .2, 1.0), 90, "#FFD79A", size=1.4))
+    D_(lampa("d_klic", "AREA", (-3.2, -4.2, 3.6), (0, .5, 1.0), 400, "#FFF0D8", size=2.0, shape="DISK")), D_(lampa("d_mata_s", "AREA", (4.2, -3.0, 2.2), (.0, .3, 1.2), 250, "#FFEBD0", size=1.8, shape="DISK")), D_(lampa("d_zada", "AREA", (2.8, 2.6, 3.3), (0, .2, 1.0), 90, "#FFD79A", size=1.4))
 
 
 KART = lambda i: rekv("kartoteka", i, nabarvi(("#2F9E88", "#E5473B", "#F4B52E")[i], .92))
