@@ -12,6 +12,7 @@ os.environ.setdefault("POSTEL_OUT", os.path.join(HERE, "silvestr_out"))
 import gulas_scena as GS          # noqa: E402 – pomůcky pro režii (pózy, jiskry, konfety)
 from gulas_scena import *          # noqa: E402,F403
 from gulas_svet import _arc          # noqa: E402
+from silvestr_krajiny import *          # noqa: E402,F403 – papírové krajiny na roletách
 from vanoce_modely import pletenina          # noqa: E402
 
 random.seed(27)
@@ -77,25 +78,6 @@ PISM.update({"K": (.58, [[(0, 0), (0, 1)], [(.56, 1), (0, .40)], [(.16, .56), (.
              "5": (.56, [[(.52, 1), (.06, 1), (.03, .56)] + _arc(.26, .31, .29, .31, 100, -150, 13)]), "6": (.56, [[(.46, 1)] + _arc(.28, .30, .28, .30, 150, 510, 18)]), "7": (.54, [[(0, 1), (.54, 1), (.18, 0)]]),
              "8": (.56, [_arc(.28, .76, .23, .24, -90, 270, 16) + _arc(.28, .26, .28, .26, 90, 450, 16)[1:]]), "9": (.56, [[(.12, 0)] + _arc(.28, .70, .28, .30, -30, 330, 18)])})
 MODR, RUZ, ZLT, TYR, ORAN, FIAL = "#38B8FF", "#FF3FA0", "#FFC43A", "#22E6C0", "#FF7A2A", "#A26BFF"
-
-# ============================================================================ společné: rekvizity schované, dokud je záběr neukáže
-VSECH, VIDET = [], set()
-
-
-def novy(*obj):
-    for o in obj:
-        o.hide_render = True
-        VSECH.append(o)
-    return obj[0] if len(obj) == 1 else obj
-
-
-def dilek(jm, stav, tl=.004, bevel=0):
-    """Postaví rekvizitu funkcí stav(Obj) a přidá obrys."""
-    g = Obj(jm)
-    stav(g)
-    o = g.done(bevel)
-    return novy(obrys(o, tl) if tl else o)
-
 
 # ============================================================================ ohňostroj
 class Ohen:
@@ -209,272 +191,53 @@ def napis_z_jisker(txt, v=1.):
 ROK27 = napis_z_jisker("2027")
 
 # ============================================================================ rolety: papírové krajiny na plátně, nahoře neon s názvem země a naším časem
-RW, RH, RY, ZTOP = 3.5, 2.95, YG - .32, 3.44                   # šířka, výška, poloha před oknem, strop
-
-
-def michej(L_, u):
-    """Barva z přechodu [(poloha, hex)] v bodě u."""
-    for (a, c), (b, d) in zip(L_, L_[1:]):
-        if u <= b:
-            v = (u - a) / (b - a)
-            x, y = ([int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in (c, d))
-            return "#%02X%02X%02X" % tuple(round(p + (q - p) * v) for p, q in zip(x, y))
-    return L_[-1][1]
-
-
-def pm(jm, c, em=.30):
-    """Barevný papír, zezadu prosvícený."""
-    return mat("z_" + jm, c, .85, em=em)
-
-
-ZLP, ZAR_Z = mat("z_zlato", "#F2B63C", .3, em=.35, metal=.5), mat("z_zarovka", "#FFE3A0", em=3.2)
-
-
-def kopec(g, body, z0, m, y):
-    """Vrstva krajiny vystřižená z papíru: horní okraj podle bodů (x, z), dole rovně."""
-    for (a, b), (c, d) in zip(body, body[1:]):
-        g.poly([(a, y, z0), (c, y, z0), (c, y, d), (a, y, b)], m).poly([(a, y, b), (c, y, d), (c, y + .02, d), (a, y + .02, b)], m)
-
-
-def strom_p(g, x, z, h, nakl, y=-.06, m=0.):
-    """Palma z papíru: kmen do oblouku a lomené listy."""
-    KM, L1, L2 = pm("kmen", "#8A5636"), pm("list", "#2FA36B"), pm("list2", "#1F7F5C")
-    q = lambda u: V((x + nakl * u ** 1.6, y, z + h * u))
-    for i in range(7):
-        g.cyl(q(i / 7), q((i + 1) / 7), .045 * (1 - .06 * i), .052 * (1 - .06 * i), KM, 6)
-    v = q(1)
-    for i, a in enumerate((-20, 18, 60, 104, 142, 176, 205)):
-        d, s_ = V((math.cos(rad(a)), -.25, math.sin(rad(a)) * .55 + .12)), .46 * h / 1.3
-        p = [v + d * s_ * u + V((0, -.02 * i, -.52 * s_ * u * u)) for u in (0, .35, .7, 1.05)]
-        for (b, w1), (c, w2) in zip(zip(p, (.02, .075, .06)), zip(p[1:], (.075, .06, .004))):
-            for sg in (-1, 1):
-                k1, k2 = b + V((0, .02, sg * w1)), c + V((0, .02, sg * w2))
-                g.poly([b, c, k2, k1] if sg < 0 else [b, k1, k2, c], (L1, L2)[(i + (sg > 0)) % 2])
-    for a in (-1, 1):
-        g.ball(v + V((a * .04, -.05, -.05)), (.035,) * 3, KM, 1)
-
-
-def more_p(g, z, m1="#1C6FA8", m2="#2C93C4", y=-.03):
-    for i in range(4):
-        n = 14
-        kopec(g, [(-RW / 2 + RW * j / n, z - .20 * i + .022 * (-1) ** j) for j in range(n + 1)], -RH, pm(f"more{i}{m1}", michej([(0, m2), (1, m1)], i / 3)), y - .022 * i)
-
-
-def z_noc(g):
-    for x, w_, h, c in ((-1.45, .5, 1.25, "#1C2A5E"), (-.95, .42, .85, "#24357A"), (-.5, .45, 1.05, "#1C2A5E"), (0, .5, .75, "#24357A"), (.5, .42, 1.0, "#1C2A5E"), (.98, .46, .8, "#24357A"), (1.45, .5, 1.3, "#1C2A5E")):
-        g.box((x, -.04, -RH + h / 2), (w_, .05, h), pm("dum" + c, c, .5))
-        for i in range(int(h / .2)):
-            for j in (-1, 0, 1):
-                if random.random() < .5:
-                    g.box((x + j * w_ * .28, -.07, -RH + .14 + i * .2), (.06, .01, .08), OKNA[0])
-
-
-def z_kiribati(g):
-    more_p(g, -1.62)
-    P1, P2 = pm("pisek", "#F6DDA2"), pm("pisek2", "#E9C27E")
-    kopec(g, [(-1.75, -1.95), (-1.35, -1.83), (-.95, -1.87), (-.55, -2.05), (.0, -2.42), (.6, -2.55), (1.75, -2.6)], -RH, P1, -.12)
-    kopec(g, [(-1.75, -2.6), (0, -2.52), (.55, -2.18), (.95, -1.98), (1.35, -1.93), (1.75, -1.99)], -RH, P2, -.14)
-    strom_p(g, -1.30, -1.9, 1.15, .30, -.16), strom_p(g, 1.36, -2.0, 1.0, -.26, -.18), strom_p(g, -1.62, -1.95, .8, .10, -.13)
-    g.cyl((.70, -.02, -1.05), (.70, -.04, -1.05), .19, .19, pm("mesic", "#FFF3C8", .9), 14)
-    B1, B2 = pm("lod", "#D8432F"), pm("plachta", "#FFF4DC", .5)       # plachetnice s vahadlem
-    g.box((.15, -.13, -1.83), (.46, .04, .05), B1).box((.15, -.15, -1.93), (.36, .03, .03), B1).poly([(.12, -.15, -1.78), (.42, -.15, -1.76), (.16, -.15, -1.36)], B2).cyl((.13, -.14, -1.82), (.15, -.14, -1.34), .008, .008, B1, 4)
-
-
-def z_samoa(g):
-    more_p(g, -1.70, "#0F5E8C", "#23A0B8")
-    kopec(g, [(-1.75, -1.32), (-1.3, -1.10), (-.8, -1.38), (-.2, -1.72), (0, -1.8)], -1.9, pm("sopka_z", "#1E6B57"), -.02)
-    kopec(g, [(-1.75, -2.20), (-.6, -2.12), (.5, -2.02), (1.75, -1.92)], -RH, pm("pisek", "#F6DDA2"), -.12)
-    ST, ST2, KU = pm("doska", "#D9A048"), pm("doska2", "#B97F33"), pm("kmen", "#8A5636")      # fale: oválná střecha z listí na sloupcích
-    cx, zz = .92, -1.42
-    for i in range(6):
-        g.cyl((cx - .50 + .20 * i, -.16, -2.02), (cx - .50 + .20 * i, -.16, zz), .020, .020, KU, 6)
-    for i, (a, b, z0, z1) in enumerate(((.72, .60, 0, .16), (.62, .46, .15, .30), (.48, .24, .29, .44))):
-        g.poly([(cx - a, -.20 + .01 * i, zz + z0), (cx + a, -.20 + .01 * i, zz + z0), (cx + b, -.14, zz + z1), (cx - b, -.14, zz + z1)], (ST, ST2)[i % 2])
-        for j in range(11):
-            x = cx - a + 2 * a * (j + .5) / 11
-            g.poly([(x - a / 11, -.205 + .01 * i, zz + z0 + .01), (x, -.205 + .01 * i, zz + z0 - .06), (x + a / 11, -.205 + .01 * i, zz + z0 + .01)], (ST, ST2)[i % 2])
-    g.box((cx, -.17, -2.04), (1.16, .10, .05), KU)
-    strom_p(g, -1.38, -2.2, 1.25, .22, -.16), strom_p(g, -.98, -2.2, .85, -.12, -.18)
-    for x, z in ((-.35, -2.32), (.1, -2.42)):                   # ibišky v písku
-        for i in range(5):
-            g.ball((x + .05 * math.cos(1.257 * i), -.15, z + .05 * math.sin(1.257 * i)), (.036, .012, .036), pm("ibisek", "#FF4F7C", .6), 1)
-
-
-def z_tokio(g):
-    F1, F2 = pm("fudzi", "#5B6FB8", .45), pm("snih_p", "#F4F7FF", .55)
-    kopec(g, [(-.1, -2.0), (.55, -1.30), (.72, -1.10), (.98, -1.10), (1.15, -1.32), (1.8, -1.95)], -2.3, F1, -.02)
-    g.poly([(.55, -.045, -1.30), (.68, -.045, -1.40), (.78, -.045, -1.28), (.88, -.045, -1.42), (1.0, -.045, -1.30), (1.15, -.045, -1.32), (.98, -.045, -1.10), (.72, -.045, -1.10)], F2)
-    for i, (x, w_, h) in enumerate(((-1.6, .3, .75), (-.62, .32, .72), (-.25, .3, .95), (.12, .32, .62), (.5, .34, .82), (.92, .32, .6), (1.3, .36, .9), (1.65, .3, .66))):
-        c = ("#31265E", "#43307A")[i % 2]
-        g.box((x, -.07, -RH + h / 2 + .05), (w_, .05, h), pm("tdum" + c, c, .5))
-        for j in range(int(h / .16)):
-            g.box((x, -.10, -RH + .16 + j * .16), (w_ * .72, .008, .05), pm(f"tokno{(i + j) % 3}", (RUZ, MODR, "#FFD36A")[(i + j) % 3], 1.1))
-    C1, C2 = pm("vez_c", "#F2502C", .6), pm("snih_p", "#F4F7FF", .55)      # Tokijská věž
-    X0, Z0, H = -1.12, -RH + .05, 2.0
-    s_ = lambda u: .34 * (1 - u) ** 1.9 + .020
-    for i in range(9):
-        a, b = i / 9, (i + 1) / 9
-        m = C2 if i in (3, 6, 8) else C1
-        for sg in (-1, 1):
-            g.cyl((X0 + sg * s_(a), -.13, Z0 + H * a), (X0 + sg * s_(b), -.13, Z0 + H * b), .020, .018, m, 5)
-            if i < 7:
-                g.cyl((X0 + sg * s_(a), -.13, Z0 + H * a), (X0 - sg * s_(b), -.13, Z0 + H * b), .010, .010, m, 4)
-        g.box((X0, -.13, Z0 + H * a), (2 * s_(a) + .03, .04, .022), m)
-    g.box((X0, -.15, Z0 + H * .40), (.30, .10, .10), C2).box((X0, -.15, Z0 + H * .72), (.12, .08, .07), C2).cyl((X0, -.13, Z0 + H), (X0, -.13, Z0 + H + .14), .010, .004, C1, 5)
-
-
-def z_dubaj(g):
-    for i, (c, y0, a) in enumerate((("#E8A65A", -.03, -1.86), ("#D98A42", -.10, -2.10), ("#C47234", -.16, -2.40))):
-        kopec(g, [(-1.75 + 3.5 * j / 14, a + .12 * math.sin(j * .75 + i * 1.7) + .05 * math.sin(j * 1.9 + i)) for j in range(15)], -RH, pm(f"duna{i}", c), y0)
-    B1, B2 = pm("burdz", "#B9D3F2", .55), pm("burdz2", "#86A9DC", .5)      # Burdž Chalífa: trojlisté stupně ubývají do spirály
-    X0, z = 1.10, -2.0
-    for i in range(13):
-        h, r_ = .115 - .003 * i, .215 * (1 - i / 14.5) ** 1.05 + .012
-        for j in range(3):
-            q = r_ * (1 - .16 * ((i + j) % 3 == 0))
-            a = rad(90 + 120 * j + 12)
-            g.cyl((X0 + q * .52 * math.cos(a), -.10 - q * .4 * abs(math.sin(a)), z), (X0 + q * .52 * math.cos(a), -.10 - q * .4 * abs(math.sin(a)), z + h), q * .55, q * .52, (B1, B2)[(i + j) % 2], 7)
-        z += h
-    g.cyl((X0, -.10, z), (X0, -.10, z + .30), .014, .002, B1, 5)
-    P1 = pm("plachta", "#FFF4DC", .5)                          # hotel-plachta
-    for i in range(6):
-        a, b = i / 6, (i + 1) / 6
-        w_ = lambda u: .30 * math.cos(u * math.pi / 2) ** .8 + .01
-        g.poly([(-1.42, -.08, -1.95 + .85 * a), (-1.42 + w_(a), -.12, -1.95 + .85 * a), (-1.42 + w_(b), -.12, -1.95 + .85 * b), (-1.42, -.08, -1.95 + .85 * b)], (P1, B1)[i % 2])
-    g.cyl((-1.42, -.09, -1.97), (-1.42, -.09, -1.0), .014, .008, B2, 5)
-    V1, V2 = pm("velbl", "#8A4E26"), pm("velbl2", "#D8432F", .5)      # velbloudí karavana
-    for i in range(3):
-        x, zz = -.62 + .46 * i, -2.12 - .02 * i
-        g.ball((x, -.19, zz + .20), (.11, .04, .06), V1, 1).ball((x, -.19, zz + .27), (.045, .035, .045), V1, 1).cyl((x + .09, -.19, zz + .21), (x + .15, -.19, zz + .33), .020, .016, V1, 5).ball((x + .175, -.19, zz + .335), (.040, .022, .022), V1, 1).box((x, -.195, zz + .235), (.09, .085, .05), V2)
-        for sg in (-.07, -.03, .04, .08):
-            g.cyl((x + sg, -.19, zz + .18), (x + sg, -.19, zz + .02), .012, .009, V1, 4)
-
-
-def z_londyn(g):
-    for i, (x, w_, h) in enumerate(((-.9, .5, .62), (-.45, .42, .8), (.0, .45, .58), (.42, .4, .74))):
-        c = ("#3A4A86", "#2C3A70")[i % 2]
-        g.box((x, -.05, -RH + h / 2 + .35), (w_, .04, h), pm("ldum" + c, c, .45))
-    kopec(g, [(-1.75 + 3.5 * j / 14, -2.52 + .02 * (-1) ** j) for j in range(15)], -RH, pm("temze", "#2A5C9A"), -.10)
-    CI, CI2, STR_ = pm("kamen", "#E2B872", .45), pm("kamen2", "#B98A48", .4), pm("strecha", "#3E6A8E", .45)      # Big Ben
-    X0, z0 = 1.12, -2.58
-    g.box((X0, -.12, z0 + .60), (.36, .14, 1.20), CI)
-    for sg in (-1, 0, 1):
-        g.box((X0 + sg * .14, -.195, z0 + .60), (.035, .02, 1.16), CI2)
-    for zz in (.02, .42, .82, 1.19):
-        g.box((X0, -.12, z0 + zz), (.40, .17, .035), CI2)
-    g.box((X0, -.12, z0 + 1.41), (.43, .18, .42), CI).box((X0, -.12, z0 + 1.63), (.47, .20, .04), CI2)
-    for r_, y_, m in ((.185, -.212, CI2), (.165, -.218, pm("cifer", "#FFF8DC", 1.6))):
-        g.cyl((X0, -.20, z0 + 1.41), (X0, y_, z0 + 1.41), r_, r_, m, 16)
-    for a, l in ((30, .085), (0, .135)):                        # jedna hodina po půlnoci
-        g.box((X0 + math.sin(rad(a)) * l / 2, -.224, z0 + 1.41 + math.cos(rad(a)) * l / 2), (.016, .006, l), pm("rucicka", "#20233A", .1), ry=a)
-    for z1, w1, w2, h in ((1.65, .21, .13, .22), (1.87, .10, .10, .10), (1.97, .13, .012, .32)):
-        A_, B_ = [(X0 + a * w1, -.12 + b * w1 * .5, z0 + z1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(X0 + a * w2, -.12 + b * w2 * .5, z0 + z1 + h) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        for i in range(4):
-            g.poly([A_[i], A_[(i + 1) % 4], B_[(i + 1) % 4], B_[i]], STR_)
-    KO = pm("kolo", "#FF6FA8", 1.0)                            # vyhlídkové kolo
-    c = V((-1.18, -.12, -1.72))
-    for i in range(20):
-        a, b = 2 * math.pi * i / 20, 2 * math.pi * (i + 1) / 20
-        p, q = c + V((math.cos(a), 0, math.sin(a))) * .50, c + V((math.cos(b), 0, math.sin(b))) * .50
-        g.cyl(p, q, .014, .014, KO, 5)
-        if i % 2 == 0:
-            g.cyl(c, p, .004, .004, KO, 3).ball(p + V((0, -.02, 0)), (.030,) * 3, pm("kabina", "#FFE9B0", 1.4), 1)
-    for sg in (-1, 1):
-        g.cyl(c, c + V((sg * .24, 0, -.80)), .018, .022, pm("snih_p", "#F4F7FF", .55), 5)
-
-
-def z_azory(g):
-    more_p(g, -1.98, "#0E4E8A", "#2A7FC0")
-    Z1, Z2 = pm("sopka1", "#3FA35A", .4), pm("sopka2", "#2C7F4C", .4)
-    kopec(g, [(-1.75, -1.85), (-1.2, -1.50), (-.62, -1.22), (-.30, -1.05), (-.18, -1.12), (.18, -1.12), (.30, -1.05), (.66, -1.25), (1.2, -1.55), (1.75, -1.9)], -2.2, Z1, -.02)
-    for a, b, c in ((-1.2, -.62, -1.62), (.3, .9, -1.45), (-.4, .2, -1.55)):
-        g.poly([(a, -.045, c - .35), ((a + b) / 2, -.045, c), (b, -.045, c - .35)], Z2)
-    kopec(g, [(-1.75, -1.98), (-1.0, -1.90), (-.2, -1.99), (.6, -1.88), (1.3, -1.96), (1.75, -1.9)], -2.25, Z2, -.045)
-    for x in (-1.0, -.55, .5, .95, 1.3):                        # bílé domky
-        g.box((x, -.075, -1.98), (.13, .04, .10), pm("snih_p", "#F4F7FF", .55)).poly([(x - .085, -.10, -1.93), (x + .085, -.10, -1.93), (x, -.10, -1.85)], pm("vez_c", "#F2502C", .6))
-    W1, W2 = pm("velryba", "#3B5FA8", .4), pm("velryba2", "#D9E6F6", .5)      # vorvaň
-    c = V((.62, -.16, -2.42))
-    g.ball(c, (.40, .06, .15), W1, 2).ball(c + V((-.05, -.02, -.05)), (.33, .055, .09), W2, 1).cyl(c + V((.34, 0, .02)), c + V((.52, 0, .16)), .05, .02, W1, 6).poly([c + V((.50, -.01, .14)), c + V((.70, -.01, .24)), c + V((.58, -.01, .30))], W1).poly([c + V((.50, -.01, .14)), c + V((.50, -.01, .32)), c + V((.58, -.01, .30))], W1).ball(c + V((-.24, -.06, .03)), (.014,) * 3, pm("rucicka", "#20233A", .1), 1)
-    for i in range(5):
-        a = rad(90 + (i - 2) * 22)
-        g.cyl(c + V((-.18, 0, .14)), c + V((-.18 + .20 * math.cos(a), 0, .14 + .22 * math.sin(a))), .012, .003, pm("plachta", "#FFF4DC", .5), 4)
-
-
-def z_tallinn(g):
-    S1 = pm("snih_p", "#F4F7FF", .55)
-    kopec(g, [(-1.75, -1.55), (-.9, -1.42), (0, -1.62), (.9, -1.40), (1.75, -1.58)], -2.2, pm("tkopec", "#3E4F92", .45), -.02)
-    KA, KA2, CE, CE2, OK = pm("hradba", "#D8CDB8", .42), pm("hradba2", "#A99C86", .4), pm("kuzel", "#D8432F", .5), pm("kuzel2", "#A82E22", .45), pm("okno_z", "#FFC45A", 1.8)
-    g.box((0, -.08, -2.42), (3.5, .06, .62), KA2)              # hradba s cimbuřím
-    for i in range(18):
-        g.box((-1.66 + i * .195, -.09, -2.07), (.11, .08, .10), KA2).box((-1.66 + i * .195, -.09, -2.01), (.12, .09, .025), S1)
-    for x, r_, h, k_ in ((-1.30, .24, 1.05, .55), (-.62, .19, .85, .46), (.62, .19, .90, .48), (1.28, .25, 1.18, .60)):      # kulaté věže s červenými kužely
-        z0 = -RH + .1
-        g.cyl((x, -.18, z0), (x, -.18, z0 + h), r_, r_ * .95, KA, 11).cyl((x, -.18, z0 + h - .06), (x, -.18, z0 + h), r_ * 1.10, r_ * 1.12, KA2, 11)
-        g.cyl((x, -.18, z0 + h), (x, -.18, z0 + h + k_), r_ * 1.22, .004, CE, 11).cyl((x, -.18, z0 + h - .005), (x, -.18, z0 + h + .03), r_ * 1.25, r_ * 1.20, S1, 11)
-        g.cyl((x, -.18, z0 + h + k_ * .80), (x, -.18, z0 + h + k_ * 1.0), r_ * .26, .004, S1, 11).cyl((x, -.18, z0 + h + k_), (x, -.18, z0 + h + k_ + .10), .006, .004, CE2, 4)
-        for zz, a in ((.45, -8), (.72, 9)):
-            g.box((x + r_ * a * .03, -.18 - r_ * .985, z0 + h * zz), (.050, .02, .10), OK)
-    kopec(g, [(-1.75 + 3.5 * j / 14, -2.58 + .05 * math.sin(j * 1.3)) for j in range(15)], -RH, S1, -.46)
-    for x, h in ((-.98, .55), (-.05, .66), (.24, .44), (.95, .56)):      # zasněžené smrčky
-        for i in range(3):
-            z0 = -2.62 + h * .27 * i
-            g.cyl((x, -.36, z0), (x, -.36, z0 + h * .42), h * (.24 - .06 * i), .004, pm("smrk", "#1F6B52", .35), 7).cyl((x, -.36, z0 + h * .22), (x, -.36, z0 + h * .425), h * (.125 - .03 * i), .004, S1, 7)
-
-
-def z_mexiko(g):
-    kopec(g, [(-1.75, -1.75), (-1.2, -1.60), (-.4, -1.80), (.6, -1.62), (1.75, -1.82)], -2.3, pm("mhory", "#8A3F7E", .5), -.02)
-    kopec(g, [(-1.75, -2.18), (-.5, -2.10), (.6, -2.16), (1.75, -2.08)], -RH, pm("mzem", "#D98A42"), -.05)
-    P1, P2 = pm("pyr", "#F0C46C", .45), pm("pyr2", "#C98F3E", .42)      # stupňovitá pyramida se schodištěm
-    X0, z = .98, -2.18
-    for i in range(7):
-        w_ = .70 - .078 * i
-        g.box((X0, -.14, z + .055), (2 * w_, .16 - .01 * i, .11), (P1, P2)[i % 2])
-        z += .11
-    g.box((X0, -.14, z + .085), (.32, .12, .17), P1).box((X0, -.14, z + .18), (.37, .14, .03), P2).box((X0, -.205, z + .07), (.09, .01, .13), pm("rucicka", "#20233A", .1))
-    g.poly([(X0 - .15, -.27, -2.18), (X0 + .15, -.27, -2.18), (X0 + .10, -.215, z), (X0 - .10, -.215, z)], P1)
-    for i in range(8):
-        g.box((X0, -.262 + .006 * i, -2.14 + .095 * i), (.27 - .008 * i, .02, .018), P2)
-    A1, A2 = pm("agave", "#3FA36B", .4), pm("agave2", "#2B7F6A", .4)
-    for x, h in ((-1.25, .75), (-.72, .42)):                    # saguaro a agáve
-        if h > .5:
-            g.cyl((x, -.16, -2.5), (x, -.16, -2.5 + 1.15), .085, .080, A1, 8).ball((x, -.16, -1.35), (.080, .080, .06), A1, 1)
-            for sg, z0 in ((-1, -1.95), (1, -1.80)):
-                g.cyl((x, -.16, z0), (x + sg * .22, -.16, z0), .05, .05, A2, 7).ball((x + sg * .22, -.16, z0), (.055,) * 3, A2, 1).cyl((x + sg * .22, -.16, z0), (x + sg * .22, -.16, z0 + .32), .052, .046, A2, 7).ball((x + sg * .22, -.16, z0 + .32), (.046, .046, .04), A2, 1)
-        else:
-            for i in range(9):
-                a = rad(20 + 140 * i / 8)
-                g.poly([(x - .05, -.18, -2.42), (x + h * .9 * math.cos(a), -.16, -2.42 + h * math.sin(a)), (x + .05, -.18, -2.42)], (A1, A2)[i % 2])
-    for r_, z0 in ((0, -1.02), (1, -1.12)):                     # vystřihované praporky
-        for i in range(9):
-            x = -1.6 + i * .40 + .1 * r_
-            c = (RUZ, "#FFC43A", "#22C6A0", "#A26BFF", "#FF7A2A")[(i + 2 * r_) % 5]
-            zz = z0 - .10 * math.sin(math.pi * (i + .5) / 9) - (0 if r_ == 0 else 0)
-            if r_ == 0:
-                g.poly([(x - .16, -.08, zz), (x + .16, -.08, zz), (x + .16, -.08, zz - .20), (x + .08, -.08, zz - .25), (x, -.08, zz - .20), (x - .08, -.08, zz - .25), (x - .16, -.08, zz - .20)][::-1], pm("prap" + c, c, .8))
+RY, ZTOP = YG - .32, 3.44                                      # poloha před oknem, strop
+SOUHV = (((-1.62, -.56), (-1.54, -.47), (-1.46, -.52), (-1.40, -.63), (-1.42, -.78), (-1.28, -.82), (-1.23, -.68)), ((1.20, -.80), (1.29, -.66), (1.39, -.79), (1.48, -.62), (1.60, -.74)))      # Velký vůz a Kasiopeja
 
 
 class Roleta:
-    """Plátno s krajinou, zlatým lemem, žárovkami a neonem; u = 0 srolovaná nad stropem, 1 stažená."""
+    """Světelný box s vrstvenou krajinou, zlatým rámem, běžícími žárovkami a neonem; u = 0 srolovaná nad stropem, 1 stažená."""
     def __init__(self, jm, nebe, stav, nadpis, cas, b1, b2, v1=.36):
         g = Obj("Z_" + jm)
-        n = 14
-        for i in range(n):                                     # nebe z papírových pruhů s cik-cak okrajem
-            m = mat(f"z_nebe_{jm}{i}", michej(nebe, i / (n - 1)), .9, em=.62)
-            z0, z1 = -RH * i / n, -RH * (i + 1) / n
-            p = [(-RW / 2 + RW * j / 10, .0 - .0015 * (n - i), z1 - .035 * (j % 2)) for j in range(11)]
-            g.poly([(RW / 2, -.0015 * (n - i), z0 + (.5 if i == 0 else 0)), (-RW / 2, -.0015 * (n - i), z0 + (.5 if i == 0 else 0))] + p, m)
-        q = random.Random(jm)
-        for i in range(34):                                    # hvězdičky
-            x, z = q.uniform(-1.65, 1.65), q.uniform(-1.35, -.04)
-            hvezda(g, *((.030, .009) if i % 4 else (.050, .013)), .004, ZLP if i % 3 else ZAR_Z, T(x, -.026, z), 4)
-        stav(g)
+        n, q = 20, random.Random(jm)
+        for i in range(n):                                     # nebe z papírových pruhů, okraj do vlnek, na hraně střihu světlo
+            c = michej(nebe, i / (n - 1))
+            m, ml = P_(c, .62), P_(mich(c, "#FFF4DC", .16), .70)
+            z0, z1, f, k_ = -RH * i / n, -RH * (i + 1) / n, q.uniform(1.6, 2.6), q.uniform(0, 6)
+            B = [(-RW / 2 + RW * j / 40, z1 - .030 * math.sin(f * (-RW / 2 + RW * j / 40) + k_) - .016 * abs(math.sin(7 * RW * j / 40 + k_))) for j in range(41)]
+            y = -.0010 * (n - i)
+            g.poly([(RW / 2, y, z0 + (.5 if i == 0 else .06)), (-RW / 2, y, z0 + (.5 if i == 0 else .06))] + [(x, y, z) for x, z in B], m)
+            for (a, b), (c_, d) in zip(B, B[1:]):
+                g.poly([(a, y - .0004, b), (c_, y - .0004, d), (c_, y - .0004, d + .007), (a, y - .0004, b + .007)], ml)
+        for i in range(90):                                    # hvězdičky: cípaté zlaté, žárovičky a drobný prach
+            x, z = q.uniform(-1.68, 1.68), -.03 - 1.30 * q.random() ** 1.3
+            if i % 3 or (abs(x) < 1.22 and -1.0 < z):          # za nápisem jen drobný prach, ať se dobře čte
+                kotouc(g, x, -.0235, z, q.uniform(.004, .008), P_("#FFF1C4", .9), 6)
+            else:
+                hvezda(g, *((.030, .008) if i % 2 else (.052, .012)), .003, ZLP if i % 2 else ZAR_Z, T(x, -.026, z), 4)
+        for S_ in SOUHV:                                       # souhvězdí spojená zlatou nitkou
+            for (a, b), (c, d) in zip(S_, S_[1:]):
+                e = V((c - a, 0, d - b)).normalized() * .024
+                g.cyl((a + e.x, -.024, b + e.z), (c - e.x, -.024, d - e.z), .0022, .0022, ZLP, 3)
+            for a, b in S_:
+                hvezda(g, .026, .010, .004, ZAR_Z, T(a, -.027, b), 5)
+        self.zive = stav(g)
+        for sg in (-1, 1):                                     # rám: zlatý profil, tmavá drážka, vnitřní lišta, rohové vějíře a běžící žárovky
+            g.box((sg * RW / 2, -.030, -RH / 2 + .25), (.050, .090, RH + .5), ZLP).box((sg * (RW / 2 - .048), -.040, -RH / 2 + .25), (.046, .050, RH + .5), P_("#1A1440", .12)).box((sg * (RW / 2 - .078), -.046, -RH / 2 + .25), (.014, .062, RH + .5), ZLP)
+            for i in range(28):
+                g.ball((sg * (RW / 2 - .048), -.070, -.06 - i * .105), (.017,) * 3, (ZAR_Z, ZAR_Z2)[i % 2], 1)
+            for j, (r_, c) in enumerate(((.30, ZLP), (.27, P_("#2A1E5E", .30)), (.21, ZLP), (.185, P_("#3B2A80", .34)), (.12, ZLP), (.095, P_("#FF9A5C", .8)))):
+                x0, z0 = sg * (RW / 2 - .085), -RH + .02
+                g.poly([(x0, -.350 - .002 * j, z0)] + [(x0 - sg * r_ * math.cos(math.pi / 2 * a / 8), -.350 - .002 * j, z0 + r_ * math.sin(math.pi / 2 * a / 8)) for a in range(9)], c)
+            for a in range(1, 8):
+                b = math.pi / 2 * a / 8
+                g.cyl((sg * (RW / 2 - .085) - sg * .12 * math.cos(b), -.364, -RH + .02 + .12 * math.sin(b)), (sg * (RW / 2 - .085) - sg * .27 * math.cos(b), -.364, -RH + .02 + .27 * math.sin(b)), .0035, .0035, ZLP, 3)
+        g.box((0, -.20, -RH - .005), (RW + .04, .37, .030), ZLP).box((0, -.392, -RH - .012), (RW + .04, .020, .062), DR2)
+        for i in range(34):
+            g.ball((-1.70 + .103 * i, -.408, -RH - .012), (.015,) * 3, (ZAR_Z, ZAR_Z2)[i % 2], 1)
+        g.cyl((-RW / 2 - .10, -.20, -RH - .055), (RW / 2 + .10, -.20, -RH - .055), .040, .040, DR2, 9)
         for sg in (-1, 1):
-            g.box((sg * RW / 2, -.02, -RH / 2 + .25), (.05, .05, RH + .5), ZLP)
-            for i in range(15):
-                g.ball((sg * RW / 2, -.055, -.10 - i * .20), (.026,) * 3, ZAR_Z, 1)
-        g.cyl((-RW / 2 - .10, -.03, -RH - .02), (RW / 2 + .10, -.03, -RH - .02), .040, .040, DR2, 9)
-        for sg in (-1, 1):
-            g.ball((sg * (RW / 2 + .13), -.03, -RH - .02), (.06,) * 3, ZLP, 1)
+            g.ball((sg * (RW / 2 + .13), -.20, -RH - .055), (.06,) * 3, ZLP, 1)
         self.o = novy(g.done())
         self.o.visible_shadow = True
         self.o.visible_diffuse = False
@@ -485,16 +248,22 @@ class Roleta:
         novy(self.z[0])
         self.b1, self.b2 = b1, b2
 
-    def set(self, u, jas=1., x=0., y=RY, nakl=0., t=0.):
+    def set(self, u, jas=1., x=0., y=RY, nakl=0., t=0., svit=True):
+        """svit=False: jen krajina bez neonu (když by nápis překážel nebo se kryl s vedlejší roletou)."""
         z = ZTOP + (1 - u) * (RH + .25)
         X = T(x, y, z) @ Ry(nakl).to_4x4()
         self.X, self.o.matrix_world = X, X
+        for m, f_ in ((ZAR_Z, 0), (ZAR_Z2, math.pi)):          # žárovky se střídají
+            bsdf(m).inputs["Emission Strength"].default_value = 2.0 + 1.6 * math.sin(t * 9 + f_)
+        L_ = [self.o] + [o for f_ in self.zive for o in f_(t, X)]
+        if not svit:
+            return L_
         for o, s_, zz in self.neony:
-            o.matrix_world = X @ T(0, -.34, zz)
+            o.matrix_world = X @ T(0, -.37, zz)
             s_.default_value = .03 + 1.9 * jas * (1 + .05 * math.sin(t * 31))
-        self.z[0].matrix_world = X @ T(0, -.30, -.52) @ zv(1.7, 1, .72)
+        self.z[0].matrix_world = X @ T(0, -.33, -.52) @ zv(1.7, 1, .72)
         self.z[1].default_value = .20 * jas
-        return [self.o, self.z[0]] + [o for o, *_ in self.neony]
+        return L_ + [self.z[0]] + [o for o, *_ in self.neony]
 
     def ohne(self, t, t0, perioda=.52, sila=2.6, mista=((-1.22, -1.02), (1.24, -.92), (-.30, -1.22), (1.30, -.22), (-1.34, -.30))):
         """Blikající ohňostroj z LED proužků: od času t0 bouchají světlice jedna za druhou."""
@@ -514,10 +283,55 @@ NEBE = dict(noc=[(0, "#0B1440"), (.5, "#1C2E7C"), (1, "#4A4FA8")], trop=[(0, "#0
             tokio=[(0, "#160E3E"), (.45, "#4B1F78"), (.7, "#C03A90"), (1, "#FF8FA8")], dubaj=[(0, "#0F1748"), (.45, "#3C3F8E"), (.62, "#D9707A"), (1, "#FFB45A")], londyn=[(0, "#0C1638"), (.6, "#2B4482"), (1, "#7F93C4")],
             azory=[(0, "#0A1F4C"), (.5, "#1F5E9A"), (1, "#7CC4DC")], tallinn=[(0, "#0B1540"), (.35, "#1E3F8A"), (.55, "#2FA09A"), (.7, "#6A5FC0"), (1, "#B9B4EC")], mexiko=[(0, "#2A0F4A"), (.4, "#8E2A78"), (.62, "#F2614A"), (1, "#FFC45A")])
 ROL = {a: Roleta(a, NEBE[b], c, *d) for a, b, c, d in (
-    ("noc", "noc", z_noc, ("2027", "0:00", RUZ, ZLT, .46)), ("kiribati", "trop", z_kiribati, ("KIRIBATI", "11:00", TYR, ZLT)), ("samoa", "samoa", z_samoa, ("SAMOA", "12:00", ZLT, RUZ, .42)),
-    ("tokio", "tokio", z_tokio, ("TOKIO", "16:00", RUZ, MODR, .42)), ("dubaj", "dubaj", z_dubaj, ("DUBAJ", "21:00", ZLT, TYR, .42)), ("tallinn", "tallinn", z_tallinn, ("TALLINN", "23:00", MODR, ZLT, .38)),
-    ("londyn", "londyn", z_londyn, ("LONDÝN", "1:00", RUZ, MODR, .38)), ("azory", "azory", z_azory, ("AZORY", "2:00", TYR, ORAN, .42)), ("mexiko", "mexiko", z_mexiko, ("MEXIKO", "7:00", RUZ, ZLT, .40)))}
-TRUHLIK = Obj("B_truhlik").box((0, RY - .03, STR - .06), (RW + .5, .34, .14), DR2).done(.01)      # krabice u stropu, ze které rolety padají
+    ("noc", "noc", KRAJINY["noc"], ("2027", "0:00", RUZ, ZLT, .46)), ("kiribati", "trop", KRAJINY["kiribati"], ("KIRIBATI", "11:00", TYR, ZLT)), ("samoa", "samoa", KRAJINY["samoa"], ("SAMOA", "12:00", ZLT, RUZ, .42)),
+    ("tokio", "tokio", KRAJINY["tokio"], ("TOKIO", "16:00", RUZ, MODR, .42)), ("dubaj", "dubaj", KRAJINY["dubaj"], ("DUBAJ", "21:00", ZLT, TYR, .42)), ("tallinn", "tallinn", KRAJINY["tallinn"], ("TALLINN", "23:00", MODR, ZLT, .38)),
+    ("londyn", "londyn", KRAJINY["londyn"], ("LONDÝN", "1:00", RUZ, MODR, .38)), ("azory", "azory", KRAJINY["azory"], ("AZORY", "2:00", TYR, ORAN, .42)), ("mexiko", "mexiko", KRAJINY["mexiko"], ("MEXIKO", "7:00", RUZ, ZLT, .40)))}
+# krabice u stropu, ze které rolety padají: sametově modrá světelná tabule s přáním
+_g = Obj("B_truhlik").box((0, RY - .20, STR - .03), (RW + .5, .62, .06), DR2).box((0, RY - .50, 3.395), (RW + .5, .035, .21), P_("#1E2A7A", .24))
+for z_ in (3.290, 3.496):
+    _g.box((0, RY - .512, z_), (RW + .5, .050, .016), ZLP)
+for i in range(38):
+    for z_ in (3.311, 3.476):
+        _g.ball((-1.94 + .105 * i, RY - .530, z_), (.0135,) * 3, (ZAR_Z, ZAR_Z2)[i % 2], 1)
+for sg in (-1, 1):
+    hvezda(_g, .075, .030, .012, ZLP, T(sg * 1.36, RY - .530, 3.393)), hvezda(_g, .050, .020, .010, ZLP, T(sg * 1.56, RY - .530, 3.393)), hvezda(_g, .034, .014, .010, ZLP, T(sg * 1.71, RY - .530, 3.393))
+TRUHLIK = _g.done()
+PRANI = napis("B_prani", "ŠŤASTNÝ NOVÝ ROK", .185, (0, RY - .522, 3.390), P_("#FFD36A", 1.5))
+# světýlka na šňůrách vedou pohled po trámech k oknu, mezi nimi visí papírové koule a hvězdy
+_g = Obj("B_svetylka")
+_b = [mat(f"s_zar{i}", c, .4, em=2.6) for i, c in enumerate(("#FFD79A", "#FFB45A", "#FFE9C4"))]
+for m in _b:
+    m.cycles.emission_sampling = "NONE"
+for j, x in enumerate((-2.1, -1.26, -.42, .42, 1.26, 2.1)):
+    for k_ in range(4):
+        a, b = V((x, 1.70 - 1.15 * k_, 3.40)), V((x + .10 * (-1) ** (j + k_), 1.70 - 1.15 * (k_ + 1), 3.40))
+        p_ = lambda u: a + (b - a) * u - V((0, 0, .62 * u * (1 - u)))
+        for i in range(10):
+            _g.cyl(p_(i / 10), p_((i + 1) / 10), .0045, .0045, DR2, 3)
+        for i in range(8):
+            c = p_((i + .5) / 8)
+            _g.cyl(c, c - V((0, 0, .030)), .011, .011, P_("#241F3C", .1), 5).ball(c - V((0, 0, .052)), (.022, .022, .028), _b[(i + j + k_) % 3], 1)
+SVETYLKA = _g.done()
+_g = Obj("B_lampiony")
+for i, (x, y, z_, r_, c) in enumerate(((-1.50, .95, 3.05, .19, "#F0357F"), (-1.02, .10, 3.18, .125, "#F2B63C"), (1.52, .85, 3.06, .19, "#1FA7B8"), (1.06, .0, 3.17, .130, "#7A55E8"), (-.60, 1.15, 3.22, .105, "#2E7BE8"), (.64, 1.10, 3.20, .110, "#F0357F"), (-1.95, .2, 2.96, .16, "#1FA7B8"), (1.98, .25, 2.98, .16, "#F2B63C"))):
+    n = 18                                                     # papírová koule skládaná z plátků
+    m1, m2 = P_(c, .50), P_(mich(c, "#1A1040", .35), .36)
+    P = [(r_ * math.sin(math.pi * a / 9) + .004, -r_ * math.cos(math.pi * a / 9)) for a in range(10)]
+    for a in range(n):
+        for (r0, h0), (r1, h1) in zip(P, P[1:]):
+            f = [2 * math.pi * (a + d_) / n for d_ in (0, .5, 1)]
+            q_ = [[(x + r3 * k_ * math.cos(b), y + r3 * k_ * math.sin(b), z_ + h3) for b, k_ in zip(f, (.86, 1., .86))] for r3, h3 in ((r0, h0), (r1, h1))]
+            _g.poly([q_[0][0], q_[0][1], q_[1][1], q_[1][0]], m1).poly([q_[0][1], q_[0][2], q_[1][2], q_[1][1]], m2)
+    _g.cyl((x, y, z_ + r_), (x, y, STR), .004, .004, ZLP, 4).cyl((x, y, z_ + r_ - .01), (x, y, z_ + r_ + .02), .022, .016, ZLP, 8)
+    for a in range(7):                                         # střapec
+        _g.cyl((x, y, z_ - r_), (x + .020 * math.cos(a * .9), y + .020 * math.sin(a * .9), z_ - r_ - .11), .004, .003, ZLP, 3)
+for x, y, z_, r_ in ((-.30, .35, 3.24, .13), (.34, .30, 3.23, .13), (0., -.75, 3.30, .11), (-1.45, -.55, 3.20, .13), (1.48, -.6, 3.20, .13)):      # svítící hvězdy
+    for i in range(4):
+        hvezda(_g, r_, r_ * .40, r_ * .22, P_(("#FFE08A", "#FFC43A")[i % 2], .95), T(x, y, z_) @ Rz(45 * i).to_4x4(), 6)
+    _g.cyl((x, y, z_ + r_), (x, y, STR), .003, .003, ZLP, 3)
+LAMPIONY = _g.done()
+for o in (TRUHLIK, PRANI, SVETYLKA, LAMPIONY):
+    o.visible_diffuse = False
 
 
 def pad(t, t0, dl=.30):
@@ -598,14 +412,13 @@ def glob(t, kde, ot, sila=0., z=1.):
     return [GLOB, GLOB_Z, PULN] + GLOB_DO
 
 
-# ============================================================================ byt převlečený na Silvestra: město níž, ať je vidět nebe; strop a stěny do půlnoční modré
-for o in [O["M_mesto"], *VYV]:
-    o.location.z -= 9.5
+# ============================================================================ byt převlečený na Silvestra: strop a stěny do půlnoční modré
+M_PRAHA = praha()                                              # místo paneláků zasněžené Staré Město a Hradčany
 _st = O["B_steny"]
 _st.data.materials.append(mat("s_strop", "#262B5E", .8)), _st.data.materials.append(povrch(mat("s_zed", "#233066"), 26, barva=.07, relief=.15))
 for f in _st.data.polygons:
     f.material_index = len(_st.data.materials) - (2 if f.center.z > STR - .2 and abs(f.normal.z) > .5 else 1)
-bsdf(LEDP).inputs["Emission Color"].default_value, bsdf(LEDP).inputs["Emission Strength"].default_value = srgb("#FFB23E"), 1.5
+bsdf(LEDP).inputs["Emission Color"].default_value, bsdf(LEDP).inputs["Emission Strength"].default_value = srgb("#8A4FD8"), .30      # pásky ve stropě jen tlumeně, hlavní jsou světýlka
 SLUNCE = novy(Obj("M_slunce").ball((-7.5, 60, 13.5), (3.4,) * 3, mat("m_slunce", "#FFE9A8", em=5.), 3).done())
 _g = Obj("M_mraky")
 for x, z, v in ((4.5, 12.5, 1.), (-14, 17, 1.2), (12, 18.5, 1.3), (-2, 20, .8)):
@@ -632,6 +445,8 @@ def den(u):
         b = srgb(("#E7C9A4", "#D5B79C", "#C9C3C4", "#BCC8DA", "#C3D4EA", "#CFE0F2", "#D9E8F6")[int(m.name.split(".")[0][-1]) % 7])
         bsdf(m).inputs["Emission Color"].default_value = [x + (y - x) * u for x, y in zip(a, b)]
         bsdf(m).inputs["Emission Strength"].default_value = .75 + .20 * u
+    for m, (a, b, c, d) in VENKU.items():
+        bsdf(m).inputs["Emission Color"].default_value, bsdf(m).inputs["Emission Strength"].default_value = [x + (y - x) * u for x, y in zip(a, b)], c + (d - c) * u
     for m, v in OKN_N:
         bsdf(m).inputs["Emission Strength"].default_value = v * (1 - .7 * u)
     bsdf(SNH).inputs["Emission Strength"].default_value = SNH_N + .75 * u
@@ -663,7 +478,7 @@ def bod_svetlo(poz, e, barva="#FFC070"):
 
 
 # ============================================================================ co je kdy vidět
-STALE = [o for o in BYT + [TRUHLIK] if o.name.split("_")[0] in ("B", "M") and o.name.split(".")[0] not in ("M_cedule", "B_obrazky")]
+STALE = [o for o in BYT if o.name.split("_")[0] in ("B", "M") and o.name.split(".")[0] not in ("M_cedule", "B_obrazky", "M_mesto", "M_vyvesni")] + [TRUHLIK, PRANI, SVETYLKA, LAMPIONY, M_PRAHA, *KOURI]
 STALE += [o for o in sc.objects if o.type in ("MESH", "CURVE") and o.name.split("_")[0] == "O" and o.name.split(".")[0] in ("O_strom", "O_ozdoby", "O_svetylka", "O_darky")]
 for o in sc.objects:                                           # vše ostatní z minulých filmů pryč
     if o.type in ("MESH", "CURVE", "FONT") and o not in STALE and o not in VSECH:
@@ -697,7 +512,7 @@ def ukaz(L_):                                                  # noqa: F811 – 
 
 def okoli(t, u=0.):
     """Co žije pořád: sníh za oknem, denní doba (u = 1 dopoledne)."""
-    snezi(t)
+    snezi(t), kouri_se(t)
     den(u)
     SLUNCE.hide_render = MRAKY.hide_render = u < .5
     KAUST_W.default_value = t * .35
