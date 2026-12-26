@@ -119,6 +119,7 @@ def zakladni():
     for q in LIDE:
         if q is not A:
             q.arm.matrix_world = LEZI_I
+    PLACHTA.zpet()
 
 
 # ============================================================================ 1) odpočet: tři, dva, jedna a půlnoc… o jedenácté dopoledne
@@ -499,7 +500,6 @@ def hostina2():
 
 
 def S10(t):
-    PLACHTA.zpet()
     dop = sum(dozniva(t, a + .16, .012, 9, 10) for a, _ in PADA) + dozniva(t, T_PLAC, .05, 7, 7)
     kamera(k(t, (C[12], (0, -3.75, 1.52)), (19.5, (0, -3.35, 1.48), "l"), (T_PLAC + .1, (0, -3.10, 1.80)), (C[13], (.05, -2.90, 1.78), "l")), k(t, (C[12], (0, -.3, 1.60 + dop)), (19.6, (0, -.3, 1.58 + dop)), (T_PLAC + .15, (.03, -.95, 1.04 + dop)), (C[13], (.05, -.95, 1.00 + dop))), 46)
     posl, pred, a_ = "dubaj", None, 0.                         # rolety padají jedna přes druhou; vidět je poslední a pod ní ta předchozí
@@ -615,7 +615,6 @@ def S12(t):
         a, b = JS.dlan(".L"), JS.dlan(".R")
         rek += provaz(p.x, p.y, p.z + .02, .0, 1.4) + lano(1, b, (-1.02, 1.6, STR)) + lano(2, a, b) + lano(3, (a.x - .05, a.y + .06, .25), a)
         rek += ROL["azory"].set(max(.001, u), nakl=nk, t=t) + [cepicka(JS, .55), cepicka(K, .08)]
-        PLACHTA.zpet() if u < .01 else None
         scena((JS, K), rek, bez=("O_",))
         ukaz(ROL["azory"].ohne(t, 25.10, .24) if t > 25.1 else [])
     else:
