@@ -612,19 +612,19 @@ class Perina:
         F_ = [(a, a + 1, a + nx + 2, a + nx + 1) for j in range(ny) for i in range(nx) for a in (j * (nx + 1) + i,)]
         Mi = [((i // 6 + j // 6) % 2) for j in range(ny) for i in range(nx)]
         hv, n0, q = [], (nx + 1) * (ny + 1), random.Random(jm_)
-        S_, V_ = [], []
+        H_ = []
         for j in range(7):
             for i in range(11):
                 s0, v0, a0 = -1.22 + 2.44 * i / 10 + .11 * (j % 2), .07 + .86 * j / 6, q.uniform(0, 6)
                 for a in range(10):
                     r_ = (.052, .021)[a % 2]
-                    S_.append(s0 + r_ * math.sin(a0 + a * math.pi / 5)), V_.append((v0, r_ * math.cos(a0 + a * math.pi / 5)))
-                S_.append(s0), V_.append((v0, 0))
+                    H_.append((s0, v0, r_ * math.sin(a0 + a * math.pi / 5), r_ * math.cos(a0 + a * math.pi / 5)))
+                H_.append((s0, v0, 0, 0))
                 b = n0 + 11 * (j * 11 + i)
                 hv += [(b + 10, b + (a + 1) % 10, b + a) for a in range(10)]
-        self.hs, self.hv = np.array(S_), np.array(V_)
+        self.hv = np.array(H_).T                               # střed hvězdy na peřině a posun cípu v rovině látky
         self.me = bpy.data.meshes.new(jm_)
-        self.me.from_pydata([(0, 0, -50)] * (n0 + len(S_)), [], F_ + hv)
+        self.me.from_pydata([(0, 0, -50)] * (n0 + len(H_)), [], F_ + hv)
         for c in (c1, c2, ch):
             self.me.materials.append(c)
         self.me.materials.append(bpy.data.materials["obrys"])
@@ -634,18 +634,26 @@ class Perina:
 
     def set(self, hrb, y1, y0=PY0 - .05, vlna=0., zvln=0.):
         """hrb(x, y) = výška (numpy), y1 = kam peřina sahá k hlavám, vlna = výška hřebene na jejím kraji (když letí)."""
-        def f(s, y, off):
+        def f(s, y):
             x = np.clip(s, -self.sir, self.sir)
             pres = np.abs(s) - self.sir
             z = hrb(x, y) + vlna * np.exp(-((y - y1) / .20) ** 2) * (1 - .5 * (x / 1.1) ** 2) + .006 * np.sin(x * 21 + y * 9 + zvln) * np.sin(y * 17)
             z = np.where(pres > 0, np.maximum(z - pres * .96, .10), z)
             x = x + np.sign(s) * np.where(pres > 0, .035 + .05 * np.minimum(1, pres * 3) + .018 * np.sin(y * 19) * np.minimum(1, pres * 4), 0)
-            return np.stack([PX + x, y, z + off], -1)
+            return np.stack([PX + x, y, z], -1)
         yy = y0 + self.Vv * (y1 - y0)
-        A_ = f(self.S, yy, 0).reshape(-1, 3)
-        A2 = f(self.hs, y0 + self.hv[:, 0] * (y1 - y0) + self.hv[:, 1], .007)
-        prs = np.abs(self.hs) > self.sir                       # hvězdy na bocích odsadit do strany, ne nahoru
-        A2[prs, 0] += np.sign(self.hs[prs]) * .010
+        A_ = f(self.S, yy).reshape(-1, 3)
+        s, v, dx, dy = self.hv                                 # hvězdy leží v tečné rovině látky, aby se na strmých bocích nenatahovaly
+        y, h = y0 + v * (y1 - y0), .002
+        Ps, Py = (f(s + h, y) - f(s - h, y)) / (2 * h), (f(s, y + h) - f(s, y - h)) / (2 * h)
+        n = np.cross(Ps, Py)
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        ls = np.linalg.norm(Ps, axis=1, keepdims=True)
+        e1 = Ps / ls
+        e2, c = np.cross(n, e1), f(s, y)
+        b = dy / (Py * e2).sum(1)
+        d = ((f(s + (dx - b * (Py * e1).sum(1)) / ls[:, 0], y + b) - c) * n).sum(1)      # o kolik látka pod cípem uhýbá; v záhybu se cíp schová
+        A2 = c + e1 * dx[:, None] + e2 * dy[:, None] + n * (np.clip(d, -.012, .012) + .009)[:, None]
         self.me.vertices.foreach_set("co", np.concatenate([A_, A2]).ravel())
         self.me.update()
         return self.o
