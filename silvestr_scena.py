@@ -694,9 +694,9 @@ def S13(t):
 
 # ============================================================================ 14) „A zalehneme jako každý jiný den.“
 def S14(t):
-    kamera(k(t, (C[16], (0, .50, 3.42)), (C[17], (0, .72, 3.12), "l")), (0, .72, PTOP), 62, roll=k(t, (C[16], -5.), (C[17], 2.)))
+    kamera(k(t, (C[16], (0, .50, 3.22)), (C[17], (0, .72, 3.02), "l")), (0, .72, PTOP), 65, roll=k(t, (C[16], -5.), (C[17], 2.)))
     tma = w(t, 30.84, 99, .04)                                 # cvak, zhasnuto
-    svetla(ROL["tallinn"], KLIC=150 * (1 - .8 * tma), KLIC2=60 * (1 - .8 * tma), VYPLN=40 - 24 * tma, STROP=70 * (1 - .95 * tma), ROL=110)
+    svetla(ROL["tallinn"], KLIC=150 * (1 - .95 * tma), KLIC2=60 * (1 - .95 * tma), VYPLN=40 - 31 * tma, STROP=70 * (1 - .98 * tma), ROL=110 - 66 * tma)
     dop = [T_LEH + .42, T_LEH + .50]
 
     def lehne(q, x, t0):
@@ -725,7 +725,7 @@ def S14(t):
     for t0, x in zip(dop, (-.43, .43)):
         if 0 <= t - t0 < 1.1:
             ukaz(konfety(t, dop[0], (0, .9, .62), 2.4, 160, vyska=.5))
-    na_tvar((0, .4, 3.0), (0, 1.6, .7), 14 * (1 - .7 * tma))
+    na_tvar((0, .4, 3.0), (0, 1.6, .7), 14 * (1 - .92 * tma))
 
 
 # ============================================================================ 15) „Ale to je hodinu před půlnocí!“
@@ -803,19 +803,28 @@ def S17(t):
 
 
 # ============================================================================ 18) „A je to momentálně živá střela.“
-T_BUM = 37.70
+T_BUM = 37.61
 SIRKA = dilek("S_sirka", lambda g: (g.cyl((0, 0, -.05), (0, 0, .15), .0055, .0055, V_DRE, 5), g.ball((0, 0, .155), (.010, .010, .014), V_CER, 1)), .0014)
+
+
+def kour(X, u):
+    """Obláčky kouře z hlavně: X = ústí (osa Z ven), u = 0–1 jak daleko se rozvalily."""
+    q = kf[:46]
+    ro = .10 + .34 * u
+    P = np.array([tuple(X @ V((math.cos(6.283 * a) * b * ro, math.sin(6.283 * a) * b * ro, c * .75 * u))) for a, b, c in q[:, :3]])
+    PENA.set(P, (.035 + .075 * q[:, 3]) * min(1., .35 + 1.3 * u))
+    return [PENA]
 
 
 def S18(t):
     kamera(k(t, (C[20], (.30, -3.55, 1.10)), (36.9, (.20, -3.25, 1.10), "l"), (T_BUM, (.0, -2.70, 1.14), "l")), k(t, (C[20], (.09, -.2, .76)), (36.9, (.06, -.2, .78)), (T_BUM, (-.16, -.3, .90))), 46, roll=k(t, (C[20], -3.), (T_BUM, 3.)))
     okoli(t, 1.)
     svetla(None, KLIC=95, KLIC2=40, VYPLN=60, STROP=6, DEN=430)
-    na, YD = w(t, 37.45, 99, .20), -52                         # těsně před výstřelem se dělo přikrčí
+    na, YD, bu = w(t, 37.40, 99, .18), -52, max(0., t - T_BUM)   # těsně před výstřelem se dělo přikrčí
     tr = .004 * math.sin(t * 90) * w(t, 36.4, 99, .8)
-    D_, H = delo(.02 + tr, -.16, YD, 57 - 4 * na, .05 * na)
+    D_, H = delo(.02 + tr, -.16, YD, 57 - 4 * na, .05 * na + .20 * min(1, bu * 14))
     of = -.07 - .05 * na
-    b = lambda x, y, z: tuple(H @ V((x, y, z + of)))
+    b = lambda x, y, z: tuple(H @ V((x, y, z + of + 8.5 * bu)))
     n = lambda *v: tuple(H.to_3x3() @ V(v))
 
     def syn(t):
@@ -838,11 +847,16 @@ def S18(t):
         rek.append(dej(SIRKA, T(*tl), V((-.80, .0, .45)).to_track_quat("Z", "Y").to_matrix().to_4x4()))
         pl = SIRKA.matrix_world @ V((0, 0, .17))
     scena((K, A), rek + [NEPOR, VYZD], bez=("O_", "O_strom"))
-    q = [prskavka(t, ji, 0, .55 + .3 * w(t, 37.2, 99, .3), 110)] if t > T_ZAP else []
+    q = [prskavka(t, ji, 0, .55 + .3 * w(t, 37.2, 99, .3), 110)] if T_ZAP < t < T_BUM else []
     if t < 36.80:
         q.append(prskavka(t, pl, 120, .16, 30))
     ukaz(dej_jiskry(*q)) if q else None
-    bod_svetlo(ji + V((0, .05, .1)), 3 * (t > T_ZAP), "#FFB050")
+    if bu > 0:
+        us = H @ V((0, 0, .80))
+        ukaz(kour(H @ T(0, 0, .74), bu * 7)), ukaz(konfety(t, T_BUM, tuple(us), 5.5, 220, r_=.026, vyska=.8)), ukaz(dej_jiskry(jiskry(t, T_BUM, tuple(us), 160, 3.4, .5, .016)))
+        bod_svetlo(us + V((.1, -.5, .2)), 60 * math.exp(-9 * bu), "#FFD890")
+    else:
+        bod_svetlo(ji + V((0, .05, .1)), 3 * (t > T_ZAP), "#FFB050")
     na_tvar((.0, -2.4, 1.6), (0, -.3, .9), 10)
 
 
@@ -867,14 +881,14 @@ def S19(t):
     uh = float(k(t, (C[21], -26.), (38.02, -17., "o"), (39.55, 17., "l"), (C[22], 24., "o")))
     ot = float(k(t, (39.72, 0.), (40.0, 1., "l")))
     c = V((-.02, -.35, 1.24 + .10 * dozniva(t, 40.0, 1., 8, 7)))
-    kamera(c + V((3.05 * math.sin(rad(uh)), -3.05 * math.cos(rad(uh)), .10)), c, 52, roll=k(t, (C[21], 9.), (38.05, -4., "o"), (39.6, 5., "l"), (C[22], 0.)))
+    kamera(c + V((3.45 * math.sin(rad(uh)), -3.45 * math.cos(rad(uh)), .10)), c, 52, roll=k(t, (C[21], 9.), (38.05, -4., "o"), (39.6, 5., "l"), (C[22], 0.)))
     okoli(t, 1.)
     svetla(None, KLIC=110, KLIC2=50, VYPLN=60, STROP=8, DEN=430)
     kx, kz = 1.86 - 4.1 * tt, 1.30 + 1.20 * tt - 1.55 * tt * tt
     ma = tt * 380                                              # mává rukama jako mlýn
 
     def tata(t):                                               # záklon à la Matrix
-        x, y = .14, .02
+        x, y = .20, .02
         pd = w(t, 39.86, 99, .16)                              # pak se skácí na záda
         hz = .60 - .42 * pd
         a, b_ = rad(ma), rad(ma + 180)
@@ -885,7 +899,7 @@ def S19(t):
         x, y = -.26, 1.02
         return stoj(MP, x, y, 8, hip=(x, y, .56), bend=30, hlava=(-10, -26), L=(x + .20, y - .22, 1.30), R=(x - .16, y - .26, 1.30), Ld=(-.7, .2, .6), Rd=(.7, .2, .6), Lpole=(1, 0, -.4), Rpole=(-1, 0, -.4), pest=(8, 8), OboNahoru=1., Udiv=.8, Usmev=0)
     hraj(K, lambda t: raketa(kx, -.42, kz, -1, t), t), hraj(JP, tata, t), hraj(MP, mama, t)
-    kocour_u((.56, -.80, .34 + .75 * tt - .9 * tt * tt), 0 + 60 * tt, t, krk=(-20, 0, 0), Zornice=.5, Usmev=.9, Mrk=mrk(t, 38.9), roll=-14 + 20 * tt)
+    kocour_u((.60, -.80, .34 + .75 * tt - .9 * tt * tt), 0 + 60 * tt, t, krk=(-20, 0, 0), Zornice=.5, Usmev=.9, Mrk=mrk(t, 38.9), roll=-14 + 20 * tt)
     rek = [NOCNI, helma(), cepicka_a(), NEPOR, VYZD]
     for o, x, y, z, r_ in V_LETU:                              # jídlo z hostiny visí ve vzduchu a pak spadne
         s = tt - .38
@@ -895,6 +909,8 @@ def S19(t):
     P = np.array([(x, y, z) for x, y, z in np.stack([kx + .75 + 2.4 * kf[:90, 0] ** 1.4, -.42 + (kf[:90, 1] - .5) * .5 * (1 + kf[:90, 0]), kz + (kf[:90, 2] - .5) * .5 * (1 + kf[:90, 0])], 1)])
     ukaz(dej_jiskry((P, .013 * (1 - kf[:90, 0]) + .003)))      # jiskřivá stopa za raketou
     ukaz(konfety(37.70 + 1.0 * tt, 37.70, (1.3, -.5, .9), 4.6, 260, r_=.026, vyska=.7))
+    ukaz(kour(T(1.40, -.42, 1.20) @ R4(0, 0, -68), min(1., .55 + tt)))
+    bod_svetlo((1.0, -1.3, 1.5), 45 * math.exp(-9 * max(0, t - C[21])), "#FFD890")
     na_tvar((-.2, -2.5, 1.7), (-.1, -.2, 1.2), 8)
 
 
@@ -1116,7 +1132,7 @@ def S25(t):
             d = lezi(q, x, t, pitch=-62, bend=26, hlava=(0, 6), Mrk=mrk(t, 58.25 + f), OboNahoru=1., Udiv=.7, Usmev=-.3)
             d.update(L=(x + .20, 1.24, .92), R=(x - .20, 1.24, .92), Ld=(0, -.3, .9), Rd=(0, -.3, .9), pest=(52, 52))
             if q is JP and lah > 0:
-                ruka(d, "R", lah, (-.62 + .02 * math.sin(t * 46), 1.02, 1.12 + .045 * math.sin(t * 46)), (.1, -.2, 1))
+                ruka(d, "R", lah, (-.84 + .02 * math.sin(t * 46), 1.04, 1.16 + .045 * math.sin(t * 46)), (.1, -.2, 1))
             return d
         return g_
     hraj(K, syn, t), hraj(JP, rodic(JP, -.52, 0), t), hraj(MP, rodic(MP, .52, .1), t)

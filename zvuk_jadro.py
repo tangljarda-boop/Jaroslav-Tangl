@@ -270,6 +270,70 @@ def pero(t0, t1, gain):                                         # zlaté písmo 
         add(efekty, t, skrinka(nota((84, 86, 88, 91, 93, 96, 98)[rng.integers(7)]), .5), gain * .45)
 
 
+def struna(f, d=1.3):
+    """Kytarová struna (Karplus–Strong po celých periodách)."""
+    n = int(SR / f - .5)
+    b = rng.uniform(-1, 1, n)
+    b, kusy = b + np.roll(b, 1) + np.roll(b, 2), []
+    b /= np.abs(b).max()
+    for _ in range(int(d * SR / n) + 1):
+        kusy.append(b)
+        b = .996 * .5 * (b + np.roll(b, 1))
+    return np.concatenate(kusy)[:int(d * SR)] * obal(d, .002, .12)
+
+
+def hlasek(t, body, d, gain, form=(1700, 3100), drs=0., hr=14):
+    """Zvířecí hlas: harmonické s formanty, body = průběh výšky, drs = drsnost."""
+    x = cas(d)
+    f = np.interp(x / d, np.linspace(0, 1, len(body)), body)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = sum(np.sin(ph * h) * (np.exp(-((f * h - form[0]) / 600) ** 2) + .6 * np.exp(-((f * h - form[1]) / 800) ** 2) + .10) for h in range(1, hr))
+    s = s / np.abs(s).max() * (1 - drs + drs * (.5 + .5 * np.sin(2 * np.pi * 62 * x)))
+    add(efekty, t, s * obal(d, .012, min(.08, d * .4)), gain)
+
+
+def prd(t, d, gain):
+    x = cas(d)
+    f = 96 + 26 * np.sin(x * 21) + 14 * np.sin(x * 47) - 30 * x / d
+    s = np.tanh(3.5 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * (.55 + .45 * np.sign(np.sin(2 * np.pi * np.cumsum(f / 4) / SR)))
+    add(efekty, t, (s * .7 + sum_(d, 200, 1500) * .25) * obal(d, .012, d * .3), gain)
+
+
+def more(t0, t1, gain):
+    d = t1 - t0
+    x = cas(d)
+    add(efekty, t0, sum_(d, 120, 1500) * (.35 + .65 * np.sin(np.pi * (x + t0) / 3.1) ** 2) * obal(d, .1, .12), gain)
+
+
+def davu(t0, t1, gain):                                         # hlučná hostina: změť hlasů bez slov
+    for i in range(int((t1 - t0) * 11)):
+        t = rng.uniform(t0, t1 - .3)
+        d, f = rng.uniform(.10, .26), rng.uniform(130, 330)
+        hlasek(t, (f, f * rng.uniform(.9, 1.35), f * rng.uniform(.8, 1.1)), d, gain * rng.uniform(.4, 1), (rng.uniform(500, 1000), rng.uniform(1300, 2300)), hr=10)
+
+
+def tikani(t0, t1, gain):
+    for i, t in enumerate(np.arange(t0, t1, .5)):
+        cvak(t, gain, 1900 if i % 2 else 1500)
+
+
+def bubinek(t0, t1, gain, krok=.045):                           # víření
+    n = int((t1 - t0) / krok)
+    for i in range(n):
+        add(efekty, t0 + i * krok, sum_(.05, 500, 7000) * np.exp(-cas(.05) * 70), gain * (.4 + .6 * i / n))
+
+
+def desky(t, d, gain):                                          # gramofon se zadrhne
+    x = cas(d)
+    add(efekty, t, sum_(d, 600, 6500) * np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-x * 7)) / SR) * obal(d, .01, .05) * 1.4, gain)
+
+
+def pokrik(t, gain, d=.5):                                      # jásot dětí
+    for i in range(9):
+        f = rng.uniform(420, 760)
+        hlasek(t + rng.uniform(0, .12), (f * .8, f * 1.25, f * 1.2, f), d * rng.uniform(.7, 1.1), gain * rng.uniform(.5, 1), (1100, 2700), hr=10)
+
+
 # ---------------------------------------------------------------------------- složení
 def efektivni(x):
     return np.sqrt(np.mean(x[np.abs(x) > 1e-3] ** 2)) if np.any(np.abs(x) > 1e-3) else 1

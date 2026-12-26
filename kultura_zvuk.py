@@ -9,8 +9,8 @@ import shutil
 import subprocess
 import sys
 
-from zvuk_jadro import (C, F_, G, GR, RB, SR, TN, add, akord, bzz, cakanec, cas, cinkot, cvak, dopad, doprovod, efektivni, efekty, housle, hudba, kocka, kolecka, latka, lup, melodie, mlask, nahani,
-                        neon, nota, np, obal, obrazek_na_zacatek, pizz, plesk, rana, rng, rolnicky, sbor, skrinka, sloz, sum_, svist, valcik, vitr, vrz, zlodej, zvon)
+from zvuk_jadro import (C, F_, G, GR, RB, SR, TN, add, akord, bubinek, bzz, cakanec, cas, cinkot, cvak, davu, desky, dopad, doprovod, efektivni, efekty, hlasek, housle, hudba, kocka, kolecka, latka, lup, melodie, mlask,
+                        more, nahani, neon, nota, np, obal, obrazek_na_zacatek, pizz, plesk, pokrik, prd, rana, rng, rolnicky, sbor, skrinka, sloz, struna, sum_, svist, tikani, valcik, vitr, vrz, zlodej, zvon)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIL = sys.argv[1]
@@ -25,18 +25,6 @@ AND = ("Am", "G", "F", "E")
 
 
 # ---------------------------------------------------------------------------- španělské nástroje
-def struna(f, d=1.3):
-    """Kytarová struna (Karplus–Strong po celých periodách)."""
-    n = int(SR / f - .5)
-    b = rng.uniform(-1, 1, n)
-    b, kusy = b + np.roll(b, 1) + np.roll(b, 2), []
-    b /= np.abs(b).max()
-    for _ in range(int(d * SR / n) + 1):
-        kusy.append(b)
-        b = .996 * .5 * (b + np.roll(b, 1))
-    return np.concatenate(kusy)[:int(d * SR)] * obal(d, .002, .12)
-
-
 def uhoz(t, ak, gain, dolu=True, d=.9):
     for i, n in enumerate(KYT[ak] if dolu else KYT[ak][::-1]):
         add(hudba, t + i * .012, struna(nota(n), d), gain * .55)
@@ -79,16 +67,6 @@ def kytara(t, doba, noty, gain, az=99, posun=0):
 
 
 # ---------------------------------------------------------------------------- zvířata a rekvizity
-def hlasek(t, body, d, gain, form=(1700, 3100), drs=0., hr=14):
-    """Zvířecí hlas: harmonické s formanty, body = průběh výšky, drs = drsnost."""
-    x = cas(d)
-    f = np.interp(x / d, np.linspace(0, 1, len(body)), body)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    s = sum(np.sin(ph * h) * (np.exp(-((f * h - form[0]) / 600) ** 2) + .6 * np.exp(-((f * h - form[1]) / 800) ** 2) + .10) for h in range(1, hr))
-    s = s / np.abs(s).max() * (1 - drs + drs * (.5 + .5 * np.sin(2 * np.pi * 62 * x)))
-    add(efekty, t, s * obal(d, .012, min(.08, d * .4)), gain)
-
-
 def kvok(t, gain):
     for u, b, d in ((0, (420, 560, 430), .07), (.13, (430, 590, 440), .07), (.27, (480, 900, 620), .17)):
         hlasek(t + u, b, d, gain, drs=.3)
@@ -101,13 +79,6 @@ def kikiriki(t, gain):
 
 def bee(t, gain):
     hlasek(t, (330, 360, 340, 300), .34, gain, (900, 2400), drs=.8)
-
-
-def prd(t, d, gain):
-    x = cas(d)
-    f = 96 + 26 * np.sin(x * 21) + 14 * np.sin(x * 47) - 30 * x / d
-    s = np.tanh(3.5 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * (.55 + .45 * np.sign(np.sin(2 * np.pi * np.cumsum(f / 4) / SR)))
-    add(efekty, t, (s * .7 + sum_(d, 200, 1500) * .25) * obal(d, .012, d * .3), gain)
 
 
 def rev(t, d, gain):                                            # velbloudí mručení
@@ -146,49 +117,14 @@ def liti(t0, t1, gain):                                         # voda teče do 
         lup(t + rng.uniform(0, .05), gain * .9, 380 + 420 * u, 620 + 600 * u)
 
 
-def more(t0, t1, gain):
-    d = t1 - t0
-    x = cas(d)
-    add(efekty, t0, sum_(d, 120, 1500) * (.35 + .65 * np.sin(np.pi * (x + t0) / 3.1) ** 2) * obal(d, .1, .12), gain)
-
-
-def davu(t0, t1, gain):                                         # hlučná hostina: změť hlasů bez slov
-    for i in range(int((t1 - t0) * 11)):
-        t = rng.uniform(t0, t1 - .3)
-        d, f = rng.uniform(.10, .26), rng.uniform(130, 330)
-        hlasek(t, (f, f * rng.uniform(.9, 1.35), f * rng.uniform(.8, 1.1)), d, gain * rng.uniform(.4, 1), (rng.uniform(500, 1000), rng.uniform(1300, 2300)), hr=10)
-
-
 def pribory(t0, t1, gain, krok=.33):
     for t in np.arange(t0, t1, krok):
         rana(t + rng.uniform(0, .12), gain * rng.uniform(.4, 1), rng.uniform(2300, 3700))
 
 
-def tikani(t0, t1, gain):
-    for i, t in enumerate(np.arange(t0, t1, .5)):
-        cvak(t, gain, 1900 if i % 2 else 1500)
-
-
-def bubinek(t0, t1, gain, krok=.045):                           # víření
-    n = int((t1 - t0) / krok)
-    for i in range(n):
-        add(efekty, t0 + i * krok, sum_(.05, 500, 7000) * np.exp(-cas(.05) * 70), gain * (.4 + .6 * i / n))
-
-
-def desky(t, d, gain):                                          # gramofon se zadrhne
-    x = cas(d)
-    add(efekty, t, sum_(d, 600, 6500) * np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-x * 7)) / SR) * obal(d, .01, .05) * 1.4, gain)
-
-
 def cislo(t, n, gain=.055):                                     # neonové číslo rozdílu: cvaknutí, akord a pokaždé o tón výš
     neon(t, .85, gain), dopad(t, .16, 62, .35)
     akord(t + .02, tuple(m + n % 3 for m in (60, 67, 72, 76)), .045, .8), uhoz(t + .06, "Am", .05)
-
-
-def pokrik(t, gain, d=.5):                                      # jásot dětí
-    for i in range(9):
-        f = rng.uniform(420, 760)
-        hlasek(t + rng.uniform(0, .12), (f * .8, f * 1.25, f * 1.2, f), d * rng.uniform(.7, 1.1), gain * rng.uniform(.5, 1), (1100, 2700), hr=10)
 
 
 # ============================================================================ díl 1

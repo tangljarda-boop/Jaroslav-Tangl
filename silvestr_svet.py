@@ -154,7 +154,7 @@ def palba(t, vybuchy, y=17., sila_svetla=170.):
     L_, P, R_, sv = [], [], [], np.zeros(3)
     volne = iter(PALBA)
     for t0, x, z, R, barva, druh in vybuchy:
-        kw = dict(cile=druh, dol=2.8, g=.04, ocas=.12, tl=.032) if not isinstance(druh, str) else dict(p=dict(dol=1.8), v=dict(dol=2.5, g=.30, ocas=.62, tl=.011), k=dict(cile=KRUHY, dol=1.7))[druh]
+        kw = dict(cile=druh, dol=2.8, g=.04, ocas=.12, tl=.032) if not isinstance(druh, str) else dict(p=dict(dol=1.8), v=dict(dol=2.5, g=.30, ocas=.62, tl=.011), k=dict(cile=KRUHY, dol=1.7, tl=.010, ocas=.10))[druh]
         if 0 <= t - t0 < kw["dol"]:
             o = next(volne, None)
             if o:
