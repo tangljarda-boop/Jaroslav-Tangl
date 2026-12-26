@@ -49,11 +49,11 @@ def zaklad(d, v, h, p):
         if x0 > 0:
             e[:, :n] *= g[:e.shape[1]]
         if x1 < W:
-            e[:, -n:] *= g[::-1]
+            e[:, -n:] *= g[::-1][-e.shape[1]:]                  # výřez může být užší než prolnutí (věc teprve vjíždí do obrazu)
         if y0 > 0:
-            e[:n] *= g[:, None]
+            e[:n] *= g[:e.shape[0], None]
         if y1 < H:
-            e[-n:] *= g[::-1, None]
+            e[-n:] *= g[::-1][-e.shape[0]:, None]
         a = (a * e)[..., None]
         B[y0:y1, x0:x1] = Q * (1 - a) + N * a
     for x0, y0, x1, y1, jm in h:
