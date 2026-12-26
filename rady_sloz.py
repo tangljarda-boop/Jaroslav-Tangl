@@ -83,6 +83,18 @@ _y, _x = np.mgrid[0:VH, 0:VW].astype(np.float32)
 VIN = (1 - .20 * (((_x / VW - .5) * 1.9) ** 2 + ((_y / VH - .5) * 1.75) ** 2) ** 1.25)[..., None]
 
 
+def klic_podil(B, kde):
+    """Podíl klíčovací zelené. Souvislé plochy přirozeně zelených věcí před obrazovkou (tričko, závěs, oči) se neklíčují."""
+    g = np.clip((B[..., 1] - np.maximum(B[..., 0], B[..., 2])) / 255 * 1.07, 0, 1).astype(np.float32)
+    k5, k3 = np.ones((5, 5), np.uint8), np.ones((3, 3), np.uint8)
+    plocha = cv2.dilate(g, k5) - cv2.erode(g, k5) < .10             # hrana obrazovky je strmá, látka plochá
+    plocha |= (cv2.dilate(g, k3) - cv2.erode(g, k3) < .07) & (cv2.distanceTransform((g < .9).astype(np.uint8), cv2.DIST_L2, 3) > 18)      # malé plošky (oči) daleko od obrazovky
+    plocha = (plocha & (g > .04) & (g < .45) & (kde > 0)).astype(np.uint8)
+    plocha = cv2.morphologyEx(plocha, cv2.MORPH_OPEN, k3)
+    g[(cv2.dilate(plocha, np.ones((9, 9), np.uint8)) > 0) & (g < .45)] = 0
+    return g * (kde > 0)
+
+
 def dokonci(B, R, W, H, svit):
     """Obrazovky, 2D kamera, záře, vinětace a popisky."""
     pr = None
@@ -91,12 +103,11 @@ def dokonci(B, R, W, H, svit):
     M = matice(R["k2"], W, H)
     maska = None
     if R["obr"]:
-        g = np.clip((B[..., 1] - np.maximum(B[..., 0], B[..., 2])) / 255 * 1.07, 0, 1)
         kde = np.zeros((H, W), np.uint8)                            # klíčuje se jen uvnitř obrazovek, zelené listí zůstane
         for i, (_, _, _, rohy) in enumerate(R["obr"], 1):           # odzadu dopředu: bližší obrazovka překryje vzdálenější
             q = np.clip(np.array(rohy, np.float64)[:, :2], -4 * W, 4 * W).round().astype(np.int32)
             cv2.fillPoly(kde, [q], i), cv2.polylines(kde, [q], True, i, max(3, W // 240))
-        g = g * (kde > 0)
+        g = klic_podil(B, kde)
         cislo = cv2.warpAffine(kde, M, (VW, VH), flags=cv2.INTER_NEAREST)
         maska = cv2.warpAffine(g, M, (VW, VH), flags=cv2.INTER_LINEAR)
         B = B - g[..., None] * np.array([0, 255, 0], np.float32)

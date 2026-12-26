@@ -28,7 +28,7 @@ T, Z4 = Matrix.Translation, Matrix.Identity(4)
 KON = ("ukazovak", "prostrednik", "prstenik", "malik")
 ot = lambda x: hashlib.md5(repr(x).encode()).hexdigest()[:12]
 zakl = lambda n: re.sub(r"\.\d{3}", "", n)                       # jméno bez přípony .001: ta záleží na pořadí stavění scén a do otisku nepatří
-zaok = lambda x, n=3: tuple(zaok(y, n) for y in x) if hasattr(x, "__len__") and not isinstance(x, str) else round(float(x), n) if isinstance(x, (int, float)) else x
+zaok = lambda x, n=3: tuple(sorted((a, zaok(y, n)) for a, y in x.items())) if isinstance(x, dict) else tuple(zaok(y, n) for y in x) if hasattr(x, "__len__") and not isinstance(x, str) else round(float(x), n) if isinstance(x, (int, float)) else x
 
 
 cela = lambda v: v if isinstance(v, int) else tuple(cela(x) for x in v) if isinstance(v, (tuple, list)) else {n: cela(x) for n, x in v.items()} if isinstance(v, dict) else zaok(v)      # jako zaok, ale celá čísla nechá celá

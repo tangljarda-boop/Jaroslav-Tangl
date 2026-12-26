@@ -410,15 +410,15 @@ def z4(t):
         q = min(1., pop(t, z))
         M_ = M_ @ zv(.86 * q)
         dej(KL, M_), dej(KLR, M_ @ T((-.31, 0, .264)) @ Ry(-26 * (1 - w(t, S(81, "nevzdávám") - .1, 99, .10))).to_4x4()), dej(POKUS7(), M_ @ T((0, -.0135, .0)))
-    hraj(J, mluv(J, t, -1.02, .10, 10, [(-1, "prst", dict(strana="R")), (S(81, "nevzdávej") - .1, "stop", dict(strana="R")), (z - .05, "drz", dict(vys=1.10, pred=.34, sirka=.30))], pohled=lambda t: "kam" if t < S(81, "taky") or t > S(81, "nevzdávám") + .1 else (-2.0, 1.1, 2.2), nalada=.8))
+    hraj(J, mluv(J, t, -1.02, .10, 10, [(-1, "prst", dict(strana="R")), (S(81, "nevzdávej") - .1, "stop", dict(strana="R")), (z - .05, "drz", dict(vys=1.035, pred=.34, sirka=.30))], pohled=lambda t: "kam" if t < S(81, "taky") or t > S(81, "nevzdávám") + .1 else (-2.0, 1.1, 2.2), nalada=.8))
     u = w(t, S(81, "nevzdávám") - .2)
     hraj(A, cici(t, SK, 10, krk=(-14 + 40 * u, 14 - 12 * u, 0), Mnau=.8 * (0 < t - S(81, "nevzdávám") - .2 < .7), Mrk=1. if u > .5 else mrk_pravidelne(t, "A")))
 
 
 @cache
 def POKUS7():
-    a, b = text("pok7_a", "POKUS Č. 7", .098, S_ZLATA, .0015), text("pok7_b", "KOČKA PADÁ ZE SKŘÍNĚ", .044, BILA, .0006)
-    a.matrix_world, b.matrix_world = T((0, 0, .08)), T((0, 0, -.06))
+    a, b = text("pok7_h", "POKUS Č. 7", .098, S_ZLATA, .0015), text("pok7_d", "KOČKA PADÁ ZE SKŘÍNĚ", .044, BILA, .0006)
+    a.matrix_world, b.matrix_world = T((0, 0, .125)), T((.012, 0, -.03))
     return vlastni(spoj_do(a, b))
 
 
@@ -429,16 +429,16 @@ RADY6 = ["PRVNÍ|VTEŘINY", "NOVÝ ÚČET|POMALU", "NAHRAJ|ZNOVU", "TAGY|MINUTU"
 @cache
 def KARTA6(i):
     """Karta s radou naležato: počátek ve středu, líc nahoru (čte se od kamery)."""
-    c = ("#5B4BE0", "#17B8A6", "#FF7F3F", "#2F9E88", "#F0708F", "#B3202E")[i]
-    o = Obj(f"kar6{i}")
+    c = ("#5B4BE0", "#17B8A6", "#E0601C", "#2F9E88", "#E0527A", "#B3202E")[i]
+    o = Obj(f"k6_{i}")
     o.box((0, 0, 0), (.40, .56, .022), BILA), o.box((0, 0, .003), (.36, .52, .022), mat(f"kar6_{i}", c, .6))
     a, L = pevne(o.done(.01)), []
-    q = text(f"kar6n{i}", str(i + 1), .22, PAPIR, .003)
-    q.matrix_world = T((0, .11, .018)) @ Rx(-90).to_4x4()
+    q = text(f"k6n{i}", str(i + 1), .22, PAPIR, .0008)              # tenké písmo těsně na kartě: háčky se neslijí
+    q.matrix_world = T((0, .11, .0152)) @ Rx(-90).to_4x4()
     L.append(q)
     for j, r_ in enumerate(RADY6[i].split("|")):
-        q = text(f"kar6t{i}{j}", r_, min(.062, .50 / len(r_)), PAPIR, .003)
-        q.matrix_world = T((0, -.09 - .085 * j, .018)) @ Rx(-90).to_4x4()
+        q = text(f"k6t{i}{j}", r_, min(.066, .50 / len(r_)), PAPIR, .0008)
+        q.matrix_world = T((0, -.09 - .085 * j, .0152)) @ Rx(-90).to_4x4()
         L.append(q)
     return vlastni(spoj_do(a, *L))
 
@@ -493,9 +493,9 @@ def z6(t):
     if a <= t < c + .9:
         v_ruce(TEL_M(), J, "L", T((0, -.022, .03)))
     if t > b:
-        nadpis("bublina", None, s="zhlédnutí: ?", x=1330, y=250, mer=pop(t, b))
+        nadpis("bublina", None, s="zhlédnutí: ?", x=1330, y=180, mer=pop(t, b))
     if t > c:
-        nadpis("bublina", None, s="první zkusím: ?", x=1450, y=470, mer=pop(t, c))
+        nadpis("bublina", None, s="první zkusím: ?", x=1450, y=395, mer=pop(t, c))
 
 
 # 84 Jestli chceš vidět, jak to dopadne u mě, tak dej odběr.
