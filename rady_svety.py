@@ -255,6 +255,8 @@ def vstup():
     for i, x in enumerate((-6.3, 6.4)):
         o.cyl((x, 2.6, 0), (x, 2.6, 4.4), .05, .035, KOV, 6), o.box((x + .62, 2.6, 4.0), (1.15, .02, .70), CERVENA), o.poly([(x + .42, 2.585, 3.80), (x + .86, 2.585, 4.0), (x + .42, 2.585, 4.20)], BILA)
     D_(o.done())
+    for jm, od, na in (("v_tvar_pas", (-4.0, -.35, 1.95), (-4.75, 1.80, 1.50)), ("v_tvar_zk", (-2.9, -1.7, 1.9), (-3.92, -.16, 1.55)), ("v_tvar_tl", (-.05, -1.35, 1.75), (-.32, .05, 1.60))):
+        D_(lampa(jm, "AREA", od, na, 0, "#FFEBD0", size=.6))        # dosvit obličeje, zapíná ho jen svůj záběr
     D_(lampa("v_slunce", "SUN", (-6, -8, 12), (.5, 1, 0), 3.6, "#FFF1D2", angle=.06)), D_(lampa("v_vypln", "AREA", (4.5, -4.5, 3.5), (.4, .6, 1.1), 170, "#FFE0B8", size=3)), D_(lampa("v_hlava", "AREA", (.62, -.95, 1.62), (.80, .30, 1.62), 0, "#FFF0DC", size=.35))
 
 

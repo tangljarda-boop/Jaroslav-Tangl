@@ -39,6 +39,7 @@ def t2a(t):
 # 24a Když si založíš kanál a ještě ten den tam nahraješ deset videí,
 @zaber("vstup", Z(24) - .1, S(24, "tak") - .05, ((-2.35, -3.2, 1.75), (-3.05, .9, 1.12), 40), k2=((1.0, 0, 0), (1.06, .01, 0)), ost=((-3, .6, 1.0), 6))
 def t2b1(t):
+    svetlo(bpy.data.objects["v_tvar_pas"], 60)
     a, b = Z(24) + .4, S(24, "videí") + .2
     v = 6.6 / (b - a)
     n = 0
@@ -100,6 +101,7 @@ def t2c1(t):
 # … a pak to sám párkrát vyzkoušel.
 @zaber("vstup", S(25, "a") - .06, Z(26) - .1, ((-1.9, -3.0, 1.55), (-2.5, .8, 1.25), 38), k2=((1.0, 0, 0), (1.06, 0, 0)), ost=((-2.6, .5, 1.1), 5))
 def t2c2(t):
+    svetlo(bpy.data.objects["v_tvar_zk"], 42)
     a = S(25, "pak")
     b = S(25, "vyzkoušel")
     n = 0
@@ -247,6 +249,7 @@ def TLACITKO():
 # 29 Klidně můžeš začít hned pod tímhle videem.
 @zaber("vstup", Z(29) - .1, Z(30) - KARTA - .1, ((.12, -3.35, 1.10), (.26, .2, .74), 42), k2=((1.0, 0, 0), (1.07, 0, .01)), ost=((0, -.2, 1.1), 3.8), trhni=((S(29, "pod") + .3, .01),))
 def t2g(t):
+    svetlo(bpy.data.objects["v_tvar_tl"], 26)
     z = S(29, "pod") + .3
     a, b = TLACITKO()
     st = float(k(t, (z - .06, 0.), (z, 1., "i"), (z + .25, .15)))
