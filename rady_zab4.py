@@ -320,7 +320,7 @@ VYPNUTO = E(84) + 1.35                                              # cvakne vyp
 @zaber("studio", Z(78) - .2, Z(79) - .1, ((.55, -3.4, 1.50), (-.55, .7, 1.32), 43), k2=((1.0, 0, 0), (1.06, 0, 0)), ost=((-.3, .2, 1.3), 6), bez=("zidle",))
 def z1(t):
     KAM_(.38, .72, -62)
-    kresli("monitor", "prouzek", s="HOTOVO?", w_=1280, h=720, barva=(255, 214, 102))
+    kresli("monitor", "prouzek", s="   HOTOVO?", w_=1280, h=720, barva=(255, 214, 102))
     hraj(J, mluv(J, t, -.30, .15, 6, [(-1, "siroko", {}), (S(78, "všechno") + .15, "bok", {})], pohled="kam", nalada=.8))
     hraj(A, cici(t, SK, 12, krk=(-6, 14, 0), Usmev=.4))
 

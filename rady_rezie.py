@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -18,7 +19,7 @@ import rady_cas as CAS           # noqa: E402
 
 W_, H_ = int(os.environ.get("RW", 1280)), int(os.environ.get("RH", 720))
 SPP_D, SPP_V = int(os.environ.get("SPPD", 24)), int(os.environ.get("SPPV", 4))
-VYSTUP = os.path.join(HERE, "rady_out")
+VYSTUP = os.environ.get("RADY_VYSTUP") or os.path.join(HERE, "rady_out")
 MODELY = os.path.join(HERE, "rady_modely")
 r.resolution_x, r.resolution_y, r.resolution_percentage = W_, H_, 100
 r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.compression = "PNG", "RGB", 15
@@ -26,6 +27,7 @@ kam.data.sensor_fit = "VERTICAL"
 T, Z4 = Matrix.Translation, Matrix.Identity(4)
 KON = ("ukazovak", "prostrednik", "prstenik", "malik")
 ot = lambda x: hashlib.md5(repr(x).encode()).hexdigest()[:12]
+zakl = lambda n: re.sub(r"\.\d{3}", "", n)                       # jméno bez přípony .001: ta záleží na pořadí stavění scén a do otisku nepatří
 zaok = lambda x, n=3: tuple(zaok(y, n) for y in x) if hasattr(x, "__len__") and not isinstance(x, str) else round(float(x), n) if isinstance(x, (int, float)) else x
 
 
@@ -558,11 +560,11 @@ def vynech(o, bez):
 
 def otisk_sady(Zb):
     """Otisk všeho stálého v záběru: sada, světla, kamera, barvy."""
-    L = [zaok(kam.matrix_world, 4) if not Zb["plna"] else 0, round(kam.data.angle_y if hasattr(kam.data, "angle_y") else kam.data.angle, 4), zaok(kam.data.dof.focus_distance, 2) if kam.data.dof.use_dof else 0, round(kam.data.dof.aperture_fstop, 2), W_, H_]
-    for o in sorted(sada(Zb["sada"]).all_objects, key=lambda o: o.name):
+    L = [zaok(kam.matrix_world, 4) if not Zb["plna"] else 0, round(kam.data.angle_y if hasattr(kam.data, "angle_y") else kam.data.angle, 4), zaok(kam.data.dof.focus_distance, 2) if kam.data.dof.use_dof else 0, round(kam.data.dof.aperture_fstop, 2) if kam.data.dof.use_dof else 0, W_, H_]
+    for o in sorted(sada(Zb["sada"]).all_objects, key=lambda o: (zakl(o.name), [zaok(x) for x in o.matrix_world])):
         if vynech(o, Zb["bez"]) or o.hide_render:
             continue
-        L.append((o.name, [zaok(x) for x in o.matrix_world], len(o.data.vertices) if o.type == "MESH" else o.data.body if o.type == "FONT" else (round(o.data.energy, 2), zaok(o.data.color)) if o.type == "LIGHT" else 0))
+        L.append((zakl(o.name), [zaok(x) for x in o.matrix_world], len(o.data.vertices) if o.type == "MESH" else o.data.body if o.type == "FONT" else (round(o.data.energy, 2), zaok(o.data.color)) if o.type == "LIGHT" else 0))
         if o.type == "MESH":
             for m in o.data.materials:
                 if m and m.use_nodes:
@@ -630,12 +632,12 @@ def planuj(Zb):
             nastav(Zb, t)
             dg = bpy.context.evaluated_depsgraph_get()
             if not stavy:
-                zaklad = otisk_sady(Zb) + ot(sorted((n, g[1]) for n, g in ZIVE.items() if n in Zb["predni"]))
+                zaklad = otisk_sady(Zb) + ot(sorted((zakl(n), g[1]) for n, g in ZIVE.items() if n in Zb["predni"]))
             S_ = {}
             for g, (objs, st, hl) in ZIVE.items():
                 a, b = ramecek(g, Zb["stin"], dg)
                 S_[g] = (ot(st), hl, a, b)
-            stavy[t] = (S_, ot(sorted(SCENA.items())), odzadu(), {n: [[round(float(x), 2) for x in p] for p in promitni([OBRAZOVKY[n][0].matrix_world @ p for p in OBRAZOVKY[n][1]])[0]] for n in OBSAH},
+            stavy[t] = (S_, ot(sorted((zakl(n), v) for n, v in SCENA.items())), odzadu(), {n: [[round(float(x), 2) for x in p] for p in promitni([OBRAZOVKY[n][0].matrix_world @ p for p in OBRAZOVKY[n][1]])[0]] for n in OBSAH},
                         [(a, None if b is None else [round(float(x), 1) for x in promitni([b])[0][0]], c) for a, b, c in NADPISY], ot([zaok(x, 4) for x in kam.matrix_world]) if Zb["plna"] else "")
         radky.append((f, t))
     vsech = {g for s in stavy.values() for g in s[0]}
@@ -659,7 +661,7 @@ def planuj(Zb):
         for rc, gs in L:
             if (rc[2] - rc[0]) * (rc[3] - rc[1]) > .8 * W_ * H_:
                 rc = (0, 0, W_, H_)
-            kl = ot((zaklad, glob, rc, sorted((g, S_[g][0]) for g in gs)))
+            kl = ot((zaklad, glob, rc, sorted((zakl(g), S_[g][0]) for g in gs)))
             hs = tuple((g, S_[g][1]) for g in sorted(gs) if g in "JMDA")
             out.append((kl, rc, gs, hs))
             pocty.setdefault(kl, {}).setdefault(hs, [0, t])[0] += 1
@@ -669,10 +671,10 @@ def planuj(Zb):
     sl = Zb["jm"]
     for f, t in radky:
         S_, glob, obs, rohy, nad, kpl = stavy[t]
-        dk = f"{sl}/d_{ot((zaklad, glob, sorted((g, S_[g][0]) for g in S_ if g not in hyb), kpl))}"
+        dk = f"{sl}/d_{ot((zaklad, glob, sorted((zakl(g), S_[g][0]) for g in S_ if g not in hyb), kpl))}"
         R = dict(f=f, k2=k2_v(Zb, f / FPS), obr=[[n, *obs[n], rohy[n]] for n in obs], nad=nad)
         if Zb["plna"]:
-            dk = f"{sl}/p_{ot((zaklad, glob, kpl, sorted((g, s[:2]) for g, s in S_.items())))}"
+            dk = f"{sl}/p_{ot((zaklad, glob, kpl, sorted((zakl(g), s[:2]) for g, s in S_.items())))}"
             prace.setdefault(dk, dict(t=t, rc=None, skryt=[], hl={}, spp=Zb["spp"] or SPP_V))
             plan.append(dict(R, d=dk, v=[], h=[]))
             continue
