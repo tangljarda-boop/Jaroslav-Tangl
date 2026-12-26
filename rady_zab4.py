@@ -409,7 +409,7 @@ def z4(t):
     if t > z:
         q = min(1., pop(t, z))
         M_ = M_ @ zv(.86 * q)
-        dej(KL, M_), dej(KLR, M_ @ T((-.31, 0, .264)) @ Ry(-26 * (1 - w(t, S(81, "nevzdávám") - .1, 99, .10))).to_4x4()), dej(POKUS7(), M_ @ T((0, -.016, .0)))
+        dej(KL, M_), dej(KLR, M_ @ T((-.31, 0, .264)) @ Ry(-26 * (1 - w(t, S(81, "nevzdávám") - .1, 99, .10))).to_4x4()), dej(POKUS7(), M_ @ T((0, -.0135, .0)))
     hraj(J, mluv(J, t, -1.02, .10, 10, [(-1, "prst", dict(strana="R")), (S(81, "nevzdávej") - .1, "stop", dict(strana="R")), (z - .05, "drz", dict(vys=1.10, pred=.34, sirka=.30))], pohled=lambda t: "kam" if t < S(81, "taky") or t > S(81, "nevzdávám") + .1 else (-2.0, 1.1, 2.2), nalada=.8))
     u = w(t, S(81, "nevzdávám") - .2)
     hraj(A, cici(t, SK, 10, krk=(-14 + 40 * u, 14 - 12 * u, 0), Mnau=.8 * (0 < t - S(81, "nevzdávám") - .2 < .7), Mrk=1. if u > .5 else mrk_pravidelne(t, "A")))
@@ -417,7 +417,7 @@ def z4(t):
 
 @cache
 def POKUS7():
-    a, b = text("pok7a", "POKUS Č. 7", .098, S_ZLATA, .004), text("pok7b", "KOČKA PADÁ ZE SKŘÍNĚ", .044, BILA, .003)
+    a, b = text("pok7_a", "POKUS Č. 7", .098, S_ZLATA, .0015), text("pok7_b", "KOČKA PADÁ ZE SKŘÍNĚ", .044, BILA, .0006)
     a.matrix_world, b.matrix_world = T((0, 0, .08)), T((0, 0, -.06))
     return vlastni(spoj_do(a, b))
 

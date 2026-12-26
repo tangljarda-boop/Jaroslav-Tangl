@@ -29,7 +29,7 @@ def t2a(t):
     z = S(23, "nový")
     zavora(0), dav_za(t), hlidac(t, -30)
     u = pop(t, z - .1)
-    dr = V((-.30, -.86, 1.10))
+    dr = V((-.30, -.985, 1.09))
     if u > .02:
         dej(CEDULKA(0, "NOVÝ ÚČET", "#FFF3D6", CERVENA), T(dr) @ R4(4) @ zv(.74 * u))
     hraj(J, mluv(J, t, -.32, -.45, 4, [(-1, "vyklad", {}), (z - .15, "drz", dict(vys=1.06, pred=.36, sirka=.345))], pohled="kam", nalada=.8))
@@ -129,7 +129,7 @@ def t2d(t):
             dej(rekv("pizzy", i), T((.98, -.05, .42 * i * .98)) @ R4(8 * i - 6) @ zv(1, 1, pop(u * 3, i + .4) if u * 3 < i + 1.2 else 1))
     q = b + .15
     if t < q:
-        hraj(D, sed(D, 0, .46, 2, .46, L=(.26, .02, .92), R=(-.22, .02, .92), bend=-6, look=(.4, -2.4, .9), Usmev=.4, Mrk=mrk_pravidelne(t, "D"), Udiv=.4 * (int(t * 4) % 5 == 0), OboNahoru=.4, tilt=6 * math.sin(math.floor(t) * 2)))
+        hraj(D, sed(D, 0, .46, 2, .46, L=(.205, .0, .90), R=(-.165, .0, .90), bend=-6, look=(.4, -2.4, .9), Usmev=.4, Mrk=mrk_pravidelne(t, "D"), Udiv=.4 * (int(t * 4) % 5 == 0), OboNahoru=.4, tilt=6 * math.sin(math.floor(t) * 2)))
         dej(rekv("popcorn", 1), T((.02, -.02, .72)))
     else:
         hraj(D, mluv(D, t, -.10, -.35, 14, [(-1, "drz", {}), (q, "vyklad", {})], pohled=lambda t: "kam", nalada=.9))
@@ -412,8 +412,8 @@ def t3f1(t):
     hup = T((3.0, .15, 0)) @ R4(0, 0, 5 * math.exp(-6 * u) * math.sin(24 * u) * (t > z))        # koš se po dopadu zakolébá i s raketou
     dej(telo, hup @ zv(1.15)), dej(viko, T((3.27, -.19, .305)) @ R4(-14, 72) @ zv(1.15))
     # raketa: letí obloukem, zapíchne se čumákem dolů (ploutve se opřou o okraj), pak ven a na nohy
-    x, y, h, fi = k(t, (z - .44, (2.46, -.20, 1.77, 0.)), (z - .22, (2.86, .02, 1.94, 128.), "o"), (z - .11, (3.0, .15, 1.62, 176.), "l"), (z, (3.0, .15, 1.01, 184.), "i"),
-                    (v, (3.0, .15, 1.01, 184.)), (v + .22, (2.95, .05, 1.52, 172.), "o"), (v + .50, (2.74, -.45, 1.516, 0.), "s"))
+    x, y, h, fi = k(t, (z - .44, (2.80, -.25, 1.72, 0.)), (z - .22, (3.04, .02, 1.94, 128.), "o"), (z - .11, (3.0, .15, 1.62, 176.), "l"), (z, (3.0, .15, 1.01, 184.), "i"),
+                    (v, (3.0, .15, 1.01, 184.)), (v + .22, (3.0, .05, 1.62, 172.), "o"), (v + .36, (3.06, -.22, 1.62, 90.), "l"), (v + .50, (2.74, -.45, 1.516, 0.), "l"))
     M_ = T((x, y, h)) @ R4(0, 0, fi) @ T((0, 0, -.546)) @ zv(.42)
     if z < t < v:
         M_ = hup @ T((-3.0, -.15, 0)) @ M_
@@ -501,9 +501,9 @@ def t3h1(t):
 def t3h2(t):
     raketa(0)
     z = S(39, "spam")
-    hraj(M, mluv(M, t, -1.02, .15, 14, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.29)), (S(39, "protože") - .1, "ukaz", dict(na=(.9, .6, .9), strana="L")), (z + .1, "krc", {})], pohled=lambda t: (-.75, -1.1, 1.17) if Z(39) + .3 < t < S(39, "varoval") - .3 else (.9, .5, .9) if S(39, "protože") < t < z + .2 else "kam", nalada=.1, tvar=dict(Privrene=lambda t: .5 * (Z(39) + .3 < t < S(39, "varoval") - .3))))
-    if t < S(39, "protože"):
-        dej(KN_OTEV(), T((-.94, -.24, 1.06)) @ R4(14, -58) @ zv(.76))
+    hraj(M, mluv(M, t, -1.02, .15, 14, [(-1, "drz", dict(vys=1.05, pred=.30, sirka=.29)), (S(39, "protože") - .1, "ukaz", dict(na=(.9, .6, .9), strana="L")), (z + .1, "krc", {})], pohled=lambda t: (-.75, -1.1, 1.17) if Z(39) + .3 < t < S(39, "varoval") - .3 else (.9, .5, .9) if S(39, "protože") < t < z + .2 else "kam", nalada=.1, tvar=dict(Privrene=lambda t: .5 * (Z(39) + .3 < t < S(39, "varoval") - .3))))
+    if t < S(39, "protože") + .08:
+        dej(KN_OTEV(), T((-.94, -.24, 1.06)) @ R4(14, -58) @ zv(.76 * pop(t, -9, S(39, "protože"))))
     for i, x in enumerate((.18, .84, 1.50)):                        # tři stejné rakety → tři konzervy
         a = z - .30 + .12 * i
         if t < a:

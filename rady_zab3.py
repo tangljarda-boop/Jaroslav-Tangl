@@ -28,10 +28,10 @@ def t4b(t):
     for o in KASARNA():
         dej(o, M_)
     kresli("vid", "foto", jm="prani", w_=492, h=864)
-    for i, (z, tx, c) in enumerate(((a - .2, "kočka", "c"), (a + .45, "skříň", "h"), (a + 1.1, "legrace", "m"))):
+    for i, (z, tx, c) in enumerate(((a - .2, "KOČKA", "c"), (a + .45, "SKŘÍŇ", "h"), (a + 1.1, "LEGRACE", "m"))):
         q = pop(t, z)
         if q > .02:
-            dej(VISACKA(10 + i, tx, c, .125), T(M_ @ V((.475, .02, 1.72 - .36 * i))) @ R4(0, 0, 7 + 14 * dozniva(t, z, 1., 2.2, 7)) @ zv(q))
+            dej(VISACKA(20 + i, tx, c, .115, .0008), T(M_ @ V((.475, .02, 1.72 - .36 * i))) @ R4(0, 0, 7 + 14 * dozniva(t, z, 1., 2.2, 7)) @ zv(q))
     hraj(J, mluv(J, t, 1.42, .30, -22, [(-1, "vyklad", {}), (a - .3, "ukaz", dict(na=(.6, -.1, 1.72), strana="R")), (a + .35, "ukaz", dict(na=(.6, -.1, 1.38), strana="R")), (a + 1.0, "ukaz", dict(na=(.6, -.1, 1.02), strana="R")), (b - .1, "ukaz", dict(na=(-1.4, -.2, 1.0), strana="R"))], pohled=lambda t: "kam" if t < a - .4 or b - .5 < t else (.5, -.1, 1.4), nalada=.6))
     for i, (x, y, q) in enumerate(((-1.35, -.32, 0), (-1.72, .22, 1.7), (-1.10, -.82, 3.1))):      # diváci vidí jen obraz
         kde.set3(i, (x, y, .07 * abs(math.sin(4 * t + q)) * (t < b)), 62 - 14 * i + (24 * kolo(t, 12) if t > b + .3 else 0))
@@ -242,7 +242,7 @@ def t4h1(t):
     dej(KN_ZAV() if t < a else KN_OTEV(), M_)
     if a + .5 < t < a + .85:
         dej(KN_LIST(), M_ @ R4(0, 0, -170 * (t - a - .5) / .35))
-    hraj(M, mluv(M, t, x, y, 4, [(-1, "drz", dict(vys=1.10, pred=.38, sirka=.29))], pohled=lambda t: "kam" if t < a - .1 else (x + .05, y - 1.25, 1.17) if t < S(49, "zjistíš") else "kam", nalada=.2, tvar=dict(Privrene=.5 * (a - .1 < t < S(49, "zjistíš")), OboNahoru=.4 * w(t, S(49, "zjistíš")))))
+    hraj(M, mluv(M, t, x, y, 4, [(-1, "drz", dict(vys=1.07, pred=.32, sirka=.29))], pohled=lambda t: "kam" if t < a - .1 else (x + .05, y - 1.25, 1.17) if t < S(49, "zjistíš") else "kam", nalada=.2, tvar=dict(Privrene=.5 * (a - .1 < t < S(49, "zjistíš")), OboNahoru=.4 * w(t, S(49, "zjistíš")))))
     ROBOT().poza(.12, .75, -26, 0, hlava=(-6, 10, 0), L=(16, 6), R=(16, -6), m=1.1)
 
 
@@ -287,9 +287,9 @@ def t4i(t):
         dej(VISACKA(81 + i, tx, c, .15), M_ @ zv(q))
         if t > z + .5 and t < z2:
             dej(VLNKA(i, d), M_ @ T(((.27, .27, .27)[i], -.03, -.10)) @ zv(pop(t, z + .5)))
-    hraj(M, mluv(M, t, -1.02, .12, 16, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.29)), (a - .1, "ukaz", dict(na=(-.1, -.1, 1.5), strana="L")), (S(50, "chyby") - .3, "vyklad", {})], pohled=lambda t: "kam" if t < a or t > S(50, "dělají") else (.0, -.1, 1.5), nalada=.7))
-    if t < a - .1:
-        dej(KN_OTEV(), T((-.95, -.26, 1.06)) @ R4(16, -58) @ zv(.76))
+    hraj(M, mluv(M, t, -1.02, .12, 16, [(-1, "drz", dict(vys=1.05, pred=.30, sirka=.29)), (a - .1, "ukaz", dict(na=(-.1, -.1, 1.5), strana="L")), (S(50, "chyby") - .3, "vyklad", {})], pohled=lambda t: "kam" if t < a or t > S(50, "dělají") else (.0, -.1, 1.5), nalada=.7))
+    if t < a - .02:
+        dej(KN_OTEV(), T((-.95, -.26, 1.06)) @ R4(16, -58) @ zv(.76 * pop(t, -9, a - .1)))
 
 
 # 51 Vyplň je, zabere to minutu, ale čas radši věnuj názvu a začátku videa.
@@ -566,9 +566,9 @@ def t5f(t):
     if q > .38:
         DROBKY().set([T((x + (.55 if i % 2 else -.55) + .34 * math.sin(i * 2.4) * min(1, (q - .38) * 5), -.18 + .24 * math.cos(i * 1.9) * min(1, (q - .38) * 5), .02 + .20 * max(0, math.sin(min(1, (q - .38) * 4) * math.pi)))) @ zv(.6 + .5 * (i % 3)) for i in range(20)])
     ot_ = S(58, "říkají")
-    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.42, -1.2, 1.17) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .45 else (x, -.5, 1.34), nalada=.3, tvar=dict(Privrene=.5 * (t < ot_ - .1), Udiv=.7 * w(t, z + .1, z + .9))))
-    if t < S(58, "jedno") - .1:
-        dej(KN_OTEV(), T((-.50, -.37, 1.08)) @ R4(8, -57) @ zv(.80))
+    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.07, pred=.33, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.42, -1.2, 1.17) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .45 else (x, -.5, 1.34), nalada=.3, tvar=dict(Privrene=.5 * (t < ot_ - .1), Udiv=.7 * w(t, z + .1, z + .9))))
+    if t < S(58, "jedno") - .02:
+        dej(KN_OTEV(), T((-.50, -.37, 1.08)) @ R4(8, -57) @ zv(.80 * pop(t, -9, S(58, "jedno") - .1)))
 
 
 @cache

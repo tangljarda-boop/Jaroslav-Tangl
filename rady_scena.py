@@ -12,7 +12,7 @@ from rady_zab4 import *          # noqa: E402,F403
 
 KN_Z = KN_ZAV()
 TEL = TEL_M()
-KT = {n: [cislice(f"kt{n}_a", f"RADA {n}", .135, S_ZLATA, .004), cislice(f"kt{n}_b", "KOČKA PADÁ ZE SKŘÍNĚ", .049, BILA, .003), cislice(f"kt{n}_c", f"POKUS Č. {n}", .062, BILA, .003)] for n in range(1, 7)}
+KT = {n: [cislice(f"kn{n}_a", f"RADA {n}", .135, S_ZLATA, .0015), cislice(f"kn{n}_b", "KOČKA PADÁ ZE SKŘÍNĚ", .049, BILA, .0006), cislice(f"kn{n}_c", f"POKUS Č. {n}", .062, BILA, .0006)] for n in range(1, 7)}
 LANKO, PRUT, RYBA, VETRAK, VAZA = tyc("lanko", .005, BILA), rekv("prut"), rekv("ryba"), rekv("vetrak"), rekv("vaza")
 KACHNA, ZEBRIK = rekv("kachna"), rekv("zebrik")
 _o = Obj("papir_vzor")
@@ -83,7 +83,7 @@ def u6(t):
     z = S(4, "šest")
     hraj(J, mluv(J, t, -.12, -.12, 6, [(-1, "klid", {}), (Z(4) + .02, "mavni", dict(strana="L", L=(.16, -.36, 1.56), pest=(2, 24)))], pohled="kam", nalada=.7))
     p = float(k(t, (z - .12, 0.), (z + .08, 1., "o")))
-    hraj(A, cici(t, (.56, -.30, 1.03), 6, tlapky={"P.R": (-.05, -.17 - .10 * p, .06 + .52 * p, -30 * p)}, krk=(0, -6 * p, 6 * p), Usmev=.8))
+    hraj(A, cici(t, (.56, -.30, 1.03), 6, tlapky={"P.R": (-.05 - .17 * p, -.17 + .04 * p, .06 + .44 * p, -20 * p)}, krk=(0, -6 * p, 6 * p), Usmev=.8))
 
 
 @zaber("studio", Z(5) - .15, S(5, "a") - .05, ((-.35, -2.75, 1.38), (.15, 0, 1.22), 31), k2=((1.0, 0, 0), (1.06, .005, 0)), ost=((0, -.1, 1.3), 3.2))
@@ -120,7 +120,7 @@ def karta(n, t0):
         a = float(k(u, (.16, 26.), (.40, 30.), (.50, 0., "i")))
         dej(KL, B), dej(KLR, B @ T((-.31, 0, .264)) @ Ry(-a).to_4x4())
         for o, z in zip(KT[n], (.125, -.03, -.165)):
-            dej(o, B @ T((0, -.016, z)))
+            dej(o, B @ T((0, -.0135, z)))
     return f
 
 

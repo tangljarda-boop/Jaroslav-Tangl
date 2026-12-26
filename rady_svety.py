@@ -576,14 +576,14 @@ def tvar_visacky(o, w_, h, m, hl=.016, bod=(0, 0, 0), svisle=False):
 
 
 @cache
-def VISACKA(i, tx, barva="k", vel=.10):
+def VISACKA(i, tx, barva="k", vel=.10, hl=.004):
     """Vodorovná visačka s nápisem (víc řádků přes \\n)."""
     R_ = tx.split("\n")
     w_, h = max(map(len, R_)) * vel * .66 + .17, vel * (1.05 * len(R_) + .75)
     o = Obj(f"vis{i}")
     tvar_visacky(o, w_, h, BVIS[barva])
-    q = text(f"vis_t{i}", tx, vel, VKR if barva in "cm" else VTM, .004)
-    q.matrix_world = T((.05 + (w_ - .10) / 2, -.012, 0))
+    q = text(f"vis_t{i}", tx, vel, VKR if barva in "cm" else VTM, hl)
+    q.matrix_world = T((.05 + (w_ - .10) / 2, -.008 - hl, 0))      # tenčí písmo leží blíž, jeho stín pak nezalije háčky
     return vlastni(spoj_do(pevne(o.done()), q))
 
 

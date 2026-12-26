@@ -225,11 +225,11 @@ class Robot:
 
 def kniha(jm="kniha", v=1.):
     """Obří kniha NÁPOVĚDA: zavřená a otevřená (list se dá otáčet)."""
-    o = Obj(jm)
+    o = Obj(jm + "_z")
     o.box((0, 0, 0), (.50, .15, .66), mat("kniha_desky", "#C62839", .55)), o.box((.018, 0, 0), (.475, .118, .625), PAPIR), o.box((-.245, 0, 0), (.05, .165, .665), mat("kniha_hrbet", "#8E1626", .5))
     a = pevne(o.done(.012))
-    t1, t2 = text(jm + "_t1", "NÁPOVĚDA", .078, S_ZLATA), text(jm + "_t2", "co říká YouTube", .037, S_ZLATA)
-    t1.matrix_world, t2.matrix_world = T((.015, -.082, .10)), T((.015, -.082, .02))
+    t1, t2 = text(jm + "_t1", "NÁPOVĚDA", .078, S_ZLATA, .003), text(jm + "_t2", "co říká YouTube", .040, S_ZLATA, .002)
+    t1.matrix_world, t2.matrix_world = T((.015, -.0785, .10)), T((.015, -.0780, .02))
     p = trubka(jm + "_r", [(x + .015, -.079, z) for x, z in zaobl(.42, .56, .03)], .0045, S_ZLATA, True)
     z = vlastni(spoj_do(a, t1, t2, p))
     q = Obj(jm + "_o")
