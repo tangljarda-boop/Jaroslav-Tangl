@@ -54,6 +54,7 @@ def pop(t, t0, t1=1e9):
 
 
 # ============================================================================ živé věci v záběru
+PUVODNI = {}                                       # světla, která některý záběr změnil: (lampa, síla, barva)
 ZIVE, SCENA, REKV, NUCENE = {}, {}, {}, {}      # skupina → [objekty, otisk, hlava]; světla a materiály; rekvizity; vynucený stav hlavy
 
 
@@ -75,7 +76,8 @@ def dej(o, *M):
 
 
 def svetlo(o, e=None, barva=None):
-    """Změna světla mění celý obraz (nová deska)."""
+    """Změna světla mění celý obraz (nová deska); nastav() ji před dalším snímkem vrátí."""
+    PUVODNI.setdefault(o.name, (o, o.data.energy, tuple(o.data.color)))
     if e is not None:
         o.data.energy = e
     if barva:
@@ -477,6 +479,8 @@ def odzadu():
 def nastav(Zb, t):
     """Postaví snímek: schová všechno živé, zavolá záběr, zapíše, co je vidět."""
     ZIVE.clear(), SCENA.clear(), OBSAH.clear(), NADPISY.clear()
+    for o, e, c in PUVODNI.values():
+        o.data.energy, o.data.color = e, c
     for q in (J, M, D, A):
         for o in (q.body, q.face):
             o.hide_render = o.hide_viewport = True
