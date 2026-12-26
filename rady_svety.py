@@ -529,3 +529,379 @@ def SPAM(i):
     q = text(f"spam_t{i}", "SPAM", .078, CERVENA, .004)
     q.matrix_world = T((0, -.158, .15))
     return vlastni(spoj_do(a, q))
+
+
+# ============================================================================ RADA 4: dílna na visačky (balicí papír, mátová, červená)
+VK, VK2, VKR, VMA, VMA2, VCE, VHO, VTM = (mat("d_kraft", "#CFA06A", .9), mat("d_kraft2", "#A9774A", .9), mat("d_krem", "#FFF2DC", .85), mat("d_mata", "#8FE0C6", .75), mat("d_mata2", "#2F9E88", .75), mat("d_cerv", "#E5473B", .65), mat("d_horc", "#F4B52E", .7), mat("d_tma", "#3A2A24", .85))
+BVIS = {"k": VK, "c": VCE, "m": VMA2, "h": VHO, "b": VKR}
+
+
+def tvar_visacky(o, w_, h, m, hl=.016, bod=(0, 0, 0), svisle=False):
+    """Visačka se seříznutými rohy, očkem a kroužkem; počátek v očku, tělo do +X (svisle: dolů)."""
+    z = h * .32
+    P = [(-.045, -h / 2 + z), (-.045 + z, -h / 2), (w_ - .045, -h / 2), (w_ - .045, h / 2), (-.045 + z, h / 2), (-.045, h / 2 - z)]
+    f = (lambda x, y, d: (bod[0] + y, bod[1] + d, bod[2] - x)) if svisle else (lambda x, y, d: (bod[0] + x, bod[1] + d, bod[2] + y))
+    P_ = P[::-1] if svisle else P
+    o.poly([f(x, y, -hl / 2) for x, y in P_], m), o.poly([f(x, y, hl / 2) for x, y in P_[::-1]], m)
+    for a, b in zip(P_, P_[1:] + P_[:1]):
+        o.poly([f(*a, -hl / 2), f(*a, hl / 2), f(*b, hl / 2), f(*b, -hl / 2)], m)
+    a, b = f(0, 0, -hl / 2 - .004), f(0, 0, hl / 2 + .004)
+    o.cyl(a, b, .026, .026, CERNA, 8), o.cyl(f(0, 0, -hl / 2 - .007), f(0, 0, -hl / 2 - .003), .017, .017, VKR, 8)
+
+
+@cache
+def VISACKA(i, tx, barva="k", vel=.10):
+    """Vodorovná visačka s nápisem (víc řádků přes \\n)."""
+    R_ = tx.split("\n")
+    w_, h = max(map(len, R_)) * vel * .66 + .17, vel * (1.05 * len(R_) + .75)
+    o = Obj(f"vis{i}")
+    tvar_visacky(o, w_, h, BVIS[barva])
+    q = text(f"vis_t{i}", tx, vel, VKR if barva in "cm" else VTM, .004)
+    q.matrix_world = T((.05 + (w_ - .10) / 2, -.012, 0))
+    return vlastni(spoj_do(pevne(o.done()), q))
+
+
+@kulisa("visacky")
+def visacky():
+    s = "visacky"
+    D_ = lambda *o: do_sady(s, *o)
+    svet(s, "#FFE7CB", .46)
+    o = Obj("d_zem")
+    for i in range(-8, 9):
+        for j in range(-6, 5):
+            o.box((i * .8, j * .8, -.03), (.785, .785, .06), VKR if (i + j) % 2 else VMA)
+    D_(o.done(.006))
+    o = Obj("d_zed")
+    for i in range(34):
+        o.box((-6.6 + i * .4, 3.24, .58), (.385, .08, 1.16), VMA2 if i % 2 else mat("d_mata3", "#37AD96", .75))
+    o.box((0, 3.2, 1.18), (13.6, .12, .09), VKR), o.box((0, 3.2, .06), (13.6, .12, .12), VKR)
+    for i in range(9):
+        o.box((-6.4 + i * 1.6, 3.25, 2.4), (1.585, .06, 2.4), VK if i % 2 else mat("d_kraft3", "#D9AE7A", .9))
+    o.box((-6.6, 0, 1.8), (.1, 6.6, 3.6), VMA2), o.box((6.6, 0, 1.8), (.1, 6.6, 3.6), VMA2)
+    for x in (-4.4, -1.5, 1.5, 4.4):                                # trámy
+        o.box((x, .4, 3.52), (.16, 5.8, .20), VK2)
+    o.box((0, 1.5, 3.40), (13.2, .14, .14), VK2), o.box((0, .55, 3.40), (13.2, .14, .14), VK2)
+    D_(o.done(.008))
+    g = random.Random(8)
+    # police s krabicemi: každá má štítek a pásku
+    o = Obj("d_police")
+    for z in (1.62, 2.18, 2.74):
+        o.box((-.1, 3.02, z), (4.3, .36, .05), VK2)
+        for x in (-2.1, -.7, .7, 1.95):
+            o.box((x, 3.14, z - .12), (.05, .12, .2), VTM)
+        x = -2.12
+        while x < 1.85:
+            b, h = g.uniform(.26, .46), g.uniform(.20, .40)
+            c = g.choice([VK, VK, VKR, VMA, VCE, VHO])
+            o.box((x + b / 2, 3.0, z + .025 + h / 2), (b - .02, .30, h), c), o.box((x + b / 2, 2.995, z + .025 + h / 2), (.05, .305, h + .004), VK2 if c != VK2 else VKR), o.box((x + b * .5, 2.846, z + .025 + h * .5), (b * .42, .008, h * .32), VKR), o.box((x + b * .5, 2.840, z + .025 + h * .5), (b * .28, .006, .018), CERNA)
+            x += b + g.uniform(.01, .05)
+    D_(o.done(.004))
+    # stůl s nářadím vlevo
+    o = Obj("d_stul")
+    o.box((-3.7, 2.35, .86), (2.3, .95, .08), VK2)
+    for x in (-4.72, -2.68):
+        for y in (1.98, 2.72):
+            o.box((x, y, .42), (.10, .10, .84), VK2)
+    o.box((-3.7, 2.35, .30), (2.1, .80, .05), VK)
+    for x, c in ((-4.4, VCE), (-4.05, VHO), (-3.72, VMA2)):         # razítka
+        o.cyl((x, 2.15, .90), (x, 2.15, .97), .085, .085, VTM, 10), o.cyl((x, 2.15, .97), (x, 2.15, 1.10), .035, .03, c, 8), o.ball((x, 2.15, 1.14), (.055,) * 3, c, 1)
+    o.cyl((-4.75, 2.75, 1.32), (-2.65, 2.75, 1.32), .16, .16, VK, 14), o.cyl((-4.85, 2.75, 1.32), (-2.55, 2.75, 1.32), .03, .03, KOV, 8), o.box((-3.7, 2.60, 1.09), (1.9, .015, .42), VK), o.box((-3.7, 2.42, .905), (1.9, .38, .012), VK)
+    for x in (-4.85, -2.55):
+        o.box((x, 2.75, 1.10), (.05, .10, .46), VTM)
+    D_(o.done(.01))
+    for i, (x, c) in enumerate(((-3.25, "#E5473B"), (-3.02, "#2F9E88"), (-2.80, "#F4B52E"))):
+        poloz(s, "klubko", x, 2.12, .90, 40 * i, 1.3, obarvi=nabarvi(c))
+    poloz(s, "nuzky", -3.50, 2.10, .915, 0, .95, rx=0), poloz(s, "lampicka", -4.55, 2.55, .90, 30, 1.2)
+    # tři kartotéky vpravo
+    for i, c in enumerate(("#2F9E88", "#E5473B", "#F4B52E")):
+        poloz(s, "kartoteka", 2.55 + i * .62, 2.45, 0, 0, (1.42, 1.0, 1.10), obarvi=nabarvi(c, .92))
+    poloz(s, "sukulent", 2.55, 2.45, 1.56, 0, 1.0), poloz(s, "krabice2", 3.78, 2.5, 1.56, 12, .62), poloz(s, "krabice2", -5.7, 1.5, 0, 20, 1.2), poloz(s, "krabice2", -5.65, 1.45, .73, -8, .95), poloz(s, "krabice", -5.0, .75, 0, -20, 1.25), poloz(s, "monstera", 5.35, 2.2, 0, 0, 1.15), poloz(s, "krabice2", 5.6, .9, 0, -14, 1.15)
+    displej(s, "citacv", 3.18, 3.10, 2.52, 1.72, .72, .06, m=VTM, svit="#FFE2B0", sila=.6, ob=("pocitadlo", dict(cislo=883, popis="zhlédnutí", w_=900, h=376)))
+    # velké visačky u stropu a lampy
+    o = Obj("d_ozdoby")
+    for i in range(17):
+        x, y, z = -5.6 + i * .70 + g.uniform(-.1, .1), (1.5, .55)[i % 2], g.uniform(2.62, 3.02)
+        if abs(x) < .62 and i % 2:
+            continue
+        o.cyl((x, y, z), (x, y, 3.36), .006, .006, VKR, 4)
+        c = [VCE, VMA2, VHO, VKR, VK2][i % 5]
+        tvar_visacky(o, .40, .26, c, .02, (x, y, z), True)
+        o.box((x, y - .014, z - .19), (.13, .006, .02), VKR if c != VKR else VTM), o.box((x, y - .014, z - .24), (.13, .006, .02), VKR if c != VKR else VTM)
+    for x in (-2.3, .0, 2.3):
+        o.cyl((x, 1.05, 2.86), (x, 1.05, 3.45), .010, .010, CERNA, 5), o.cyl((x, 1.05, 2.66), (x, 1.05, 2.86), .24, .05, VCE, 12), o.ball((x, 1.05, 2.665), (.07,) * 3, S_TEPLE, 1)
+    D_(o.done())
+    for i, x in enumerate((-2.3, .0, 2.3)):
+        D_(lampa(f"d_lamp{i}", "POINT", (x, 1.05, 2.55), (0, 0, 0), 36, "#FFC98A", shadow_soft_size=.12))
+    # nápis z visaček a podstavec
+    for i, (p_, c) in enumerate(zip("VISAČKY", "chmcbhc")):
+        o = Obj(f"d_pism{i}")
+        tvar_visacky(o, .44, .36, BVIS[c], .03, (-5.25 + i * .45, 3.12, 2.92), True)
+        D_(o.done()), napis_do(s, f"d_pis{i}", p_, .27, VTM if c in "hb" else VKR, -5.25 + i * .45, 3.095, 2.70, hl=.008)
+    o = Obj("d_kruh")
+    o.cyl((0, 0, 0), (0, 0, .02), 1.12, 1.12, VCE, 28), o.cyl((0, 0, .01), (0, 0, .026), 1.0, 1.0, VKR, 28)
+    D_(o.done())
+    D_(lampa("d_klic", "AREA", (-3.2, -4.2, 3.6), (0, .5, 1.0), 400, "#FFF0D8", size=2.0, shape="DISK")), D_(lampa("d_mata_s", "AREA", (4.2, -3.0, 2.6), (.2, .4, 1.0), 130, "#BFF5E4", size=1.8, shape="DISK")), D_(lampa("d_zada", "AREA", (2.8, 2.6, 3.3), (0, .2, 1.0), 90, "#FFD79A", size=1.4))
+
+
+KART = lambda i: rekv("kartoteka", i, nabarvi(("#2F9E88", "#E5473B", "#F4B52E")[i], .92))
+
+
+@cache
+def KASARNA():
+    """Velké video na podstavci: vpředu obraz, vzadu očka na visačky."""
+    o = Obj("vid")
+    o.box((0, 0, 1.18), (.92, .22, 1.56), VTM), o.box((0, 0, .20), (.70, .44, .40), VCE), o.box((0, 0, .41), (.80, .50, .05), VKR)
+    for i in range(3):
+        o.cyl((0, .12, 1.66 - i * .36), (0, .17, 1.66 - i * .36), .03, .03, KOV, 8)
+    a = pevne(o.done(.03))
+    me = bpy.data.meshes.new("vid_f")
+    me.from_pydata([(-.41, -.114, .46), (.41, -.114, .46), (.41, -.114, 1.90), (-.41, -.114, 1.90)], [], [(0, 1, 2, 3)])
+    me.materials.append(klic("vid_klic", "#FFE6C0", .5))
+    f = bpy.data.objects.new("vid_f", me)
+    sc.collection.objects.link(f)
+    vlastni(a, f)
+    obrazovka("vid", f, [(-.41, -.116, 1.90), (.41, -.116, 1.90), (.41, -.116, .46), (-.41, -.116, .46)])
+    return a, f
+
+
+@cache
+def ROJ_VIS(j):
+    tx, c = (("viral", "c"), ("for you", "m"))[j]
+    return Roj(f"rojv{j}", VISACKA(f"r{j}", tx, c, .075), 75)
+
+
+@cache
+def TRYCHTYR():
+    """Násypka od stropu."""
+    o = Obj("trychtyr")
+    for a, b, n in (((-.55, -.45), (.55, -.45), 0), ((.55, -.45), (.55, .45), 1), ((.55, .45), (-.55, .45), 0), ((-.55, .45), (-.55, -.45), 1)):
+        o.poly([(a[0], a[1], .8), (a[0] * .42, a[1] * .42, 0), (b[0] * .42, b[1] * .42, 0), (b[0], b[1], .8)], VCE if n else mat("d_cerv2", "#C93A30", .65))
+    o.box((0, -.46, .80), (1.16, .05, .08), VKR), o.box((0, .46, .80), (1.16, .05, .08), VKR), o.box((-.56, 0, .80), (.05, .92, .08), VKR), o.box((.56, 0, .80), (.05, .92, .08), VKR)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def BALONEK(i):
+    o = Obj(f"balon{i}")
+    m = mat(f"balon{i % 5}", ("#E5473B", "#F4B52E", "#2F9E88", "#F47C9B", "#4C9BE8")[i % 5], .35)
+    o.ball((0, 0, .26), (.20, .20, .24), m, 2), o.cyl((0, 0, .0), (0, 0, .05), .035, .01, m, 7)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def VAHA():
+    """Velká váha: stojan, rameno (počátek v čepu) a dvě misky (počátek v závěsu)."""
+    a = Obj("vaha_s")
+    a.cyl((0, 0, 0), (0, 0, .10), .42, .36, VCE, 18), a.cyl((0, 0, .10), (0, 0, 1.86), .055, .045, VHO, 10), a.ball((0, 0, 1.90), (.09,) * 3, VCE, 1)
+    b = Obj("vaha_r")
+    b.box((0, -.07, 0), (2.12, .06, .09), VHO), b.cyl((0, -.12, 0), (0, 0, 0), .07, .07, VCE, 12)
+    for x in (-1.03, 1.03):
+        b.ball((x, -.07, 0), (.06,) * 3, VCE, 1)
+    M_ = []
+    for i in range(2):
+        c = Obj(f"vaha_m{i}")
+        for j in range(3):
+            u = 2 * math.pi * j / 3 + .5
+            c.cyl((0, 0, 0), (.36 * math.cos(u), .36 * math.sin(u), -.78), .008, .008, VTM, 5)
+        c.cyl((0, 0, -.80), (0, 0, -.76), .30, .42, VHO, 18)
+        M_.append(vlastni(pevne(c.done())))
+    return vlastni(pevne(a.done(.01))), vlastni(pevne(b.done(.01))), M_
+
+
+@cache
+def KOSTKA(i, tx, barva):
+    """Těžká kostka s nápisem na váhu."""
+    o = Obj(f"kostka{i}")
+    o.box((0, 0, .15), (.66, .30, .29), BVIS[barva])
+    q = text(f"kostka_t{i}", tx, min(.17, .80 / len(tx)), VKR if barva in "cm" else VTM, .008)
+    q.matrix_world = T((0, -.155, .15))
+    return vlastni(spoj_do(pevne(o.done(.03)), q))
+
+
+@cache
+def VLNKA(i, d):
+    """Červená vlnovka pod slovem s chybou."""
+    return vlastni(trubka(f"vlnka{i}", [(x * d / 14, 0, .018 * (1 if x % 2 else -1)) for x in range(15)], .009, S_REC))
+
+
+# ============================================================================ RADA 5: pekárna (jahodová, pistáciová, smetanová)
+PR, PR2, PP, PP2, PC, PH, PZ = (mat("p_ruz", "#FF9EB5", .75), mat("p_ruz2", "#F0708F", .75), mat("p_pis", "#BFE0A3", .75), mat("p_pis2", "#86B56D", .75), mat("p_smet", "#FFF6E6", .8), mat("p_hned", "#8A5636", .8), mat("p_zlat", "#F2BE57", .5))
+
+
+@cache
+def KOLACEK(i=0, spaleny=False):
+    """Košíček s krémem a znakem přehrávání = jedno video."""
+    o = Obj(f"kol{i}{spaleny}")
+    A_, B_ = (mat("p_uhel", "#3B2B27", .95), mat("p_uhel2", "#55403A", .95)) if spaleny else ((PR2, PC), (PP2, PC), (PH, PZ), (PR2, PZ), (PP2, PR))[i % 5]
+    for j in range(12):
+        a, b = 2 * math.pi * j / 12, 2 * math.pi * (j + 1) / 12
+        m = A_ if j % 2 else B_
+        o.poly([(.10 * math.cos(a), .10 * math.sin(a), 0), (.10 * math.cos(b), .10 * math.sin(b), 0), (.145 * math.cos(b), .145 * math.sin(b), .13), (.145 * math.cos(a), .145 * math.sin(a), .13)], m)
+    K1 = mat("p_uhel3", "#4A3730", .95) if spaleny else (PC, PR, PC, PP, PR)[i % 5]
+    x = .03 if spaleny else 0
+    o.cyl((0, 0, .125), (0, 0, .165), .165, .15, K1, 12), o.cyl((x, 0, .165), (x, 0, .205), .125, .11, K1, 11), o.cyl((x * 2, 0, .205), (x * 2, 0, .25), .085, .045, K1, 10)
+    a = pevne(o.done())
+    p, q = play(f"kol_p{i}{spaleny}", 0, 0, .315, .13, mat("p_uhel4", "#6B3A34", .9) if spaleny else CERVENA, mat("p_uhel5", "#9A8F88", .9) if spaleny else BILA, .035)
+    return vlastni(spoj_do(a, pevne(p), pevne(q)))
+
+
+@cache
+def TALIR(i=0):
+    o = Obj(f"talir{i}")
+    o.cyl((0, 0, 0), (0, 0, .018), .10, .19, PC, 16), o.cyl((0, 0, .018), (0, 0, .022), .19, .185, PR, 16)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def STOJANEK(i=0):
+    """Dortový podstavec na nožce."""
+    o = Obj(f"stojanek{i}")
+    o.cyl((0, 0, 0), (0, 0, .03), .16, .13, PC, 14), o.cyl((0, 0, .03), (0, 0, .24), .035, .03, PC, 8), o.cyl((0, 0, .24), (0, 0, .27), .30, .32, PC, 20), o.cyl((0, 0, .245), (0, 0, .262), .325, .325, PR2, 20)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def ZNACKA(i, ok):
+    """Velká fajfka nebo křížek."""
+    o = Obj(f"znacka{i}{ok}")
+    if ok:
+        o.box((-.09, 0, -.03), (.20, .06, .07), mat("z_ano", "#3DC46B", .5, em=.35), ry=45), o.box((.08, 0, .04), (.38, .06, .07), mat("z_ano", "#3DC46B", .5, em=.35), ry=-52)
+    else:
+        for a in (45, -45):
+            o.box((0, 0, 0), (.36, .06, .075), mat("z_ne", "#FF4B3E", .5, em=.45), ry=a)
+    return vlastni(pevne(o.done(.012)))
+
+
+@cache
+def POKLOP():
+    """Stříbrný poklop s držátkem."""
+    o = Obj("poklop")
+    B = [(.44, 0), (.44, .10), (.41, .24), (.33, .37), (.20, .46), (.05, .49)]
+    for (r0, z0), (r1, z1) in zip(B, B[1:]):
+        o.cyl((0, 0, z0), (0, 0, z1), r0, r1, mat("poklop", "#D9DEE6", .28, metal=.65), 18)
+    o.cyl((0, 0, 0), (0, 0, .025), .47, .47, KOV, 18), o.ball((0, 0, .54), (.05,) * 3, PZ, 1)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def STUPEN(i):
+    """Patro dortového schodiště: výška .22 × (i + 1)."""
+    o = Obj(f"stupen{i}")
+    for j in range(i + 1):
+        c = (PR, PC, PP, PH)[(i + j) % 4]
+        o.cyl((0, 0, j * .22), (0, 0, j * .22 + .17), .30, .30, c, 16), o.cyl((0, 0, j * .22 + .165), (0, 0, j * .22 + .22), .315, .30, PC if c != PC else PR2, 16)
+    for a in range(7):
+        u = a * 2 * math.pi / 7
+        o.ball((.24 * math.cos(u), .24 * math.sin(u), (i + 1) * .22 + .015), (.032,) * 3, PR2, 1)
+    return vlastni(pevne(o.done()))
+
+
+@cache
+def VOZIK(i, hranate=False):
+    """Závodní vozík: jeden má kulatá kola, druhý hranatá."""
+    o = Obj(f"vozik{i}")
+    o.box((0, 0, .16), (.80, .50, .07), PR2 if i == 0 else PP2)
+    for x in (-.27, .27):
+        for y in (-.29, .29):
+            if hranate:
+                o.box((x, y, .12), (.21, .06, .21), VTM, ry=20)
+            else:
+                o.cyl((x, y - .03, .12), (x, y + .03, .12), .12, .12, VTM, 14), o.cyl((x, y - .035, .12), (x, y + .035, .12), .05, .05, PZ, 8)
+    return vlastni(pevne(o.done(.01)))
+
+
+@kulisa("pekarna")
+def pekarna():
+    s = "pekarna"
+    D_ = lambda *o: do_sady(s, *o)
+    svet(s, "#FFEDE0", .52)
+    o = Obj("p_zem")
+    for i in range(-9, 10):
+        for j in range(-8, 5):
+            o.box((i * .7, j * .7, -.03), (.69, .69, .06), PC if (i + j) % 2 else PR)
+    D_(o.done(.005))
+    o = Obj("p_zed")
+    for i in range(27):
+        for j in range(5):
+            o.box((-5.85 + i * .45, 3.02, .16 + j * .28), (.438, .06, .268), PP if (i + j) % 2 else mat("p_pis3", "#CDE8B5", .75))
+    o.box((0, 2.98, 1.47), (12.4, .12, .10), PC)
+    for i in range(21):
+        o.box((-6.0 + i * .6, 3.04, 2.55), (.6, .06, 2.1), PR if i % 2 else mat("p_ruz3", "#FFB9C9", .75))
+    o.box((0, 2.98, 3.55), (12.6, .16, .14), PC), o.box((-6.2, -1, 1.8), (.1, 8.4, 3.6), PR), o.box((6.2, -1, 1.8), (.1, 8.4, 3.6), PR)
+    # přední stěna (jen za zády kamery; vidí ji pohled z trouby)
+    for i in range(21):
+        o.box((-6.0 + i * .6, -5.6, 1.8), (.6, .06, 3.6), PR if i % 2 else PP)
+    o.box((-2.2, -5.55, 1.05), (1.1, .06, 2.1), PH), o.box((1.9, -5.55, 1.7), (2.4, .06, 1.5), mat("p_nebe", "#BFE7F7", .8, em=.7)), o.box((1.9, -5.50, 1.7), (.07, .06, 1.5), PC), o.box((1.9, -5.5, .94), (2.6, .12, .08), PC)
+    D_(o.done(.005))
+    # výloha vlevo s markýzou
+    o = Obj("p_vyloha")
+    ram(o, -5.35, .95, -2.75, 2.75, 2.96, .10, .10, PC), o.box((-4.05, 2.96, 1.85), (.06, .08, 1.8), PC), o.box((-4.05, 2.90, .92), (2.8, .30, .07), PC)
+    for i in range(12):
+        x = -5.42 + i * .25
+        o.poly([(x, 2.90, 3.02), (x, 2.46, 2.66), (x + .25, 2.46, 2.66), (x + .25, 2.90, 3.02)], PR2 if i % 2 else PC), o.poly([(x, 2.46, 2.66), (x, 2.46, 2.56), (x + .125, 2.46, 2.52), (x + .25, 2.46, 2.56), (x + .25, 2.46, 2.66)], PR2 if i % 2 else PC)
+    D_(o.done())
+    displej(s, "vyloha", -4.05, 2.985, 1.85, 2.5, 1.72, .01, svit="#DDF1FF", sila=1.0, ob=("obloha", dict(u=.14)))
+    # police s koláčky
+    o = Obj("p_police")
+    for z in (1.86, 2.44):
+        o.box((-.35, 2.80, z), (3.7, .38, .06), PC), o.box((-.35, 2.62, z), (3.7, .02, .10), PZ)
+        for x in (-2.0, -.35, 1.3):
+            o.box((x, 2.92, z - .13), (.06, .10, .22), PZ)
+    D_(o.done(.005))
+    for i in range(9):
+        c = KOLACEK(i % 5).copy()
+        c.name = f"p_kol{i}"
+        sada(s).objects.link(c)
+        c.matrix_world = T((-2.0 + i * .41, 2.78, 1.89)) @ zv(1.15)
+    poloz(s, "dort", -1.65, 2.78, 2.47, 0, .95), poloz(s, "dort2", -1.0, 2.78, 2.47, 90, 1.5), poloz(s, "dort3", -.35, 2.78, 2.47, 0, 1.5), poloz(s, "dort", .35, 2.78, 2.47, 40, .95, obarvi=nabarvi("#BFE0A3", .55)), poloz(s, "dort3", 1.0, 2.78, 2.47, 0, 1.4)
+    # pult s vitrínou
+    o = Obj("p_pult")
+    for i in range(12):
+        o.box((-2.02 + i * .26, 1.42, .30), (.25, .60, .60), PP2 if i % 2 else PC)
+    o.box((-.59, 1.42, .63), (3.24, .70, .06), PZ), o.box((-.59, 1.42, .98), (3.16, .58, .03), PC), o.box((-.59, 1.42, 1.32), (3.24, .66, .05), PC)
+    for x in (-2.17, -.59, .99):
+        for y in (1.12, 1.72):
+            o.box((x, y, .97), (.045, .045, .66), PZ)
+    D_(o.done(.01))
+    for i in range(6):
+        c = KOLACEK((i + 2) % 5).copy()
+        c.name = f"p_kolv{i}"
+        sada(s).objects.link(c)
+        c.matrix_world = T((-1.95 + i * .27, 1.36, 1.0)) @ zv(.8)
+    poloz(s, "dort4", -1.8, 1.40, .66, 0, 1.0), poloz(s, "dort3", -1.25, 1.40, .66, 0, 1.0), poloz(s, "dort2", -.8, 1.40, .66, 90, .85), poloz(s, "dort4", -.2, 1.40, .66, 30, 1.0), poloz(s, "dort3", .4, 1.40, .66, 0, 1.0), poloz(s, "dort4", .1, 1.36, 1.0, 60, 1.0), poloz(s, "dort2", .6, 1.38, 1.0, 90, .9)
+    # trouba s oknem
+    o = Obj("p_trouba")
+    x0, x1, yb, yf = 1.75, 3.35, 2.90, 2.02
+    T1, T2 = mat("p_tr", "#FFF1DC", .55), mat("p_tr2", "#E9586F", .6)
+    o.box(((x0 + x1) / 2, (yb + yf) / 2, .24), (x1 - x0, yb - yf, .48), T2), o.box(((x0 + x1) / 2, (yb + yf) / 2, 1.71), (x1 - x0, yb - yf, .34), T1)
+    o.box((x0 + .11, (yb + yf) / 2, 1.01), (.22, yb - yf, 1.06), T1), o.box((x1 - .11, (yb + yf) / 2, 1.01), (.22, yb - yf, 1.06), T1), o.box(((x0 + x1) / 2, yb - .03, 1.01), (1.2, .06, 1.06), mat("p_uvnitr", "#7A3B22", .9))
+    ram(o, x0 + .17, .50, x1 - .17, 1.52, yf - .02, .09, .05, T2), o.cyl((x0 + .30, yf - .13, 1.60), (x1 - .30, yf - .13, 1.60), .025, .025, KOV, 8)
+    for i in range(5):
+        o.box(((x0 + x1) / 2 - .48 + i * .24, 2.45, .62), (.02, .80, .015), KOV)
+    for i in range(3):
+        o.box(((x0 + x1) / 2, 2.15 + i * .28, .62), (1.16, .02, .015), KOV)
+    for x in (x0 + .16, x1 - .16):
+        o.cyl((x, yf - .05, 1.72), (x, yf, 1.72), .06, .06, T2, 12)
+    o.cyl(((x0 + x1) / 2, 2.6, 1.88), ((x0 + x1) / 2, 2.6, 3.6), .15, .15, KOV, 12), o.box(((x0 + x1) / 2, 2.5, 1.93), (1.3, .6, .10), T2)
+    D_(o.done(.015))
+    displej(s, "trouba", (x0 + x1) / 2, yf - .012, 1.72, .92, .24, .03, svit="#FFC890", sila=.5, ob=("prouzek", dict(s="TROUBA", barva=(255, 190, 110), w_=700, h=182)))
+    D_(lampa("p_trouba_s", "AREA", ((x0 + x1) / 2, 2.45, 1.48), ((x0 + x1) / 2, 2.40, .6), 16, "#FF9A4A", size=.7)), D_(lampa("p_pohled", "AREA", (2.55, 2.06, 1.30), (2.50, .9, 1.15), 0, "#FFB56B", size=.9))
+    # stolky, židličky, girlanda, lampy
+    o = Obj("p_stolky")
+    for x, y in ((-4.5, .8), (4.7, .7)):
+        o.cyl((x, y, .70), (x, y, .74), .46, .46, PC, 18), o.cyl((x, y, 0), (x, y, .70), .05, .04, PZ, 8), o.cyl((x, y, 0), (x, y, .04), .28, .22, PZ, 14)
+        for a in (-1, 1):
+            o.cyl((x + a * .72, y + .1, .42), (x + a * .72, y + .1, .47), .20, .20, PR2, 14), o.cyl((x + a * .72, y + .1, 0), (x + a * .72, y + .1, .42), .035, .035, PZ, 7)
+    for x in (-2.6, .0, 2.6):
+        o.cyl((x, .9, 2.86), (x, .9, 3.6), .010, .010, PZ, 5), o.cyl((x, .9, 2.62), (x, .9, 2.86), .26, .06, PR2, 14), o.ball((x, .9, 2.625), (.08,) * 3, S_TEPLE, 1)
+    for i in range(26):
+        x = -6 + i * .48
+        z = 3.32 - .22 * math.sin(math.pi * ((i % 13) / 12.)) 
+        o.poly([(x - .13, 1.9, z), (x, 1.9, z - .24), (x + .13, 1.9, z)], (PR2, PC, PP2, PZ)[i % 4]), o.poly([(x + .13, 1.905, z), (x, 1.905, z - .24), (x - .13, 1.905, z)], (PR2, PC, PP2, PZ)[i % 4])
+    D_(o.done())
+    for i, x in enumerate((-2.6, .0, 2.6)):
+        D_(lampa(f"p_lamp{i}", "POINT", (x, .9, 2.5), (0, 0, 0), 34, "#FFD3A0", shadow_soft_size=.12))
+    poloz(s, "vaza", -4.5, .8, .74, 0, .9), poloz(s, "vaza", 4.7, .7, .74, 0, .9), poloz(s, "monstera", -5.6, 2.2, 0, 0, 1.0), poloz(s, "hrnec2", 5.0, 2.55, 1.0, 0, 1.0), poloz(s, "komoda", 4.95, 2.6, 0, 0, .95, obarvi=nabarvi("#86B56D", .8)), poloz(s, "strom", 5.7, 1.6, 0, 0, 1.0)
+    D_(*play("p_play", -.35, 2.92, 3.30, .40, CERVENA, BILA, .10))
+    napis_do(s, "p_napis", "PEKÁRNA", .26, PH, -1.35, 2.94, 3.30, hl=.03), napis_do(s, "p_napis2", "SHORTS", .26, PH, .62, 2.94, 3.30, hl=.03)
+    D_(lampa("p_klic", "AREA", (-3.4, -4.0, 3.6), (0, .4, 1.0), 420, "#FFF3E2", size=2.2, shape="DISK")), D_(lampa("p_vypln", "AREA", (4.4, -3.0, 2.6), (.2, .5, 1.0), 150, "#FFD0DA", size=2.0, shape="DISK")), D_(lampa("p_okno_s", "AREA", (-4.05, 2.6, 2.0), (-1.5, -1, .6), 110, "#E6F4FF", size=1.6))

@@ -41,7 +41,8 @@ def R4(rz=0, rx=0, ry=0):
 
 
 def w(t, t0, t1=1e9, a=.22, b=.26):
-    """0 → 1 mezi t0 a t0+a, zpět od t1."""
+    """0 → 1 mezi t0 a t0+a, zpět od t1 (t1 před t0 = nikdy)."""
+    t1 = 1e9 if t1 <= t0 else t1
     return float(k(t, (t0, 0.), (t0 + a, 1.), (t1, 1.), (t1 + b, 0.)))
 
 

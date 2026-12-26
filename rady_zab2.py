@@ -2,6 +2,7 @@
 from rady_zab1 import *          # noqa: F401,F403
 
 HLIDAC = (3.25, 1.62, .62)
+kolo = lambda t, n: math.sin(2 * math.pi * (math.floor(t * 12 + 1e-6) % n) / n)      # kývání ve smyčce n obrázků (stavy se opakují → méně kreslení)
 
 
 def hlidac(t, hlava=0, **kw):
@@ -311,11 +312,11 @@ def FRANCOUZAK():
 @zaber("rampa", Z(32) - .1, Z(33) - .1, ((.75, -3.7, 1.65), (.05, 3.0, 2.25), 47), k2=((1.0, 0, 0), (1.05, 0, .01)), ost=((-.4, 2.6, 1.8), 8))
 def t3b(t):
     raketa(0, ry=4)
-    q = math.sin(math.floor(t * 12) / 12 * 14)
+    q = kolo(t, 6)
     ROBOT().poza(-1.02, 1.62, 28, .0, hlava=(10, -16 + 4 * q, 0), L=(118 + 14 * q, 0), R=(24, -8), m=1.12)
     dej(FRANCOUZAK(), ROBOT().M @ T((.38, -.52, .82 + .03 * q)) @ R4(0, -40, 14 * q) @ zv(1.1))
-    g = random.Random(int(t * 12))
-    if int(t * 12) % 7 < 4:                                         # jiskry od klíče
+    g = random.Random(int(t * 12) % 12)
+    if int(t * 12) % 6 < 4:                                         # jiskry od klíče
         JISKRY().set([ROBOT().M @ T((.38 + g.uniform(-.25, .25), -.70 + g.uniform(-.1, .1), 1.30 + g.uniform(-.22, .22))) @ R4(0, 0, g.uniform(0, 180)) for _ in range(9)])
     for i, (tx, sl, h, y) in enumerate((("TikTok", "TikTok", 4.55, 5.0), ("Instagram", "Instagram", 3.55, 6.0))):
         z = S(32, sl) - .15
@@ -357,12 +358,15 @@ def STOVKA():
 # 33 Když ti kanál už nějakou dobu běží a nové video se zasekne pod stovkou zhlédnutí, ještě to neznamená, že je špatné.
 @zaber("rampa", Z(33) - .1, Z(34) - .1, ((-1.0, -4.9, 1.55), (-.35, 3.0, 2.72), 52), k2=((1.0, 0, 0), (1.06, .0, .0)), ost=((0, 3, 2.8), 10), trhni=((S(33, "zasekne"), .02), (S(33, "zasekne") + .5, .008)))
 def t3c(t):
-    z = S(33, "zasekne")
+    z, t_ = S(33, "zasekne"), t
     dej(STOVKA(), T((0, 3.2, 5.15)))
-    h = float(k(t, (Z(33) + .6, 0.), (z, 1.62, "i"))) if t < z else 1.62 - .30 * abs(math.sin((t - z) * 5.2)) * math.exp(-1.0 * (t - z)) - .04 * (1 + math.sin(t * 9))
     a = t > Z(33) + .5
+    if t > z + 1.6:                                                 # vznášení ve smyčce (stavy se opakují)
+        t = z + 1.6 + (math.floor((t - z - 1.6) * 12) % 6) / 12
+    h = float(k(t, (Z(33) + .6, 0.), (z, 1.62, "i"))) if t < z else 1.62 - .30 * abs(math.sin((t - z) * 5.2)) * math.exp(-1.6 * (t - z)) - .04 * (1 + kolo(t, 6))
     raketa(h, m=1.12, plamen=(.75 + .3 * (int(t * 12) % 2)) * a, ry=2.2 * math.sin(t * 11) * (t > z))
-    OBLACKY().set(dym(t, Z(33) + .5, P0 + V((0, 0, .1)), 40, 2, 1.1, 3.4)[:60])
+    t = t_
+    OBLACKY().set(dym(t, Z(33) + .5, P0 + V((0, 0, .1)), 40, 2, 1.1, 2.5)[:60])
     kresli("velin", "pocitadlo", cislo=int(min(97 + (t > z + .8) + (t > z + 1.7), 97 * max(0, (t - Z(33) - .6) / (z - Z(33) - .6)) ** 1.5 if t < z else 99)), popis="zhlédnutí", w_=900, h=380)
     hraj(J, mluv(J, t, -1.15, .0, 10, [(-1, "bok", {}), (Z(33) + .6, "ukaz", dict(na=(0, 3.2, 3.6), strana="L")), (z + .05, "celo", {}), (S(33, "ještě") - .1, "stop", dict(strana="L")), (S(33, "špatné") - .3, "vyklad", {})], pohled=lambda t: (0, 3.2, 3.8) if Z(33) + .5 < t < S(33, "ještě") - .2 else "kam", nalada=.4))
 
@@ -496,7 +500,7 @@ def t3h2(t):
             dej(SPAM(i), T((x, .25, .0)) @ zv(2.5 * pop(t, a)))
     p = max(0, t - z - .15)
     g = random.Random(9)
-    ROBOT().poza(2.28, .85, -26, 0, hlava=(-26 + 10 * math.sin(t * 4), 6, 0), L=(14, 6), R=(50 + 70 * w(t, z - .35, 99, .2), -8))
+    ROBOT().poza(2.28, .85, -26, 0, hlava=(-26 + 10 * kolo(t, 18), 6, 0), L=(14, 6), R=(50 + 70 * w(t, z - .35, 99, .2), -8))
     if p > 0:                                                       # a hned se jich sype víc
         L = []
         for i in range(16):

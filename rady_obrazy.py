@@ -221,8 +221,10 @@ def listuj(a, b, u, w_=540, h=1170):
 
 def prouzek(s, barva=(255, 214, 102), w_=900, h=90, pozadi=(14, 15, 20)):
     """Úzký svítící nápis."""
-    im = Image.new("RGB", (w_, h), pozadi)
-    _text(ImageDraw.Draw(im), (w_ / 2, h / 2), s, int(h * .74), barva)
+    im, vel = Image.new("RGB", (w_, h), pozadi), int(h * .74)
+    while pismo(vel).getlength(s) > w_ * .92:
+        vel -= 3
+    _text(ImageDraw.Draw(im), (w_ / 2, h / 2), s, vel, barva)
     return im
 
 

@@ -8,7 +8,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rady_zab2 import *          # noqa: E402,F403
+from rady_zab3 import *          # noqa: E402,F403
 
 KN_Z = KN_ZAV()
 TEL = TEL_M()
