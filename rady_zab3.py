@@ -566,7 +566,7 @@ def t5f(t):
     if q > .38:
         DROBKY().set([T((x + (.55 if i % 2 else -.55) + .34 * math.sin(i * 2.4) * min(1, (q - .38) * 5), -.18 + .24 * math.cos(i * 1.9) * min(1, (q - .38) * 5), .02 + .20 * max(0, math.sin(min(1, (q - .38) * 4) * math.pi)))) @ zv(.6 + .5 * (i % 3)) for i in range(20)])
     ot_ = S(58, "říkají")
-    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.42, -1.2, 1.17) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .9 else (x, 0, .8), nalada=.3, tvar=dict(Privrene=.5 * (t < ot_ - .1), Udiv=.7 * w(t, z + .1, z + .9))))
+    hraj(M, mluv(M, t, -.55, .05, 8, [(-1, "drz", dict(vys=1.10, pred=.37, sirka=.29)), (S(58, "jedno") - .1, "krc", {}), (S(58, "hlavně") - .1, "prst", dict(strana="R")), (z + .15, "celo", {})], pohled=lambda t: (-.42, -1.2, 1.17) if t < ot_ - .1 else "kam" if t < z - .2 or t > z + .45 else (x, -.5, 1.34), nalada=.3, tvar=dict(Privrene=.5 * (t < ot_ - .1), Udiv=.7 * w(t, z + .1, z + .9))))
     if t < S(58, "jedno") - .1:
         dej(KN_OTEV(), T((-.50, -.37, 1.08)) @ R4(8, -57) @ zv(.80))
 

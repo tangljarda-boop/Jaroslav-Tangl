@@ -896,15 +896,17 @@ def pekarna():
         for a in (-1, 1):
             o.cyl((x + a * .72, y + .1, .42), (x + a * .72, y + .1, .47), .20, .20, PR2, 14), o.cyl((x + a * .72, y + .1, 0), (x + a * .72, y + .1, .42), .035, .035, PZ, 7)
     for x in (-2.6, .0, 2.6):
-        o.cyl((x, .9, 2.86), (x, .9, 3.6), .010, .010, PZ, 5), o.cyl((x, .9, 2.62), (x, .9, 2.86), .26, .06, PR2, 14), o.ball((x, .9, 2.625), (.08,) * 3, S_TEPLE, 1)
+        o.cyl((x, .9, 3.22), (x, .9, 3.8), .010, .010, PZ, 5), o.cyl((x, .9, 2.98), (x, .9, 3.22), .26, .06, PR2, 14), o.ball((x, .9, 2.985), (.08,) * 3, S_TEPLE, 1)
     for i in range(26):
         x = -6 + i * .48
-        z = 3.32 - .22 * math.sin(math.pi * ((i % 13) / 12.)) 
+        z = 3.46 - .22 * math.sin(math.pi * ((i % 13) / 12.))
         o.poly([(x - .13, 1.9, z), (x, 1.9, z - .24), (x + .13, 1.9, z)], (PR2, PC, PP2, PZ)[i % 4]), o.poly([(x + .13, 1.905, z), (x, 1.905, z - .24), (x - .13, 1.905, z)], (PR2, PC, PP2, PZ)[i % 4])
     D_(o.done())
     for i, x in enumerate((-2.6, .0, 2.6)):
         D_(lampa(f"p_lamp{i}", "POINT", (x, .9, 2.5), (0, 0, 0), 34, "#FFD3A0", shadow_soft_size=.12))
     poloz(s, "vaza", -4.5, .8, .74, 0, .9), poloz(s, "vaza", 4.7, .7, .74, 0, .9), poloz(s, "monstera", -5.6, 2.2, 0, 0, 1.0), poloz(s, "hrnec2", 5.0, 2.55, 1.0, 0, 1.0), poloz(s, "komoda", 4.95, 2.6, 0, 0, .95, obarvi=nabarvi("#86B56D", .8)), poloz(s, "strom", 5.7, 1.6, 0, 0, 1.0)
-    D_(*play("p_play", -.35, 2.92, 3.30, .40, CERVENA, BILA, .10))
-    napis_do(s, "p_napis", "PEKÁRNA", .26, PH, -1.35, 2.94, 3.30, hl=.03), napis_do(s, "p_napis2", "SHORTS", .26, PH, .62, 2.94, 3.30, hl=.03)
+    o = Obj("p_cedule")
+    o.box((-.38, 2.955, 3.15), (3.36, .05, .44), PR2), o.box((-.38, 2.935, 3.15), (3.26, .05, .34), PC)
+    D_(o.done(.01), *play("p_play", -.35, 2.88, 3.15, .40, CERVENA, BILA, .10))
+    napis_do(s, "p_napis", "PEKÁRNA", .25, PH, -1.29, 2.90, 3.15, hl=.03), napis_do(s, "p_napis2", "SHORTS", .25, PH, .55, 2.90, 3.15, hl=.03)
     D_(lampa("p_klic", "AREA", (-3.4, -4.0, 3.6), (0, .4, 1.0), 420, "#FFF3E2", size=2.2, shape="DISK")), D_(lampa("p_vypln", "AREA", (4.4, -3.0, 2.6), (.2, .5, 1.0), 150, "#FFD0DA", size=2.0, shape="DISK")), D_(lampa("p_okno_s", "AREA", (-4.05, 2.6, 2.0), (-1.5, -1, .6), 110, "#E6F4FF", size=1.6))
