@@ -247,7 +247,7 @@ def TLACITKO():
 
 
 # 29 Klidně můžeš začít hned pod tímhle videem.
-@zaber("vstup", Z(29) - .1, Z(30) - KARTA - .1, ((.12, -3.35, 1.10), (.26, .2, .74), 42), k2=((1.0, 0, 0), (1.07, 0, .01)), ost=((0, -.2, 1.1), 3.8), trhni=((S(29, "pod") + .3, .01),))
+@zaber("vstup", Z(29) - .1, Z(30) - KARTA - .1, ((.12, -3.35, 1.10), (.26, .2, .74), 42), k2=((1.0, 0, 0), (1.07, 0, -.018)), ost=((0, -.2, 1.1), 3.8), trhni=((S(29, "pod") + .3, .01),))
 def t2g(t):
     svetlo(bpy.data.objects["v_tvar_tl"], 26)
     z = S(29, "pod") + .3
@@ -404,20 +404,29 @@ def t3e(t):
 
 
 # 36a Tak ho smazal, změnil název,
-@zaber("rampa", Z(36) - .1, S(36, "nahrál") - .06, ((2.55, -3.1, 1.55), (2.45, .4, 1.12), 38), k2=((1.0, 0, 0), (1.06, 0, 0)), ost=((2.5, 0, 1.1), 4), trhni=((S(36, "smazal") + .12, .012),))
+@zaber("rampa", Z(36) - .1, S(36, "nahrál") - .06, ((2.55, -3.1, 1.55), (2.45, .4, 1.12), 38), k2=((1.0, 0, 0), (1.06, 0, 0)), ost=((2.5, 0, 1.1), 4), trhni=((S(36, "smazal") + .12, .012),), bez=("kos",))
 def t3f1(t):
-    z, n = S(36, "smazal") + .12, S(36, "název") - .1
-    kb = V((3.0, .15, .55))
-    if t < z:
-        p = oblouk(t, z - .42, z, (2.42, -.20, 1.22), kb + V((0, 0, .15)))
-        dej(rekv("raketa", 1), T(p) @ R4(0, 0, 130 * max(0, (t - z + .42) / .42)) @ zv(.42))
-    v = S(36, "změnil") - .05
-    if t > v:                                                       # vytáhne ji s novou cedulkou
-        h = float(k(t, (v, 0.), (v + .3, 1., "o")))
-        dej(rekv("raketa", 1), T((2.62, -.45, .55 + .42 * h)) @ zv(.42 * max(.3, h)))
-        s_ = float(k(t, (n - .16, 0.), (n + .14, 180., "s")))
-        dej(CEDULKA(6, "VIDEO Z CEST", "#FFF3D6") if s_ < 90 else CEDULKA(7, "SPAL JSEM\nNA LETIŠTI!", "#FFD166"), T((2.62, -.80, 1.14)) @ Rx(s_ if s_ < 90 else s_ - 180).to_4x4() @ zv(.92))
-    hraj(D, mluv(D, t, 2.12, .02, 8, [(-1, "drz", dict(vys=1.24, sirka=.2)), (z - .38, "bez", dict(L=(2.72, -.18, 1.28), R=(2.42, -.32, 1.30), Ld=(.7, -.4, .2), Rd=(.7, -.4, .2))), (v, "drz", dict(L=(2.88, -.42, 1.02), R=(2.32, -.44, 1.02), pest=(20, 20)))], pohled=lambda t: (3.0, .1, .9) if t < v else (2.6, -.7, 1.1) if t < n + .2 else "kam", nalada=.5))
+    z, v, n = S(36, "smazal") + .12, S(36, "změnil") - .05, S(36, "název") + .18
+    telo, viko = KOS()
+    u = max(0., t - z)
+    hup = T((3.0, .15, 0)) @ R4(0, 0, 5 * math.exp(-6 * u) * math.sin(24 * u) * (t > z))        # koš se po dopadu zakolébá i s raketou
+    dej(telo, hup @ zv(1.15)), dej(viko, T((3.27, -.19, .305)) @ R4(-14, 72) @ zv(1.15))
+    # raketa: letí obloukem, zapíchne se čumákem dolů (ploutve se opřou o okraj), pak ven a na nohy
+    x, y, h, fi = k(t, (z - .44, (2.46, -.20, 1.77, 0.)), (z - .22, (2.86, .02, 1.94, 128.), "o"), (z - .11, (3.0, .15, 1.62, 176.), "l"), (z, (3.0, .15, 1.01, 184.), "i"),
+                    (v, (3.0, .15, 1.01, 184.)), (v + .22, (2.95, .05, 1.52, 172.), "o"), (v + .50, (2.74, -.45, 1.516, 0.), "s"))
+    M_ = T((x, y, h)) @ R4(0, 0, fi) @ T((0, 0, -.546)) @ zv(.42)
+    if z < t < v:
+        M_ = hup @ T((-3.0, -.15, 0)) @ M_
+    dej(rekv("raketa", 1), M_)
+    s_ = float(k(t, (n - .16, 0.), (n + .14, 180., "s")))           # cedulka se otočí na nový název a vyroste
+    q = M_ @ T((0, -.66, 1.10))
+    p = q.translation.lerp(V((2.74, -.80, 1.14)), s_ / 180) + V((0, -.16 * math.sin(math.radians(s_)), 0))
+    dej(CEDULKA(6, "VIDEO Z CEST", "#FFF3D6") if s_ < 90 else CEDULKA(7, "SPAL JSEM\nNA LETIŠTI!", "#FFD166"),
+        T(p) @ R4(0, 0, fi) @ Rx(s_ if s_ < 90 else s_ - 180).to_4x4() @ zv(.525 + .395 * s_ / 180))
+    hraj(D, mluv(D, t, 2.16, .02, 8, [(-1, "drz", dict(vys=1.24, sirka=.2)), (z - .38, "bez", dict(L=(2.76, -.18, 1.28), R=(2.46, -.32, 1.30), Ld=(.7, -.4, .2), Rd=(.7, -.4, .2))),
+                                      (v - .06, "bez", dict(L=(2.82, -.02, 1.44), R=(2.62, -.16, 1.36), Ld=(.7, .3, .3), Rd=(.7, .2, .3), pest=(40, 40))), (v + .14, "bez", dict(L=(2.82, -.08, 1.90), R=(2.58, -.20, 1.80), Ld=(.6, .2, .6), Rd=(.6, .1, .6), pest=(40, 40))),
+                                      (v + .38, "drz", dict(L=(2.84, -.42, 1.02), R=(2.42, -.44, 1.02), pest=(20, 20)))],
+                 pohled=lambda t: (3.0, .1, 1.2) if t < v else (2.9, -.3, 1.5) if t < n + .2 else "kam", nalada=.5))
 
 
 # 36b nahrál ho jiný den znovu

@@ -158,7 +158,8 @@ def t1f2(t):
 @zaber("telefon", Z(12) - .1, Z(13) - .08, ((1.20, -3.25, 1.50), (1.36, .4, 1.46), 39), k2=((1.0, 0, 0), (1.06, .0, 0)), ost=((.4, .1, 1.4), 3.4))
 def t1g(t):
     b = S(12, "Danovu")
-    kresli("telefon", "prehravac_v", u=t - Z(12), hlava=0)
+    q, r = float(k(t, (Z(12) + .5, 0.), (Z(12) + .85, 1., "o"))), float(k(t, (b - .25, 0.), (b, 1., "o")))      # Dan se vykloní, aby viděl do nápovědy, a na své jméno se narovná
+    kresli("telefon", "prehravac_v", u=t - Z(12), hlava=0, dx=45 * q + 105 * r, dy=-30 * q, uhel=-12 * q * (1 - r), ik=0)
     kresli("citac", "pocitadlo", cislo="86 ze 100" if t < b - .1 else "DAN ŘÍKÁ", popis="prý" if t < b - .1 else "jeho zkušenost", barva=(255, 92, 82) if t < b - .1 else (255, 214, 102), ikona=t < b - .1, w_=920, h=380)
     ot_ = V((.42, -.36, 1.08))
     hraj(M, mluv(M, t, .42, .08, 2, [(-1, "drz", dict(vys=1.08, pred=.36, sirka=.30)), (S(12, "takže") - .05, "drz", dict(vys=1.0, pred=.34, sirka=.30))], pohled=lambda t: (.12, -1.2, 1.20) if Z(12) + .4 < t < S(12, "neříká") else "kam", nalada=.3, tvar=dict(Privrene=lambda t: .5 * (Z(12) + .4 < t < S(12, "neříká")), OboNahoru=lambda t: .7 if t > S(12, "neříká") else .3)))

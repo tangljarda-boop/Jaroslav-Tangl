@@ -529,7 +529,7 @@ def rada3():
     for u in np.arange(S(35, "čtyřicet") - .2, S(35, "čtyřicet") + 1.8, .34):
         latka(u, .13, .025, 700, 3500)
     z = S(36, "smazal") + .12
-    svist(z - .42, .40, .09), dopad(z, .30, 210, .2), rana(z, .09, 880), rana(z + .06, .05, 1320), lup(S(36, "změnil") - .05, .10, 300, 700), svist(S(36, "název") - .2, .2, .06)
+    svist(z - .42, .40, .09), dopad(z, .30, 210, .2), rana(z, .09, 880), rana(z + .06, .05, 1320), rana(S(36, "změnil") - .03, .05, 990), lup(S(36, "změnil") + .02, .10, 300, 700), svist(S(36, "změnil") + .16, .28, .05), svist(S(36, "název") + .04, .2, .06), lup(S(36, "název") + .30, .07, 500, 900)
     z, a = S(36, "znovu"), S(36, "a", 1) - .02
     for i, u in enumerate((a - .9, a - .6, a - .3)):
         bip(u, 660, .09, .045)

@@ -639,7 +639,7 @@ TRX = 2.55
 def t5h(t):
     svetlo(bpy.data.objects["p_pohled"], 14)
     dej(KOL2(50), T((TRX - .28, 2.34, .63)) @ R4(180) @ zv(.95))
-    hraj(J, mluv(J, t, TRX + .22, 1.10, 186, [(-1, "bez", dict(bend=40, L=(TRX - .10, 1.74, 1.00), R=(TRX + .54, 1.72, 1.02), Ld=(0, .2, 1), Rd=(0, .2, 1), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(4, 4)))], pohled=lambda t: "kam" if t > Z(61) + .5 else (TRX - .2, 2.4, .7), nalada=.5, kyv=0))
+    hraj(J, mluv(J, t, TRX + .22, 1.10, 186, [(-1, "bez", dict(bend=40, L=(TRX - .10, 1.74, 1.00), R=(TRX + .54, 1.72, 1.02), Ld=(0, .2, 1), Rd=(0, .2, 1), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(4, 4)))], pohled=lambda t: "kam" if t > Z(61) + .5 else (TRX - .2, 2.4, .7), nalada=.5, kyv=0, hip=(TRX + .22, 1.10, .80)))
     dej(rekv("krabice2", 5), T((TRX - .46, 1.40, 0)) @ zv(.95))
     hraj(A, cici(t, (TRX - .46, 1.46, .58), 184, krk=(0, -2, 0), Udiv=.5, Zornice=1.))
 

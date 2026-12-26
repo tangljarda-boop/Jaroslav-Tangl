@@ -510,6 +510,29 @@ def CEDULKA(i, tx, barva="#FFE9CF", tm=None):
 
 
 @cache
+def KOS():
+    """Otevřený koš: (tělo s vnitřkem, víko) z téhož staženého modelu, jaký stojí zavřený v sadě."""
+    src, out = model("kos")[0], []
+    for jm, telo in (("kos_telo", 1), ("kos_viko", 0)):
+        b = bmesh.new()
+        b.from_mesh(src.data)
+        bmesh.ops.delete(b, geom=[p for p in b.faces if (min(v.co.z for v in p.verts) < .7545) != bool(telo)], context="FACES")
+        if not telo:
+            bmesh.ops.translate(b, vec=(0, 0, -.755), verts=b.verts)
+        me = bpy.data.meshes.new(jm)
+        b.to_mesh(me), b.free()
+        for m in src.data.materials:
+            me.materials.append(m)
+        o = bpy.data.objects.new(jm, me)
+        sc.collection.objects.link(o)
+        if telo:                                                    # stěna má tloušťku, aby byl vidět vnitřek
+            q = o.modifiers.new("stena", "SOLIDIFY")
+            q.thickness, q.offset = .014, -1
+        out.append(vlastni(pevne(o)))
+    return out
+
+
+@cache
 def STOPKA():
     """Plácačka STOP."""
     o = Obj("stopka")

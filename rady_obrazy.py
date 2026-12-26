@@ -164,18 +164,21 @@ def prehravac(u, zhl=0., nazev="JAK ROSTOU SHORTS", hlava=0, w_=1280, h=720):
     return im
 
 
-def prehravac_v(u, hlava=0, w_=540, h=1170):
-    """Danovo video na výšku."""
+def prehravac_v(u, hlava=0, dx=0, dy=0, uhel=0, ik=1, w_=540, h=1170):
+    """Danovo video na výšku; dx, dy, uhel = o kolik se postavička vyklonila."""
     im = plocha(w_, h, (255, 196, 84), (255, 122, 92)).convert("RGB")
     d = ImageDraw.Draw(im)
     for i in range(12):
         a = i * math.pi / 6 + u * .25
         d.polygon([(w_ / 2, h * .5)] + [(w_ / 2 + 1500 * math.cos(b), h * .5 + 1500 * math.sin(b)) for b in (a, a + .26)], fill=(255, 208, 110))
     q = Image.open(os.path.join(HERE, "rady_textury", f"dan{hlava}.png")).convert("RGBA").resize((760, 820))
-    im.paste(q, (int(w_ / 2 - 380), int(h * .36 + 6 * math.sin(u * 6))), q)
+    if uhel:
+        q = q.rotate(uhel, Image.BICUBIC, center=(380, 700))
+    im.paste(q, (int(w_ / 2 - 380 + dx), int(h * .36 + dy + 6 * math.sin(u * 6))), q)
     d.rounded_rectangle((w_ * .14, h * .12, w_ * .86, h * .27), 30, fill=TMAVA)
     _text(d, (w_ / 2, h * .165), "DAN", 80, (255, 214, 102)), _text(d, (w_ / 2, h * .228), "rady na Shorts", 46, BILA)
-    ikony(d, w_, h, 1.)
+    if ik:
+        ikony(d, w_, h, 1.)
     return im
 
 
