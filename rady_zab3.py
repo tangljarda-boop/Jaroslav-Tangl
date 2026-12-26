@@ -83,7 +83,7 @@ def t4c(t):
             u = t - b - .10 * j - .16 * i
             if u > 0:
                 h = min(1., u / .30)
-                dej(VISACKA(30 + i * 4 + j, "tag", "mch"[i], .062), T((2.47 + i * .62 + .05 * (j - 1), 2.20 - v, 1.42 + (.20 + .11 * j) * (1 - (1 - h) ** 2) - .03 * math.sin(min(u, 1.2) * 9) * math.exp(-3 * u))) @ R4(0, 0, -14 + 9 * j))
+                dej(VISACKA(30 + i * 4 + j, "tag", "mch"[i], .062), T((2.47 + i * .62 + .05 * (j - 1), 2.20 - v - .03 * j, 1.42 + (.20 + .11 * j) * (1 - (1 - h) ** 2) - .03 * math.sin(min(u, 1.2) * 9) * math.exp(-3 * u))) @ R4(0, 0, -14 + 9 * j))
     hraj(D, mluv(D, t, 1.62, 1.62, 18, [(-1, "bok", {}), (a - .1, "ukaz", dict(na=(3.0, 1.9, 1.35), strana="L")), (b - .1, "vyklad", {})], pohled=lambda t: "kam" if t < a - .2 or t > b else (3.0, 1.9, 1.3), nalada=.7))
 
 
