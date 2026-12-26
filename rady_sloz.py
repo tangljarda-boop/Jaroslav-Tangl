@@ -78,6 +78,18 @@ def matice(k2, W, H):
     return np.array([[c, -d, VW / 2 - c * W / 2 + d * H / 2 - x * VW * z], [d, c, VH / 2 - d * W / 2 - c * H / 2 - y * VW * z]], np.float64)
 
 
+def v_obraze(k2, h=VH / VW):
+    """Kamera nesmí vyjet z vykresleného obrazu, jinak se při otřesu rozmaže okraj: posun se přirazí, při náklonu se i přiblíží."""
+    z, x, y, ro = k2
+    a = math.radians(ro)
+    c, s = math.cos(a), math.sin(a)
+    C, D = abs(c), abs(s)
+    z = max(z, C + D / h)
+    mx, my = .5 - (C + h * D) / (2 * z), h / 2 - (D + h * C) / (2 * z)
+    u, v = min(max(x * c + y * s, -mx), mx), min(max(y * c - x * s, -my), my)
+    return z, u * c - v * s, u * s + v * c, ro
+
+
 ntice = lambda v: tuple(map(ntice, v)) if isinstance(v, list) else {n: ntice(x) for n, x in v.items()} if isinstance(v, dict) else v      # JSON zná jen seznamy
 _y, _x = np.mgrid[0:VH, 0:VW].astype(np.float32)
 VIN = (1 - .20 * (((_x / VW - .5) * 1.9) ** 2 + ((_y / VH - .5) * 1.75) ** 2) ** 1.25)[..., None]
@@ -100,7 +112,8 @@ def dokonci(B, R, W, H, svit):
     pr = None
     if isinstance(B, tuple):
         B, pr = B
-    M = matice(R["k2"], W, H)
+    k2 = v_obraze(R["k2"])
+    M = matice(k2, W, H)
     maska = None
     if R["obr"]:
         kde = np.zeros((H, W), np.uint8)                            # klíčuje se jen uvnitř obrazovek, zelené listí zůstane
@@ -129,8 +142,8 @@ def dokonci(B, R, W, H, svit):
         S_ = cv2.warpPerspective(ob, np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]]) @ L, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
         I[y0:y1, x0:x1] += S_ * (maska[y0:y1, x0:x1] * (cislo[y0:y1, x0:x1] == i))[..., None]
     if pr is not None:                                              # přední vrstva se hýbe o trochu víc než scéna
-        z, x, y, ro = R["k2"]
-        F = cv2.warpAffine(pr, matice((1 + (z - 1) * 1.7, x * 1.7, y * 1.7, ro), W, H), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        z, x, y, ro = k2
+        F = cv2.warpAffine(pr, matice(v_obraze((1 + (z - 1) * 1.7, x * 1.7, y * 1.7, ro)), W, H), (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         a = F[..., 3:] / 255
         I = I * (1 - a) + F[..., :3] * a
     I = np.clip(I, 0, 255)
