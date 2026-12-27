@@ -67,7 +67,7 @@ def papir(h, w):
     return _SUM[q]
 
 
-def kresba(cesta, varianta=0, expo=1., srafy=1., linky=1., mlha=None, stupne=.62, sytost=.72, tma=0., bez_pozadi=True, zar=1., tuse=None, vrat_sv=False):
+def kresba(cesta, varianta=0, expo=1., srafy=1., linky=1., mlha=None, stupne=.62, sytost=.72, tma=0., bez_pozadi=True, zar=1., tuse=None, vrat_z=False):
     """→ (RGB 0–1, alfa 0–1). varianta = jiný tah ruky (linky a šrafy se mezi variantami zachvějí). mlha = (od, do, síla, barva)."""
     C, S = nacti(cesta, "c"), nacti(cesta, "s")
     M = np.array(json.load(open(cesta + "_k.json"))["kam"], np.float32) if os.path.exists(cesta + "_k.json") else np.eye(3, dtype=np.float32)
@@ -84,6 +84,7 @@ def kresba(cesta, varianta=0, expo=1., srafy=1., linky=1., mlha=None, stupne=.62
     L = np.where(va[..., None] > 0, L, 0)
     bl = lambda q, s: cv2.GaussianBlur(q, (0, 0), s)
     L = np.where(va[..., None] > 0, L, bl(L, 4) / np.maximum(bl(va, 4), 1e-3)[..., None])
+    L = np.where(svit[..., None], 1.3, L)                      # co samo svítí, je plně osvětlené
     L = cv2.resize(bl(L, 1.1), (w, h), interpolation=cv2.INTER_LINEAR)
     lum = L @ np.array((.25, .6, .15), np.float32)
     T = 1 - np.exp(-1.35 * expo * lum)
@@ -176,7 +177,7 @@ def kresba(cesta, varianta=0, expo=1., srafy=1., linky=1., mlha=None, stupne=.62
         D = cv2.distanceTransform((~je).astype(np.uint8), cv2.DIST_L2, 3)
         al = np.where(je, 1., np.clip(1.6 * me * tl * linky - D + .5, 0, 1)).astype(np.float32)
         o = np.where(je[..., None], o, ink)
-    return o.astype(np.float32), al
+    return (o.astype(np.float32), al, z) if vrat_z else (o.astype(np.float32), al)
 
 
 def math_rad(a):

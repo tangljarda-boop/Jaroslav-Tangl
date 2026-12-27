@@ -40,13 +40,13 @@ def tvar(p):
     return V((p.x * (1 - .20 * ease(min(1, max(0, (1.585 - p.z) / .085)))), p.y, z))
 
 
-def ucesat(b, f, pr, N="kubmod", vl=("#DDB063", "#F2D48C"), duh="#6A3A18", boty="#D2493D"):
+def ucesat(b, f, pr, N="kubmod", vl=("#DDB063", "#F2D48C"), duh="#6A3A18", boty="#D2493D", vse=None):
     """Rozcuchané vlasy z plných pramenů s ofinou; větší duhovky a zorničky, líčka přitisknutá k obličeji."""
     V1, V2 = mat(N + "_vlasy", vl[0]), mat(N + "_vlasy_sv", vl[1])
     s = Kroj(b, (V2,))
     s.ix[V1] = s.jm.index(N + "_vlasy")
     C = V((0, .012, 1.74))
-    vse = OFINA + VRCH + ZADA + [tuple(V((sg * p[0], p[1], p[2])) if i < 3 else p for i, p in enumerate(q)) for q in BOKY for sg in (1, -1)]
+    vse = vse or OFINA + VRCH + ZADA + [tuple(V((sg * p[0], p[1], p[2])) if i < 3 else p for i, p in enumerate(q)) for q in BOKY for sg in (1, -1)]
     for i, (k0, st, sp, w) in enumerate(vse):
         k0, st, sp = V(k0), V(st), V(sp)
         R = []

@@ -1,6 +1,6 @@
 """
 Postavy pro „What if you were born in Switzerland, 1930?“ – dobové oblečení na stálých postavách.
-Uloží postavy/<jméno>/<jméno>.blend a .glb.       Spuštění:  blender -b --factory-startup -P svycarsko_modely.py -- ty | bratr | sedlak | uradnik | mama | selka | dospely | stary | starec | strasak
+Uloží postavy/<jméno>/<jméno>.blend a .glb.       Spuštění:  blender -b --factory-startup -P svycarsko_modely.py -- ty | syn | sedlak | uradnik | tata | stary | mama | selka | dospela | babka | strasak
 """
 import os
 import sys
@@ -89,21 +89,58 @@ def boty(s, jm, m, z=.30):
 
 
 # ============================================================================ děti
-def dite(N, svetrik, vl, duh, kalh, puncochy, satek=True):
-    """Školák v pletených punčochách, krátkých kalhotách a těžkých botách, kolem krku šála."""
+# hladké vlasy s pěšinkou uprostřed: kořen, střed, špička, šířka (v mírách Jarpose, zrcadlí se)
+def na_hlave(p, k_=1.0):
+    """Bod posunutý na povrch lebky (elipsoid), ať vlasy leží na hlavě."""
+    c, r_ = V((0, .012, 1.745)), (.142, .163, .158)
+    d = V(p) - c
+    return tuple(c + d * k_ / math.sqrt(sum((d[i] / r_[i]) ** 2 for i in range(3))))
+
+
+PESINKA = []
+for sg in (1, -1):
+    for y0, sp, w in ((-.115, (.139, -.108, 1.752), .080), (-.065, (.151, -.062, 1.728), .086), (-.005, (.153, .000, 1.712), .090), (.060, (.146, .062, 1.700), .092), (.110, (.112, .128, 1.690), .096), (.150, (.046, .170, 1.668), .096)):
+        ko, sp = na_hlave((sg * .010, y0, 1.90), 1.02), (sg * sp[0], sp[1], sp[2])
+        PESINKA.append((ko, na_hlave([(a + b) / 2 for a, b in zip(ko, sp)], 1.09), sp, w))
+
+
+def copanky(s, m, m2, stuha):
+    """Dva copy zpoza uší dopředu přes ramena, na konci stužka."""
+    for sg in (1, -1):
+        for i in range(7):
+            u = i / 6
+            p = (sg * (.150 + .020 * math.sin(u * 3)), .050 - .185 * ease(min(1, u * 1.5)), 1.655 - .042 * i)
+            vahy = (lambda q, u=u: {"head": 1 - u, "chest": u})
+            r_ = .034 - .010 * u
+            s.prsten([[(p[0] + (r_ * k_ * (1.15 if i % 2 else .95)) * math.cos(w), p[1] + r_ * k_ * math.sin(w), p[2] + dz) for w in (2 * math.pi * j / 6 for j in range(6))] for k_, dz in ((.62, .034), (1.12, .006), (.66, -.034))], m2 if i % 2 else m, vahy)
+        s.kvadr((sg * .152, -.140, 1.382), (.052, .030, .016), stuha, "chest"), s.kvadr((sg * .152, -.138, 1.352), (.026, .024, .050), m, "chest")
+
+
+def dite(N, svetrik, vl, duh, kalh, puncochy, divka=False, zastera="#8C8268"):
+    """Dítě ze 30. let: pletené punčochy, těžké boty; holčička má sukni, zástěrku, copánky a červenou šálu."""
     def navic(b, f, pr):
-        ucesat(b, f, pr, N.lower(), vl, duh, "#2E241D")
+        n_ = N.lower()
+        ucesat(b, f, pr, n_, vl, duh, "#2E241D", PESINKA if divka else None)
         nalady(f)
-        P, Z = mat(N.lower() + "_puncochy", puncochy), mat("zaplata", "#8A6F4E")
-        s = Kroj(b, (P, Z, mat("satek", SATEK), mat("satek_trasne", "#7E2C22")))
-        s.barva(lambda n, c: n == N.lower() + "_kalhoty" and c.z < .50, P)
-        if satek:
-            sala(s, 1.480, .108, bpy.data.materials["satek"], bpy.data.materials["satek_trasne"], -.150)
-        s.kvadr((.135, -.098, .60), (.085, .02, .10), Z, "thigh.L")      # záplata
-        for sg in (-1, 1):                                     # kšandy
-            s.kvadr((sg * .075, -.153, 1.17), (.026, .016, .46), P, lambda q: {"chest": 1} if q.z > 1.2 else {"spine": 1} if q.z > 1.05 else {"hips": 1}, ry=-sg * 3)
+        P, Z = mat(n_ + "_puncochy", puncochy), mat("zaplata", "#8A6F4E")
+        s = Kroj(b, (P, Z, mat("satek", SATEK), mat("satek_trasne", "#7E2C22"), mat(n_ + "_sukne", kalh), mat(n_ + "_zastera", zastera), mat(n_ + "_vlasy", vl[0]), mat(n_ + "_vlasy_sv", vl[1])))
+        M_ = bpy.data.materials
+        s.barva(lambda n, c: n == n_ + "_kalhoty" and (divka or c.z < .50), P)
+        if divka:
+            sukne(s, .965, .44, .190, .142, 1.62, M_[n_ + "_sukne"], M_[n_ + "_sukne"])
+            R = [[(x * (.120 + .070 * i / 5), -.158 - .092 * i / 5 + .034 * abs(x) ** 2, .985 - .47 * i / 5) for x in (-1, -.5, 0, .5, 1)] for i in range(6)]
+            vh = lambda q: {"hips": 1 - .92 * min(1, max(0, (.965 - q.z) / .525)), "thigh.L": .46 * min(1, max(0, (.965 - q.z) / .525)), "thigh.R": .46 * min(1, max(0, (.965 - q.z) / .525))}
+            s.prsten([rd + [(q[0], q[1] + .012, q[2]) for q in rd[::-1]] for rd in R], M_[n_ + "_zastera"], vh)
+            s.prsten([elipsa(.206 + d, .152 + d, z, .004, 16) for d, z in ((-.004, .965), (.008, .970), (.008, 1.005), (-.004, 1.010))], M_[n_ + "_zastera"], "hips")
+            s.kvadr((.070, -.222, .70), (.085, .016, .085), Z, lambda q: {"hips": .5, "thigh.L": .5}, rz=6, rx=-10)      # záplata
+            copanky(s, M_[n_ + "_vlasy"], M_[n_ + "_vlasy_sv"], M_["satek_trasne"])
+            sala(s, 1.480, .108, M_["satek"], M_["satek_trasne"], -.166)
+        else:
+            s.kvadr((.135, -.098, .60), (.085, .02, .10), Z, "thigh.L")
+            for sg in (-1, 1):                                 # kšandy
+                s.kvadr((sg * .075, -.153, 1.17), (.026, .016, .46), P, lambda q: {"chest": 1} if q.z > 1.2 else {"spine": 1} if q.z > 1.05 else {"hips": 1}, ry=-sg * 3)
         s.hotovo()
-    kluk(N, None, svetrik, svetrik, vl[0], vl[0], kalh, (1.26, 1.34), santa=False, pihy=False, navic=navic, rady=HLADKA + HLADKA)
+    kluk(N, None, svetrik, svetrik, vl[0], "#4A3222" if divka else vl[0], kalh, (1.30, 1.38), santa=False, pihy=False, navic=navic, rady=HLADKA + HLADKA)
 
 
 # ============================================================================ dospělí
@@ -166,29 +203,60 @@ def muz(N, kosile, vesta=None, kalhoty="#3A3028", boty_="#241C17", vlasy="#4A362
     uloz(N, [a, b, f, *K_])
 
 
-def zena(N, halenka, sukne_, zastera, satek_, vlasy="#4A3224"):
+def plocha(s, rady, m, vaha):
+    """Otevřený pás plošek z řad bodů."""
+    R = [[s.bm.verts.new(q) for q in rd] for rd in rady]
+    for rd in R:
+        for v in rd:
+            v[s.dl][s.vg[vaha]] = 1
+    for A, B in zip(R, R[1:]):
+        for i in range(len(A) - 1):
+            s.bm.faces.new((A[i], A[i + 1], B[i + 1], B[i])).material_index = s.ix[m]
+
+
+def zena(N, halenka, sukne_, zastera=None, satek_=None, vlasy="#4A3224", drdol=False, sala_=False, vrasky=False, delka_=1.56, vyska=1., bryle=False):
     a, b, f = svetr("Marmodl", N, ("zena_halenka",), BEZ_M, PAZE_M, TRUP_M, (.10, .14), None, halenka, halenka, KRK_M, DOLE_M, HLADKA + HLADKA)
     n_ = N.lower()
-    SU, ZA, SA, BO = mat(n_ + "_sukne", sukne_), mat(n_ + "_zastera", zastera), mat(n_ + "_satek", satek_ or "#6A5A4A"), mat(n_ + "_boty", "#2A211B")
-    s = Kroj(b, [SU, ZA, SA, BO])
+    SU, ZA, SA, BO, VL, VR, BR = mat(n_ + "_sukne", sukne_), mat(n_ + "_zastera", zastera or sukne_), mat(n_ + "_satek", satek_ or "#6A5A4A"), mat(n_ + "_boty", "#2A211B"), mat(n_ + "_vlasy", vlasy), mat("vraska", "#8E5F47"), mat("bryle_drat", "#2A2622")
+    s = Kroj(b, [SU, ZA, SA, BO, VL, VR, BR, mat("satek", SATEK), mat("satek_trasne", "#7E2C22")])
     bez_masle(f)
     s.barva(lambda n, c: n in ("zena_ruzova_svetla", "zena_magenta", "zena_bila", "zena_dzinsy_manzeta") and c.z < .3 or n == "zena_dzinsy", BO)
+    s.smaz(lambda n, c: n == "zena_vlasy" and c.z < (1.585 if satek_ or drdol else delka_ - .14))      # dlouhé vlasy pryč: šátek, drdol nebo mikádo
     sukne(s, .985, .16, .186, .150, 1.62, SU, SU, n=8)
-    # zástěra: přední díl sukně o chlup výš, tkalouny v pase
-    R = [[(x * (.120 + .085 * i / 6), -.170 - .108 * i / 6 - .010 + .030 * (abs(x) ** 2), .985 - .70 * i / 6) for x in (-1, -.5, 0, .5, 1)] for i in range(7)]
-    vh = lambda q: {"hips": 1 - .9 * min(1, max(0, (.985 - q.z) / .8)), "thigh.L": .45 * min(1, max(0, (.985 - q.z) / .8)), "thigh.R": .45 * min(1, max(0, (.985 - q.z) / .8))}
-    s.prsten([rd + [(q[0], q[1] + .012, q[2]) for q in rd[::-1]] for rd in R], ZA, vh)
-    s.prsten([elipsa(.176 + d, .142 + d, z, .006, 16) for d, z in ((-.004, .965), (.010, .970), (.010, 1.010), (-.004, 1.015))], ZA, "hips")
-    if satek_:                                                 # šátek uvázaný pod bradou
-        s.prsten([elipsa(.148, .160, 1.560, .030, 14, -.075), elipsa(.156, .172, 1.640, .024, 14, -.02), elipsa(.142, .158, 1.720, .024, 14), elipsa(.090, .104, 1.775, .030, 14)], SA, "head", (0, .036, 1.790))
-        s.koule((0, -.118, 1.452), (.026, .020, .022), SA, "neck")
+    if zastera:                                                # zástěra: přední díl sukně o chlup výš, tkalouny v pase
+        R = [[(x * (.120 + .085 * i / 6), -.170 - .108 * i / 6 - .010 + .030 * (abs(x) ** 2), .985 - .70 * i / 6) for x in (-1, -.5, 0, .5, 1)] for i in range(7)]
+        vh = lambda q: {"hips": 1 - .9 * min(1, max(0, (.985 - q.z) / .8)), "thigh.L": .45 * min(1, max(0, (.985 - q.z) / .8)), "thigh.R": .45 * min(1, max(0, (.985 - q.z) / .8))}
+        s.prsten([rd + [(q[0], q[1] + .012, q[2]) for q in rd[::-1]] for rd in R], ZA, vh)
+        s.prsten([elipsa(.176 + d, .142 + d, z, .006, 16) for d, z in ((-.004, .965), (.010, .970), (.010, 1.010), (-.004, 1.015))], ZA, "hips")
+    if satek_:                                                 # šátek uvázaný pod bradou, obličej volný
+        rd = []
+        for z_, rx, ry, cy, ot in ((1.415, .090, .092, .030, 46), (1.470, .122, .128, .036, 58), (1.540, .146, .160, .034, 62), (1.610, .156, .176, .028, 60), (1.668, .156, .180, .024, 52), (1.715, .146, .168, .024, 0), (1.755, .110, .130, .026, 0), (1.782, .050, .060, .030, 0), (1.790, .004, .005, .030, 0)):
+            W = [math.radians(ot + (360 - 2 * ot) * i / 18) for i in range(19)]
+            rd.append([(rx * math.sin(w), cy - ry * math.cos(w), z_ + (.020 * math.cos(w) if ot else 0)) for w in W])
+        plocha(s, rd, SA, "head")
+        s.koule((0, -.090, 1.418), (.028, .020, .022), SA, "neck")
         for sg in (-1, 1):
-            s.kvadr((sg * .030, -.128, 1.405), (.030, .012, .075), SA, "chest", ry=-sg * 22)
+            s.kvadr((sg * .034, -.112, 1.375), (.032, .012, .080), SA, "chest", ry=-sg * 24)
+    if drdol:
+        s.koule((0, .178, 1.590), (.054, .046, .046), VL, "head", 1)
+        plocha(s, [[(.150 * math.sin(w) * k_, .024 - .170 * math.cos(w) * k_, z_) for w in (math.radians(64 + 232 * i / 14) for i in range(15))] for z_, k_ in ((1.535, .86), (1.590, 1.0), (1.660, .99), (1.715, .86), (1.758, .56))], VL, "head")
+    if sala_:
+        sala(s, 1.372, .112, bpy.data.materials["satek"], bpy.data.materials["satek_trasne"], -.168)
+    if vrasky:
+        for i, z_ in enumerate((1.652, 1.668)):
+            s.kvadr((0, -.128 + .010 * i, z_), (.10 - .02 * i, .008, .004), VR, "head")
+        for sg in (-1, 1):
+            s.kvadr((sg * .056, -.112, 1.555), (.044, .010, .004), VR, "head", ry=sg * 12), s.kvadr((sg * .044, -.118, 1.505), (.005, .010, .050), VR, "head", ry=sg * 24)
     s.hotovo()
     for i, m in enumerate(b.data.materials):
         if m.name.split(".")[0] == "zena_vlasy":
-            b.data.materials[i] = mat(n_ + "_vlasy", vlasy)
+            b.data.materials[i] = VL
+    for i, m in enumerate(f.data.materials):
+        if m.name.split(".")[0] == "zena_oboci" and (vrasky or drdol):
+            f.data.materials[i] = mat(n_ + "_oboci", vlasy if not vrasky else "#A9A296")
     nalady(f)
+    if vyska != 1:
+        zmensi(a, [b, f], vyska, 1.02, 1., 1., 1.39, 1.16)
     uloz(N, [a, b, f])
 
 
@@ -241,8 +309,9 @@ def maska(o, seed=0, drevo="#5A3A22", c=(0, -.105, 1.700)):
     for i in range(46):                                        # kozí chlupy kolem masky
         w = -.55 + 4.25 * i / 45
         x, z_ = .180 * math.cos(w), .215 * math.sin(w)
-        d = (x * .5 / .18, -.10, .55 if z_ > .16 else -.4) if i % 3 == 0 and z_ > .12 else (x * .9, -.15, -1)
-        chuchvalec(o, C(x, -.010 + rn.uniform(-.02, .04), z_), d, rn.uniform(.20, .44) if z_ < .17 else rn.uniform(.14, .26), rn.uniform(.018, .030), SR[(i * 7 + seed) % 3 if i % 4 else (seed + 1) % 3], rn)
+        celo = z_ > .12                                        # nahoře padají dopředu přes čelo, po stranách visí
+        d = (x * 1.6 + rn.uniform(-.25, .25), -.62, -.55) if celo and i % 2 else (x * 1.5, .25, -.9) if celo else (x * .9, -.15, -1)
+        chuchvalec(o, C(x, -.010 + rn.uniform(-.02, .04), z_ + .02 * celo), d, rn.uniform(.16, .26) if celo else rn.uniform(.24, .46), rn.uniform(.018, .030), SR[(i * 7 + seed) % 3 if i % 4 else (seed + 1) % 3], rn)
 
 
 def strasak():
@@ -293,15 +362,16 @@ def strasak():
 
 CEP = (("plstak", "plstak", "#3E3226", "#1E1814"), ("burinka", "burinka", "#1C1A1C", "#0E0D0F"), ("bekovka", "bekovka", "#5A4E3E", "#3A3228"))
 KDO = {
-    "ty": lambda: dite("Ty", "#6B6048", ("#4E3524", "#6E4E34"), "#5B4A22", "#4A3A2C", "#55524A"),
-    "bratr": lambda: dite("Bratr", "#4F5A4C", ("#9A7C46", "#BFA064"), "#4C6A70", "#3C3A34", "#6A6052"),
+    "ty": lambda: dite("Ty", "#6B6048", ("#5A3B26", "#74502F"), "#5B4A22", "#4E4A3E", "#55524A", divka=True),
+    "syn": lambda: dite("Syn", "#4F5A4C", ("#9A7C46", "#BFA064"), "#4C6A70", "#3C3A34", "#6A6052"),
     "sedlak": lambda: muz("Sedlak", "#A89A7C", "#4A3524", "#33291F", vlasy="#3E2A1C", vousy="#3E2A1C", knir_="#3E2A1C", sirka=1.26, vyska=1.03, hlava=1.04, cepice_=CEP),
     "uradnik": lambda: muz("Uradnik", "#D8CDB4", None, "#26242A", vlasy="#2A2320", plast="#25262B", knir_="#2A2320", limec=True, sirka=1.02, vyska=1.05, cepice_=CEP),
+    "tata": lambda: muz("Tata", "#6E6654", None, "#3A332A", vlasy="#4A3220", vousy="#4A3220", sirka=.96, vyska=1.0, cepice_=CEP[2:]),
+    "stary": lambda: muz("Stary", "#4C5450", None, "#33353A", vlasy="#C9C3B4", vrasky=True, sirka=1.08, vyska=.94, knir_="#D9D4C8"),
     "mama": lambda: zena("Mama", "#7E7462", "#4A4238", "#A79A82", "#6A5A4A"),
-    "selka": lambda: zena("Selka", "#6E3A32", "#2E2E2A", "#C9BDA2", None, "#5A3A24"),
-    "dospely": lambda: muz("Dospely", "#8A8064", None, "#3E342A", vlasy="#4E3524", satek=True, sirka=.97, vyska=1.0, cepice_=CEP[2:]),
-    "stary": lambda: muz("Stary", "#5E5140", None, "#3E3A36", vlasy="#D9D4C8", vousy="#E4DFD3", satek=True, vrasky=True, sirka=1.02, vyska=.95),
-    "starec": lambda: muz("Starec", "#4C5450", None, "#33353A", vlasy="#C9C3B4", satek=True, vrasky=True, sirka=1.08, vyska=.94, knir_="#D9D4C8"),
+    "selka": lambda: zena("Selka", "#6E3A32", "#2E2E2A", "#C9BDA2", None, "#5A3A24", drdol=True),
+    "dospela": lambda: zena("Dospela", "#5E6A5E", "#3A3A36", None, None, "#5A3B26", sala_=True),
+    "babka": lambda: zena("Babka", "#5A6464", "#3A3A40", None, None, "#CFC9BC", drdol=True, sala_=True, vrasky=True, vyska=.94),
     "strasak": strasak}
 if __name__ == "__main__":
     for q in sys.argv[sys.argv.index("--") + 1:]:

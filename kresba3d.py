@@ -103,10 +103,9 @@ def pruchody():
     cislovani()
 
 
-def kresli(cesta, sir=1188, vys=2112, spp=16, mensi=.5, odrazy=2, svetla=True, cary=True):
-    """Vykreslí obě části jedné kresby do cesta_c.exr a cesta_s.exr."""
+def kresli(cesta, sir=1188, vys=2112, spp=16, mensi=.5, odrazy=2, svetla=True, cary=True, navic=None):
+    """Vykreslí obě části jedné kresby do cesta_c.exr a cesta_s.exr; nakonec zapíše cesta_k.json (kamera a navic = údaje pro kresliče)."""
     cy = sc.cycles
-    json.dump({"kam": [list(q) for q in sc.camera.matrix_world.to_3x3()]}, open(cesta + "_k.json", "w"))
     r.resolution_x, r.resolution_y = sir, vys
     if svetla:
         r.resolution_percentage, r.filepath = int(100 * mensi), cesta + "_s.exr"
@@ -125,3 +124,6 @@ def kresli(cesta, sir=1188, vys=2112, spp=16, mensi=.5, odrazy=2, svetla=True, c
         for o in L:
             o.hide_render = False
         cy.filter_width = 1.5
+    bpy.context.view_layer.update()
+    json.dump({"kam": [list(q) for q in sc.camera.matrix_world.to_3x3()], **(navic or {})}, open(cesta + "_k.tmp", "w"))
+    os.replace(cesta + "_k.tmp", cesta + "_k.json")            # hotový json = kresba je připravená ke stylizaci
