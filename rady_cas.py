@@ -9,8 +9,8 @@ FPS = 24
 VETY = json.load(open(os.path.join(HERE, "rady_hlas", "slova.json")))
 KARTA = 4.4                                                       # kapitola s klapkou a dalším pokusem s kočkou
 KARTY = {6: 1, 23: 2, 30: 3, 41: 4, 52: 5, 64: 6}                  # před kterou větou je která rada
-NAVIC = {n: KARTA for n in KARTY} | {1: .15, 5: .25, 7: .25, 13: .2, 17: .15, 18: .95, 21: .5, 24: .2, 27: .3, 32: .9, 37: 1.3, 38: .35, 41: KARTA + .2, 44: .3, 49: .35, 50: .9, 54: .3, 58: .3, 61: .7, 62: .3, 64: KARTA + .6, 66: .7,
-                                        70: .25, 71: .9, 73: .9, 76: .5, 78: .8, 79: .3, 81: .4, 82: .3}
+NAVIC = {n: KARTA for n in KARTY} | {1: .15, 5: .25, 7: .25, 13: .2, 17: .15, 18: .95, 21: .5, 24: .2, 27: .3, 32: .9, 37: 1.3, 38: .35, 41: KARTA + .2, 44: .3, 49: .35, 50: .9, 54: .3, 58: .3, 61: .7, 62: .3, 63: .5, 64: KARTA + .6, 66: .7, 67: .45, 68: .35, 69: .65,
+                                        70: .6, 71: .9, 72: 1.25, 73: 1.3, 74: .2, 75: .35, 76: .5, 77: .25, 78: .8, 79: .5, 81: .5, 82: .7, 83: .4, 84: .35}
 _norm = lambda s: "".join(c for c in unicodedata.normalize("NFD", s.lower()) if c.isalnum())
 ZAC, _t = [], .55
 for _i, _v in enumerate(VETY):
@@ -38,7 +38,7 @@ NAVRAT = PAD1 + 3.0                                                 # na chodbě
 SKOK = NAVRAT + 1.10                                                # kocour vyskočí zpátky na skříň
 NAKUK = NAVRAT + 2.35                                               # Jarpos nakoukne ze dveří
 KLID = NAVRAT + 6.6                                                 # široký tmavý pokoj pro závěrečné prvky YouTube
-KONEC = round((KLID + 5.8) * FPS) / FPS
+KONEC = round((KLID + 8) * FPS) / FPS
 
 
 def S(i, slovo, n=1):
