@@ -308,30 +308,48 @@ def _dil(o, x, y, rz, m=1., stred=(0, 0, 0)):
 
 
 def krava(x, y, rz=0, m=1., zvonec=True, jm="krava"):
-    """Hnědý horský skot: hranaté tělo, světlá mulec, rohy, zvonec. Vrací (tělo, hlava, ocas); hlava se kývá kolem krku."""
-    H, S, T, R, K = ma("krava", "#6E5A45"), ma("krava_sv", "#B5A488"), ma("krava_tm", "#352A21"), ma("roh", "#BDAE8E"), ma("vemeno", "#A97F6C")
+    """Simentálský skot z Bernska: rezavé strakaté tělo, bílá hlava, klopené uši, rohy, zvonec. Vrací (tělo, hlava, ocas); hlava se kývá kolem krku."""
+    H, B, T, R, K = ma("krava", "#7C4C33"), ma("krava_sv", "#BDB29C"), ma("krava_tm", "#352A21"), ma("roh", "#BDAE8E"), ma("vemeno", "#A97F6C")
     o = Obj(jm)
-    loft(o, [elipsa((0, y_, z_), rx, rz_) for y_, z_, rx, rz_ in ((-.80, 1.02, .14, .20), (-.62, .99, .26, .36), (-.25, .96, .32, .40), (.25, .94, .36, .43), (.66, .99, .33, .38), (.88, 1.05, .22, .28), (.96, 1.08, .09, .13))], H)
+    osa = ((-.80, 1.02, .14, .20), (-.62, .99, .26, .36), (-.25, .96, .32, .40), (.25, .94, .36, .43), (.66, .99, .33, .38), (.88, 1.05, .22, .28), (.96, 1.08, .09, .13))
+    rn = random.Random(4)
+    rady = []
+    for i, y_ in enumerate((-.80, -.70, -.60, -.48, -.35, -.22, -.08, .08, .24, .40, .56, .72, .88, .96)):
+        z_, rx, rz_ = (np.interp(y_, [q[0] for q in osa], [q[j] for q in osa]) for j in (1, 2, 3))
+        rady.append([(q[0], q[1] + (rn.uniform(-.045, .045) if 0 < i < 12 else 0), q[2]) for q in elipsa((0, y_, z_), rx, rz_, 12)])
+    loft(o, rady, H)
+    o.mats.append(B)
+    bmesh.ops.triangulate(o.bm, faces=list(o.bm.faces), quad_method="ALTERNATE")
+    for f in o.bm.faces:                                       # bílé fleky po celých ploškách
+        c = f.calc_center_median()
+        if c.z < .66 or any((c.y - y_) ** 2 / a_ ** 2 + (c.z - z_) ** 2 / b_ ** 2 < 1 for y_, z_, a_, b_ in ((-.50, 1.22, .17, .26), (.02, .80, .20, .24), (.46, 1.24, .22, .22))):
+            f.material_index = 1
     for sx, y_ in ((.19, -.56), (-.19, -.56), (.21, .70), (-.21, .70)):
-        o.cyl((sx, y_, .80), (sx, y_ + .03, .40), .105, .058, H, 6), o.cyl((sx, y_ + .03, .42), (sx, y_, .08), .056, .046, H, 6), o.cyl((sx, y_ - .01, .10), (sx, y_ - .02, 0), .056, .068, T, 6)
+        o.cyl((sx, y_, .80), (sx, y_ + .03, .40), .112, .062, H, 6), o.cyl((sx, y_ + .03, .42), (sx, y_, .08), .060, .048, B, 6), o.cyl((sx, y_ - .01, .10), (sx, y_ - .02, 0), .058, .070, T, 6)
     o.ball((0, .42, .55), (.19, .22, .13), K, 1)
     tl = _dil(o, x, y, rz, m)
     c = Obj(jm + "_ocas")
-    c.cyl((0, .93, 1.24), (0, 1.03, 1.02), .035, .028, H, 5), c.cyl((0, 1.03, 1.03), (0, 1.04, .62), .026, .018, H, 5), c.ball((0, 1.04, .52), (.045, .045, .13), T, 1)
+    c.cyl((0, .93, 1.24), (0, 1.03, 1.02), .035, .028, H, 5), c.cyl((0, 1.03, 1.03), (0, 1.04, .62), .026, .018, H, 5), c.ball((0, 1.04, .52), (.045, .045, .13), B, 1)
     oc = _dil(c, x, y, rz, m, (0, .93, 1.24))
     h = Obj(jm + "_hlava")
-    loft(h, [elipsa((0, y_, z_), rx, rz_) for y_, z_, rx, rz_ in ((-.58, 1.04, .20, .30), (-.84, 1.17, .145, .23), (-1.06, 1.30, .115, .16))], H)
-    loft(h, [elipsa((0, y_, z_), rx, rz_, 8, .5) for y_, z_, rx, rz_ in ((-1.02, 1.37, .100, .105), (-1.12, 1.36, .135, .145), (-1.26, 1.28, .118, .125), (-1.40, 1.19, .085, .090))], H)
-    loft(h, [elipsa((0, y_, z_), rx, rz_, 8, .5) for y_, z_, rx, rz_ in ((-1.38, 1.20, .086, .092), (-1.45, 1.16, .100, .090), (-1.53, 1.12, .088, .070))], S)
+    loft(h, [elipsa((0, y_, z_), rx, rz_) for y_, z_, rx, rz_ in ((-.56, 1.02, .215, .33), (-.76, 1.08, .175, .29), (-.98, 1.20, .130, .205))], H)
+    loft(h, [elipsa((0, y_, z_), rx, rz_, 6) for y_, z_, rx, rz_ in ((-.56, .74, .055, .10), (-.70, .79, .045, .11), (-.80, .86, .020, .06))], H)      # lalok pod krkem
+    loft(h, [elipsa((0, y_, z_), rx, rz_, 8, .5) for y_, z_, rx, rz_ in ((-.93, 1.36, .105, .110), (-1.02, 1.365, .152, .158), (-1.16, 1.30, .140, .160), (-1.30, 1.21, .112, .122))], B)
+    loft(h, [elipsa((0, y_, z_), rx, rz_, 8, .5) for y_, z_, rx, rz_ in ((-1.28, 1.215, .112, .120), (-1.37, 1.16, .128, .116), (-1.45, 1.115, .114, .088))], B)
+    loft(h, [elipsa((0, y_, z_), rx, rz_, 8, .5) for y_, z_, rx, rz_ in ((-1.43, 1.125, .106, .080), (-1.485, 1.095, .088, .062))], ma("mulec", "#8E6A5F"))
+    h.ball((0, -1.03, 1.51), (.095, .075, .050), H, 1)        # čupřina mezi rohy
     for sg in (-1, 1):
-        h.ball((sg * .045, -1.535, 1.145), (.018, .014, .014), T, 1)
-        h.ball((sg * .118, -1.19, 1.375), (.026, .036, .034), ma("krava_oko", "#17110C"), 1), h.ball((sg * .136, -1.205, 1.392), (.009, .010, .010), ma("lesk", "#E8E0CC"), 1)
-        h.poly([(sg * .11, -1.06, 1.42), (sg * .24, -1.05, 1.47), (sg * .32, -1.07, 1.38), (sg * .22, -1.08, 1.33)], H)
-        h.cyl((sg * .06, -1.05, 1.455), (sg * .21, -1.05, 1.475), .034, .026, R, 6), h.cyl((sg * .21, -1.05, 1.475), (sg * .27, -1.13, 1.545), .026, .005, R, 6)
+        h.ball((sg * .046, -1.492, 1.118), (.020, .014, .017), T, 1)
+        h.ball((sg * .138, -1.105, 1.372), (.030, .046, .046), ma("krava_oko", "#17110C"), 1), h.ball((sg * .165, -1.120, 1.392), (.008, .012, .012), ma("lesk", "#E8E0CC"), 1)
+        h.ball((sg * .134, -1.095, 1.412), (.034, .058, .022), H, 1)                            # víčko
+        z0, z1, zt, z3 = ((sg * a_, b_, c_) for a_, b_, c_ in ((.125, -.985, 1.445), (.235, -.995, 1.325), (.300, -.905, 1.165), (.215, -.875, 1.335)))
+        h.poly([z0, z1, zt], B), h.poly([z0, zt, z3], B)      # klopené ucho
+        for (p_, q_, r0, r1) in (((.075, -.99, 1.475), (.200, -1.00, 1.535), .040, .033), ((.200, -1.00, 1.535), (.285, -1.09, 1.610), .033, .022)):
+            h.cyl((sg * p_[0], *p_[1:]), (sg * q_[0], *q_[1:]), r0, r1, R, 6)
+        h.cyl((sg * .285, -1.09, 1.610), (sg * .270, -1.18, 1.715), .022, .004, T, 6)
     if zvonec:
-        h.cyl((0, -.80, 1.34), (0, -.86, 1.02), .0, .0, T, 3)
-        loft(h, [elipsa((0, -.86, 1.17), .150 + d, .240 + d) for d in (0, .012)] + [elipsa((0, -.93, 1.21), .136 + d, .220 + d) for d in (.012, 0)], ma("remen_k", "#4A2E1C"), viko=False)
-        h.cyl((0, -.92, .985), (0, -.93, .82), .050, .085, M["mosaz"], 8)
+        loft(h, [elipsa((0, -.80, 1.105), .170 + d, .277 + d) for d in (0, .012)] + [elipsa((0, -.87, 1.142), .156 + d, .252 + d) for d in (.012, 0)], ma("remen_k", "#4A2E1C"), viko=False)
+        h.cyl((0, -.85, .87), (0, -.86, .69), .052, .090, M["mosaz"], 8)
     hl = _dil(h, x, y, rz, m, (0, -.62, 1.08))
     return tl, hl, oc
 
@@ -663,6 +681,19 @@ class Herec(Muz):
                 if b.name.startswith(n) and b.name.endswith(s):
                     b.rotation_mode = "XYZ"
                     b.rotation_euler = (rad(a), 0, 0)
+
+
+def klin(x, y, yaw, body, jm="ty"):
+    """Sukně a zástěra splývající vsedě přes kolena k botám. body = (dopředu, výška, půlka šířky, převis krajů) od pasu k lemu."""
+    m = {n: next(q for q in bpy.data.materials if q.name.split(".")[0] == n) for n in (jm + "_sukne", jm + "_zastera", "zaplata")}
+    o = Obj("klin")
+    for n, uzsi, dz, rad_, zah in ((jm + "_sukne", 1., 0, body, .016), (jm + "_zastera", .66, .014, body[:-1], .008)):
+        loft(o, [[(u * uzsi * hw, y_ - dz - (zah * (j % 2) if i > 2 else 0), z_ + dz - pad * u * u) for j, u in enumerate(np.linspace(-1, 1, 9))] for i, (y_, z_, hw, pad) in enumerate(rad_)], m[n], zav=False, viko=False)
+    (y0, z0, *_), (y1, z1, *_) = body[3:5]
+    o.box((.055, (y0 + y1) / 2 - .034, z0 * .3 + z1 * .7), (.075, .012, .075), m["zaplata"])
+    o = o.done()
+    o.location, o.rotation_euler = (x, y, 0), (0, 0, rad(yaw))
+    return o
 
 
 def bez(o, *mat_):

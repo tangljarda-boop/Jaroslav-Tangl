@@ -68,10 +68,10 @@ Voice: deep British male, calm documentary tone, no shouting. Pauses matter most
 | 6 | 0:14–0:17 | Travelling close shot along three bidders. The first raises five fingers, the second three fingers, THE FARMER slowly raises one finger and smiles. Dark blue night, warm light from below, bodies cut by the frame. |
 | 7 | 0:17–0:18 | Tight close-up of YOU on the crate as a heavy farmer's hand lands on your shoulder. Your eyes snap wide open. |
 | 8 | 0:18–0:21 | Snowy path at sunset leading to a dark Bernese farmhouse with two lit windows. THE FARMER walks ahead with a lantern, YOU follow in his footprints, both seen from behind. The camera rises to show how far from everything the farm is. |
-| 9 | 0:21–0:25 | One sideways camera move through a wall. Left: a warm farmhouse kitchen, the farmer, his wife and son eat soup under a hanging lamp. Right: a cold dark stable, YOU sit alone on straw with a tin bowl next to a cow. The wall between them is cut open like a doll's house. |
+| 9 | 0:21–0:25 | One sideways camera move through a wall. Left: a warm farmhouse kitchen, the farmer, his wife and son eat soup under a hanging lamp. Right: a cold dark stable, YOU sit alone among scattered straw with a tin bowl, a red-and-white Simmental cow with a bell looking over your shoulder. The wall between them is cut open like a doll's house. |
 | 10 | 0:25–0:28 | Pigsty at night. YOU kneel at a wooden trough and take a potato while three pigs watch. Behind you a lantern beam crosses the gap in the door. Low camera at trough height. |
 | 11 | 0:28–0:30 | Steep mown slope against an orange dusk sky. YOU, bent double, drag a rope-bound bundle of hay much bigger than you. Above, THE FARMER sits on a bench and smokes a pipe. Diagonal composition, side view. |
-| 12 | 0:30–0:32 | Barn at night, moonlight cutting through gaps between the planks, snow dust in the beams. YOU are curled up in the hay with the scarf over your chin, breath visible in the cold. High camera slowly sinking towards your face. |
+| 12 | 0:30–0:32 | Barn at night, moonlight cutting through gaps between the planks, snow dust in the beams. YOU are curled up in the hay, skirt pulled over your knees, face half hidden behind your folded arms, breath visible in the cold. High camera slowly sinking towards your face. |
 | 13 | 0:32–0:34 | Narrow lane between old black timber houses on stone stilts, Lötschental, blizzard at night. YOU stand small with your back to us. Three huge shaggy shapes step out of the fog, big cowbells at their belts. |
 | 14 | 0:34–0:38 | The same lane, camera racing backwards. Children in 1930s winter clothes run towards us, mouths open. Behind them men in long goat and sheep skins with carved wooden masks raise their arms. Moonlight, flying snow. |
 | 15 | 0:38–0:40 | Extreme close-up of a carved wooden mask: crooked wooden face, fur around it, a gaping mouth set with real yellowed animal teeth, living eyes behind the holes. Lantern light from below. |
@@ -172,7 +172,7 @@ The shadows on the wall turn into children, the music box stops, hard cut to bla
 
 These hooks are ideas only. The facts behind them still need research.
 
-1. **Victorian London:** What if you were born in London in 1840, and your first job was inside a chimney?
+1. **Victorian London:** What if you were born in Victorian London, and your first job was inside a chimney?
 2. **Edo Japan:** What if you were born in Edo in 1700, and the law decided what you were allowed to wear?
 3. **Pompeii:** What if you were born in Pompeii seventeen years before the end, and the ground had already warned you?
 4. **Medieval Europe:** What if you were born in 1340, eight years before the plague reached your village?

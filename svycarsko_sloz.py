@@ -47,6 +47,9 @@ def kresba(slozka, zab, i):
     return o[..., ::-1].astype(np.float32) / 255, json.load(open(c + "_k.json"))
 
 
+SLEDUJE = {"11", "14"}                                       # kamera jede s postavami: mezisnímek by je rozechvěl, kresba se drží dva snímky
+
+
 @lru_cache(8)
 def hloubka(slozka, zab, i):
     """Hloubka kresby v poloviční velikosti (obloha = velmi daleko)."""
@@ -67,7 +70,7 @@ def do_obrazu(k, P, w, h):
 
 
 def presad(o, k, z, cil, w, h):
-    """Kresba k překreslená pro kameru cil podle hloubky → (obraz, 1 tam, kde kresba dané místo opravdu vidí)."""
+    """Kresba k překreslená pro kameru cil podle hloubky → (obraz, 1 tam, kde kresba dané místo opravdu vidí, hloubka z pohledu cil)."""
     hh, ww = z.shape
     Y, X = np.mgrid[0:hh, 0:ww].astype(np.float32)
     x, y, d = do_obrazu(cil, do_sveta(k, X * 2 + .5, Y * 2 + .5, z, w, h), w, h)
@@ -79,29 +82,66 @@ def presad(o, k, z, cil, w, h):
     B[kam[j]] = inv[j]
     B = B.reshape(hh, ww)
     B = np.where(B < 0, cv2.dilate(B, np.ones((3, 3), np.uint8)), B)       # škvíry mezi body
-    dira = B < 0
-    D = cv2.resize(np.where(dira, 1e6, 1 / np.maximum(B, 1e-6)).astype(np.float32), (w, h), interpolation=cv2.INTER_NEAREST)
+    D = cv2.resize(np.where(B < 0, 1e6, 1 / np.maximum(B, 1e-6)).astype(np.float32), (w, h), interpolation=cv2.INTER_NEAREST)
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
     mx, my, d = do_obrazu(k, do_sveta(cil, X + .5, Y + .5, D, w, h), w, h)
     mx, my = (mx - .5).astype(np.float32), (my - .5).astype(np.float32)
     vid = cv2.remap(z, mx / 2, my / 2, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    ok = (np.abs(vid - d) < .06 * d + .02) & (cv2.resize(dira.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST) == 0)
-    return cv2.remap(o, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), ok
+    ok = (np.abs(vid - d) < .06 * d + .02) & (cv2.resize((B < 0).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST) == 0)
+    return cv2.remap(o, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), ok, D
 
 
-def mezikresba(slozka, zab, i, cil=None):
-    """Obraz mezi kresbami i a i+1: postavy z kresby i, kamera o půl kroku dál; co kresba i nevidí, doplní kresba i+1."""
+def zalij(o, D, je):
+    """Místa, která nevidí žádná kresba: barva a hloubka nejbližšího souseda v řádku, a to toho, který je dál (pozadí)."""
+    h, w = je.shape
+    X = np.arange(w)[None].repeat(h, 0)
+    L = np.maximum.accumulate(np.where(je, X, -1), 1)
+    P = np.minimum.accumulate(np.where(je, X, w)[:, ::-1], 1)[:, ::-1]
+    r = np.arange(h)[:, None]
+    dl, dp = np.where(L < 0, -1, D[r, np.maximum(L, 0)]), np.where(P >= w, -1, D[r, np.minimum(P, w - 1)])
+    q = np.clip(np.where(dl >= dp, L, P), 0, w - 1)
+    return np.where(je[..., None], o, o[r, q]), np.where(je, D, D[r, q])
+
+
+def mezikresba(slozka, zab, i, cil):
+    """Obraz mezi kresbami i a i+1 → (obraz, hloubka): postavy z kresby i, kamera o půl kroku dál; co kresba i nevidí, doplní kresba i+1."""
     o, k = kresba(slozka, zab, i)
     h, w = o.shape[:2]
-    cil = cil or k["dal"]
-    a, va = presad(o, k, hloubka(slozka, zab, i), cil, w, h)
-    if not va.all() and os.path.exists(f"{slozka}/{zab}/{i + 1:04d}_z.png"):
+    a, va, D = presad(o, k, hloubka(slozka, zab, i), cil, w, h)
+    if va.all():
+        return a, D
+    if os.path.exists(f"{slozka}/{zab}/{i + 1:04d}_z.png"):
         o2, k2 = kresba(slozka, zab, i + 1)
-        b, vb = presad(o2, k2, hloubka(slozka, zab, i + 1), cil, w, h)
-        m = cv2.dilate((~va & vb).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32)
-        m = cv2.GaussianBlur(m, (0, 0), 1.0)[..., None]
-        a = a * (1 - m) + b * m
-    return a
+        b, vb, D2 = presad(o2, k2, hloubka(slozka, zab, i + 1), cil, w, h)
+        a, D = np.where(va[..., None], a, b), np.where(va, D, D2)
+        va2 = va | vb
+    else:
+        va2 = va
+    a, D = zalij(a, D, va2)
+    m = cv2.GaussianBlur((~va).astype(np.float32), (0, 0), 1.2)[..., None]                   # švy mezi oběma kresbami se zjemní
+    return a * (1 - m) + cv2.GaussianBlur(a, (0, 0), .8) * m, D
+
+
+def rozmaz(o, D, k0, k1):
+    """Pohybová neostrost rychlé kamery: rozmaže každé místo podle toho, o kolik se do dalšího snímku posune (závěrka 180°)."""
+    h, w = o.shape[:2]
+    D = D if D.shape == (h // 2, w // 2) else D[::2, ::2]
+    Y, X = np.mgrid[0:h // 2, 0:w // 2].astype(np.float32)
+
+    def posun(D):
+        x, y, _ = do_obrazu(k1, do_sveta(k0, X * 2 + .5, Y * 2 + .5, D, w, h), w, h)
+        return (x - X * 2 - .5).astype(np.float32), (y - Y * 2 - .5).astype(np.float32)
+
+    dx, dy = posun(D)
+    v = float(np.percentile(np.hypot(dx, dy), 90))
+    if v < 14:
+        return o
+    n = int(v / 4) | 1                                         # rozmaz popředí přesáhne i přes jeho obrys
+    dx, dy = posun(cv2.erode(D.astype(np.float32), np.ones((1, n) if np.abs(dx).mean() > np.abs(dy).mean() else (n, 1), np.uint8)))
+    dx, dy = (cv2.GaussianBlur(cv2.resize(q, (w, h)), (0, 0), 6) for q in (dx, dy))
+    Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
+    N = min(25, max(5, int(v / 8) | 1))
+    return sum(cv2.remap(o, X + dx * u, Y + dy * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for u in np.linspace(-.25, .25, N, dtype=np.float32)) / N
 
 
 def zaber(slozka, zab, t):
@@ -109,7 +149,14 @@ def zaber(slozka, zab, t):
     od, do, _ = ZAB[zab]
     x = (t - od) * KRESEB
     i = max(0, int(x + 1e-6))
-    o = mezikresba(slozka, zab, i) if x - i >= .5 - 1e-6 else kresba(slozka, zab, i)[0]
+    o, k = kresba(slozka, zab, i)
+    if zab not in SLEDUJE:
+        if x - i >= .5 - 1e-6:
+            o, D = mezikresba(slozka, zab, i, k["dal"])
+            if os.path.exists(f"{slozka}/{zab}/{i + 1:04d}_k.json"):
+                o = rozmaz(o, D, k["dal"], kresba(slozka, zab, i + 1)[1])
+        else:
+            o = rozmaz(o, hloubka(slozka, zab, i), k, k["dal"])
     h, w = o.shape[:2]
     return o[(h - H) // 2:(h + H) // 2, (w - W) // 2:(w + W) // 2].copy()
 
@@ -217,7 +264,7 @@ def titulek(slova, ktere):
 
 
 def skupiny():
-    """→ [(od, do, slova, [začátky slov], záběrová výška)]"""
+    """→ [(od, do, slova, [začátky slov])]"""
     L = []
     for v in VETY:
         i = 0
@@ -226,7 +273,9 @@ def skupiny():
             L.append([q[0][0], q[-1][1], tuple(s for _, _, s in q), [a for a, _, _ in q]])
             i += n
     for a, b in zip(L, L[1:] + [None]):                        # titulek drží do dalšího, nejvýš o 0,35 s déle
-        a[1] = min(a[1] + .35, b[0]) if b else a[1] + .8
+        rec = a[1]
+        a[1] = min(rec + .35, b[0]) if b else rec + .8
+        a[1] = min([a[1]] + [z for z, _, _ in ZAB.values() if rec - .08 <= z < a[1]])      # dořečený titulek zmizí se střihem
     return L
 
 
@@ -250,6 +299,8 @@ def ktery(t):
 
 
 def snimek(slozka, n):
+    if not n:                                                  # první snímek = titulní obrázek (u Shorts se vybírá jen ze snímků videa)
+        return np.array(Image.open(HERE + "/svycarsko_NAHLED.jpg").convert("RGB"))
     t = n / FPS
     z = ktery(t)
     o = zaber(slozka, z, t)
