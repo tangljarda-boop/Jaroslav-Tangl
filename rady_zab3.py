@@ -676,15 +676,15 @@ def t5j(t):
         dej(UTERKA(), T((TRX, 1.90, 1.60 + .5 * h)))
     kou = 10 * w(t, S(63, "pět") - .2, z) * abs(kolo(t, 18))
     hraj(J, mluv(J, t, TRX - .22 + 1.06 * w(t, z - .2, 99, .4), 1.32, 172 - 196 * w(t, z - .2, 99, .3), [(-1, "bez", dict(bend=20, L=(TRX - .40, 1.70, 1.05), R=(TRX - .02, 1.68, 1.05), Ld=(0, .2, 1), Rd=(0, .2, 1), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(4, 4))), (z - .1, "krc", {})], pohled=lambda t: (TRX, 2.2, .9) if t < z - .1 else "kam", nalada=.2, kyv=0))
-    hraj(M, mluv(M, t, TRX - 1.28, .92, 26, [(-1, "stop", dict(strana="R")), (S(63, "každých") - .1, "ukaz", dict(na=(TRX - .3, 1.3, 1.4), strana="L")), (z - .15, "ukaz", dict(na=(TRX, 1.7, 1.4), strana="L")), (z + .7, "prst", dict(strana="R"))], pohled=lambda t: "kam" if t < S(63, "každých") or t > z + .6 else (TRX - .2, 1.4, 1.4), nalada=.4))
+    hraj(M, mluv(M, t, TRX - 1.28, .92, 26, [(-1, "stop", dict(strana="R", R=(TRX - 1.64, .62, 1.34))), (S(63, "každých") - .1, "ukaz", dict(na=(TRX - .3, 1.3, 1.4), strana="L")), (z - .15, "ukaz", dict(na=(TRX, 1.7, 1.4), strana="L")), (z + .7, "prst", dict(strana="R"))], pohled=lambda t: "kam" if t < S(63, "každých") or t > z + .6 else (TRX - .2, 1.4, 1.4), nalada=.4))
 
 
 @cache
 def UTERKA():
-    o = Obj("uterka")
+    o = Obj("uterka_2")
     for i in range(8):
         o.box((-.525 + i * .15, .012 * (i % 2), -.52), (.15, .02, 1.04), PC if i % 2 else PP)
     o.box((0, -.01, -1.00), (1.2, .03, .05), PR2)
-    q = text("uterka_t", "NEKOUKAT", .185, VTM, .006)
-    q.matrix_world = T((0, -.03, -.46))
+    q = text("uterka_n", "NEKOUKAT", .185, VTM, .001)
+    q.matrix_world = T((0, -.0125, -.46))
     return vlastni(spoj_do(pevne(o.done()), q))
