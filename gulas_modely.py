@@ -40,11 +40,11 @@ def tvar(p):
     return V((p.x * (1 - .20 * ease(min(1, max(0, (1.585 - p.z) / .085)))), p.y, z))
 
 
-def ucesat(b, f, pr):
+def ucesat(b, f, pr, N="kubmod", vl=("#DDB063", "#F2D48C"), duh="#6A3A18", boty="#D2493D"):
     """Rozcuchané vlasy z plných pramenů s ofinou; větší duhovky a zorničky, líčka přitisknutá k obličeji."""
-    V1, V2 = mat("kubmod_vlasy", "#DDB063"), mat("kubmod_vlasy_sv", "#F2D48C")
+    V1, V2 = mat(N + "_vlasy", vl[0]), mat(N + "_vlasy_sv", vl[1])
     s = Kroj(b, (V2,))
-    s.ix[V1] = s.jm.index("kubmod_vlasy")
+    s.ix[V1] = s.jm.index(N + "_vlasy")
     C = V((0, .012, 1.74))
     vse = OFINA + VRCH + ZADA + [tuple(V((sg * p[0], p[1], p[2])) if i < 3 else p for i, p in enumerate(q)) for q in BOKY for sg in (1, -1)]
     for i, (k0, st, sp, w) in enumerate(vse):
@@ -68,8 +68,8 @@ def ucesat(b, f, pr):
             for i in D + [i for i in kus["muz_cerna"] if f.data.vertices[i].co.x * sg > 0]:
                 d = kb.data[i].co - c
                 kb.data[i].co = c + V((d.x * 1.16, d.y, d.z * 1.16))
-    f.data.materials[jm.index("muz_duhovka")] = mat("kubmod_duhovka", "#6A3A18")
-    b.data.materials[[m.name.split(".")[0] for m in b.data.materials].index("muz_bila")] = mat("kubmod_backory", "#D2493D")
+    f.data.materials[jm.index("muz_duhovka")] = mat(N + "_duhovka", duh)
+    b.data.materials[[m.name.split(".")[0] for m in b.data.materials].index("muz_bila")] = mat(N + "_backory", boty)
     HL = b.vertex_groups["head"].index
     for v in b.data.vertices:
         if v.co.z > 1.50 and sum(g.weight for g in v.groups if g.group == HL) > .5:

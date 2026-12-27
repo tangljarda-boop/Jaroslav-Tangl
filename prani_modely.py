@@ -56,10 +56,10 @@ def zmensi(arm, objekty, sb, sw, sh, sr, krk, zr):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def kluk(N="Jara_maly", motiv=VLAK, zaklad="#DE9A2B", druha="#2C5A8C", vlasy="#6E4526", oboci="#5A3820", kalhoty="#4A6A8A", oci=(1.12, 1.16), santa=True, pihy=True, navic=None):
+def kluk(N="Jara_maly", motiv=VLAK, zaklad="#DE9A2B", druha="#2C5A8C", vlasy="#6E4526", oboci="#5A3820", kalhoty="#4A6A8A", oci=(1.12, 1.16), santa=True, pihy=True, navic=None, rady=None):
     """Sedmiletý kluk z Jarpose; navic(tělo, obličej, líčka) = další úpravy před zmenšením."""
     a, b, f = svetr("Jarpos", N, ("muz_tricko",), lambda n, c: n == "muz_cerna" or n == "muz_bila" and c.z > 1, ((.17, 0, 1.415), (.45, 0, 1.385), (.66, 0, 1.36)),
-                    (1.50, .9, .205, .140), (.12, .16), motiv, zaklad, druha, (1.468, .088, .084, .0), (.925, .196, .138, .006))
+                    (1.50, .9, .205, .140), (.12, .16), motiv, zaklad, druha, (1.468, .088, .084, .0), (.925, .196, .138, .006), rady)
     c = [cepice(N + "_cepice", a, (0, .010, 1.838), .150, .176, .42, .030, 1, .030, .050)] if santa else []
     KUZE = next(m for m in b.data.materials if m.name.startswith("muz_kuze"))
     TVAR = mat("kluk_tvare", "#E9967E")
