@@ -65,9 +65,9 @@ def titulky(vystup):
             k = z + 1
             while k < len(text) and len(" ".join(text[z:k + 1])) <= 78:
                 k += 1
-            if k < len(text):                                       # radši zlomit za čárkou nebo tečkou
-                c = [q for q in range(z + 1, k + 1) if text[q - 1][-1] in ",.:?!…" and len(" ".join(text[z:q])) >= 26]
-                k = c[-1] if c else k
+            if k < len(text):                                       # radši zlomit za čárkou, jinak před spojkou; na konci nesmí zbýt jedno slovo
+                m_ = [q for q in range(z + 1, k + 1) if len(" ".join(text[z:q])) >= 26 and len(" ".join(text[q:])) >= 20] or [k]
+                k = ([q for q in m_ if text[q - 1][-1] in ",.:?!…"] or [q for q in m_ if text[q] in ("a", "i", "ale", "nebo", "než", "jako")] or m_)[-1]
             r = " ".join(text[z:k])
             if len(r) > 40:                                         # dva podobně dlouhé řádky
                 m = min((q for q in range(z + 1, k)), key=lambda q: abs(len(" ".join(text[z:q])) - len(r) / 2) - 6 * (text[q - 1][-1] in ",.:?!"))
