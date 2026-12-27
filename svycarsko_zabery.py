@@ -1148,6 +1148,7 @@ def z20():
     """Totéž místo jako na začátku, ale rok 2013: auto, lampa, satelit – a na místě bedny stará žena s rudou šálou."""
     naves(True, False), obloha("#8E9A98", 1.15)
     lampa("slunce", "SUN", (-6, -5, 8), (0, 0, 0), 2.0, "#F0E2C4", angle=.10)
+    lampa("tvar", "AREA", (-.55, -2.3, 1.55), (0, 0, 1.50), 62, "#F2E0C2", size=.9)      # skloněná tvář nesmí zůstat ve stínu vlasů
     auto(2.7, 3.6, 62), auto(-3.9, 6.6, -28, "#4F6167")
     o = Obj("lampa")                                           # pouliční lampa stojí tam, kde visela lucerna
     o.cyl((-1.22, 1.6, 0), (-1.22, 1.6, 4.3), .065, .045, M["zelezo"], 8), o.cyl((-1.22, 1.6, 4.28), (-.55, 1.45, 4.50), .035, .03, M["zelezo"], 6), o.box((-.40, 1.42, 4.50), (.46, .17, .09), M["plech"], rz=-12), o.cyl((-1.22, 1.6, 0), (-1.22, 1.6, .5), .10, .09, M["zelezo"], 8)

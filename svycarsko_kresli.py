@@ -230,7 +230,7 @@ if __name__ == "__main__":
             zam = c + ".zamek"
             try:
                 os.close(os.open(zam, os.O_CREAT | os.O_EXCL))
-            except FileExistsError:
+            except (FileExistsError, FileNotFoundError):       # dělá ji jiná kopie, nebo složka mezitím zmizela
                 continue
             if os.path.exists(c + ".jpg"):                     # mezitím ji dokončila jiná kopie
                 os.remove(zam)
