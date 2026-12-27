@@ -410,7 +410,7 @@ def z4(t):
         q = min(1., pop(t, z))
         M_ = M_ @ zv(.86 * q)
         dej(KL, M_), dej(KLR, M_ @ T((-.31, 0, .264)) @ Ry(-26 * (1 - w(t, S(81, "nevzdávám") - .1, 99, .10))).to_4x4()), dej(POKUS7(), M_ @ T((0, -.0135, .0)))
-    hraj(J, mluv(J, t, -1.02, .10, 10, [(-1, "prst", dict(strana="R")), (S(81, "nevzdávej") - .1, "stop", dict(strana="R")), (z - .05, "drz", dict(vys=1.035, pred=.34, sirka=.30))], pohled=lambda t: "kam" if t < S(81, "taky") or t > S(81, "nevzdávám") + .1 else (-2.0, 1.1, 2.2), nalada=.8))
+    hraj(J, mluv(J, t, -1.02, .10, 10, [(-1, "prst", dict(strana="R")), (S(81, "nevzdávej") - .1, "stop", dict(strana="R")), (z - .05, "drz", dict(vys=1.035, pred=.34, sirka=.30, R=(-1.36, -.272, 1.035)))], pohled=lambda t: "kam" if t < S(81, "taky") or t > S(81, "nevzdávám") + .1 else (-2.0, 1.1, 2.2), nalada=.8))
     u = w(t, S(81, "nevzdávám") - .2)
     hraj(A, cici(t, SK, 10, krk=(-14 + 40 * u, 14 - 12 * u, 0), Mnau=.8 * (0 < t - S(81, "nevzdávám") - .2 < .7), Mrk=1. if u > .5 else mrk_pravidelne(t, "A")))
 
