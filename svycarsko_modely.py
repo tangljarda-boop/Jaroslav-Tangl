@@ -151,7 +151,9 @@ def muz(N, kosile, vesta=None, kalhoty="#3A3028", boty_="#241C17", vlasy="#4A362
     a, b, f = svetr("Jarpos", N, ("muz_tricko",), BEZ_J, PAZE_J, TRUP_J, (.06, .08), None, plast or kosile, plast or kosile, KRK_J, DOLE_J, HLADKA + HLADKA)
     n_ = N.lower()
     KA, BO, VE, LE, KN = mat(n_ + "_kalhoty", kalhoty), mat(n_ + "_boty", boty_), mat(n_ + "_vesta", vesta or kosile), mat(n_ + "_kosile", kosile if plast else "#C9BDA2"), mat(n_ + "_knoflik", "#1E1814")
-    s = Kroj(b, [KA, BO, VE, LE, KN, mat(n_ + "_knir", knir_ or vlasy), mat("satek", SATEK), mat("satek_trasne", "#7E2C22"), *([bpy.data.materials["svetr_" + n_]] if plast else [])])
+    s = Kroj(b, [KA, BO, VE, LE, KN, mat(n_ + "_knir", knir_ or vlasy), mat("satek", SATEK), mat("satek_trasne", "#7E2C22"), mat(n_ + "_vlasy", vlasy), *([bpy.data.materials["svetr_" + n_]] if plast else [])])
+    # vlasy na zátylku – bez nich vypadá hlava zezadu jako prázdná maska
+    plocha(s, [[(rx * k_ * math.sin(w), .012 - ry * k_ * math.cos(w), z_) for w, k_ in ((math.radians(102 + 156 * i / 16), 1 + .016 * (-1) ** i) for i in range(17))] for z_, rx, ry in ((1.790, .148, .172), (1.735, .148, .169), (1.675, .141, .160), (1.620, .128, .144), (1.578, .112, .122), (1.552, .098, .098))], bpy.data.materials[n_ + "_vlasy"], "head")
     KNI = bpy.data.materials[n_ + "_knir"]
     s.barva(lambda n, c: n == "muz_kalhoty", KA)
     s.barva(lambda n, c: n == "muz_bila" and c.z < .3, BO)
@@ -223,7 +225,7 @@ def zena(N, halenka, sukne_, zastera=None, satek_=None, vlasy="#4A3224", drdol=F
     s = Kroj(b, [SU, ZA, SA, BO, VL, VR, BR, mat("satek", SATEK), mat("satek_trasne", "#7E2C22")])
     bez_masle(f)
     s.barva(lambda n, c: n in ("zena_ruzova_svetla", "zena_magenta", "zena_bila", "zena_dzinsy_manzeta") and c.z < .3 or n == "zena_dzinsy", BO)
-    s.smaz(lambda n, c: n == "zena_vlasy" and c.z < (1.585 if satek_ or drdol else delka_ - .14))      # dlouhé vlasy pryč: šátek, drdol nebo mikádo
+    s.smaz(lambda n, c: n == "zena_vlasy" and (c.z < (1.585 if satek_ or drdol else delka_ - .14) or drdol and c.y > .03))      # dlouhé vlasy pryč: šátek, drdol nebo mikádo
     sukne(s, .985, .16, .186, .150, 1.62, SU, SU, n=8)
     if zastera:                                                # zástěra: přední díl sukně o chlup výš, tkalouny v pase
         R = [[(x * (.120 + .085 * i / 6), -.170 - .108 * i / 6 - .010 + .030 * (abs(x) ** 2), .985 - .70 * i / 6) for x in (-1, -.5, 0, .5, 1)] for i in range(7)]
@@ -240,8 +242,17 @@ def zena(N, halenka, sukne_, zastera=None, satek_=None, vlasy="#4A3224", drdol=F
         for sg in (-1, 1):
             s.kvadr((sg * .034, -.112, 1.375), (.032, .012, .080), SA, "chest", ry=-sg * 24)
     if drdol:
-        s.koule((0, .196, 1.598), (.068, .050, .062), VL, "head", 3)
-        plocha(s, [[(.150 * math.sin(w) * k_, .024 - .170 * math.cos(w) * k_, z_) for w in (math.radians(64 + 232 * i / 14) for i in range(15))] for z_, k_ in ((1.535, .86), (1.590, 1.0), (1.660, .99), (1.715, .86), (1.758, .56))], VL, "head")
+        A_, R = math.radians(-11), []                          # vlasy sčesané dozadu: prameny se sbíhají do stočeného drdolu
+        for u in (.10, .30, .55, .80, 1.):
+            R.append([])
+            for i in range(29):
+                w = 2 * math.pi * i / 28
+                c = math.cos(w)
+                th = math.radians((90 + 6 * c if c >= 0 else 90 - 42 * (-c) ** 1.5) * u)
+                k_ = 1 + .026 * (-1) ** i * min(1, 3 * u) * (.4 if u == 1 else 1)
+                R[-1].append((.146 * k_ * math.sin(th) * math.sin(w), .018 + .156 * k_ * (math.cos(th) * math.cos(A_) - math.sin(th) * c * math.sin(A_)), 1.626 + .140 * k_ * (math.cos(th) * math.sin(A_) + math.sin(th) * c * math.cos(A_))))
+        plocha(s, R, VL, "head")
+        s.prsten([[(r_ * math.cos(w) + .004 * math.cos(2.1 * j), .160 + y_, 1.602 + r_ * .94 * math.sin(w) + .004 * math.sin(2.1 * j)) for w in (2 * math.pi * i / 14 for i in range(14))] for j, (r_, y_) in enumerate(((.050, 0), (.068, .020), (.064, .042), (.052, .056), (.046, .046), (.036, .064), (.025, .070), (.020, .060), (.009, .073)))], VL, "head", (0, .234, 1.602))
     if sala_:
         sala(s, 1.372, .112, bpy.data.materials["satek"], bpy.data.materials["satek_trasne"], -.168)
     if vrasky:

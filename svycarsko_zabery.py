@@ -19,14 +19,17 @@ cis = lambda x: float(x)
 
 
 def para_z_pusy(h, t, perioda=1.9, fa=0., m=1.):
-    """Závoj páry od pusy v zimě: rozšiřuje se a řídne."""
+    """Dech v mrazu: obláček se objeví vedle tváře a odplouvá do strany (přes obličej by vypadal jako skvrna)."""
     a = ((t + fa) / perioda) % 1
-    if a > .70:
+    if a > .75:
         return []
-    a /= .70
-    n, z = h.G["head"] @ V((.30, -1, -.10)), h.hd["head"].z
-    p = V(h.bod("head", (0, -.150 * h.vys * 1.55, z + .055 * h.vys * 1.6)))
-    return [(*(p + (n * (.03 + (.05 + .20 * a) * (i + 1) / 4) + V((.012 * math.sin(i * 2.6 + t * 3), 0, .05 * a * i / 3 + .008 * math.sin(i * 4.1)))) * m), (.012 + (.016 + .036 * a) * (i + 1) / 4) * m, .85 * (1 - a) ** 1.1, 1) for i in range(4)]
+    a /= .75
+    n, z = h.G["head"] @ V((.94, -.34, -.02)), h.hd["head"].z
+    n.normalize()
+    p = V(h.bod("head", (0, -.150 * h.vys * 1.55, z + .050 * h.vys * 1.6)))
+    s_ = .105 * h.vys * 1.55                                   # poloviční šířka tváře
+    sila = min(1, a / .18) * (1 - a) ** .9
+    return [(*(p + n * (s_ + (.02 + .075 * i + .13 * a) * m) + V((0, .02 * i, (.02 + .06 * a * (i + 1) / 3 + .012 * math.sin(i * 2.6 + t * 3)) * m))), (.020 + .012 * i + .030 * a) * m, .95 * sila * (1 - .18 * i), 1) for i in range(4)]
 
 
 def ruka_ty(t, h, drzi=1.):
@@ -1172,8 +1175,8 @@ def z20():
     return pozy, kam_, (0, 0, 1.2)
 
 
-SAL = [("Stary", None), ("Dospela", {"vlasy": "#8C877C", "svetr_dospela": "#4E5A60", "sukne": "#4A4A48", "zastera": "#4E5A60"}), ("Tata", {"vlasy": "#8F8A80", "vousy": "#8F8A80", "oboci": "#7D786E", "svetr_tata": "#54503F"}), ("Babka", {"satek": "#6A6A5C", "satek_trasne": "#7C7B6C", "svetr_babka": "#5B4A4A", "sukne": "#454545"}),
-       ("Uradnik", {"vlasy": "#A19C92", "knir": "#A19C92", "oboci": "#8A857B", "svetr_uradnik": "#4A5058"}), ("Selka", {"vlasy": "#99948A", "svetr_selka": "#6B5140", "sukne": "#4B4B48", "zastera": "#6B5140"})]
+SAL = [("Stary", {"vlasy": "#A79F90", "knir": "#A79F90"}), ("Dospela", {"vlasy": "#5E5348", "svetr_dospela": "#4E5A60", "sukne": "#4A4A48", "zastera": "#4E5A60"}), ("Tata", {"vlasy": "#6E675C", "vousy": "#6E675C", "oboci": "#5E584E", "svetr_tata": "#54503F"}), ("Babka", {"vlasy": "#857C6E", "satek": "#6A6A5C", "satek_trasne": "#7C7B6C", "svetr_babka": "#5B4A4A", "sukne": "#454545"}),
+       ("Uradnik", {"vlasy": "#50483F", "knir": "#50483F", "oboci": "#463F37", "svetr_uradnik": "#4A5058"}), ("Selka", {"vlasy": "#74695B", "svetr_selka": "#6B5140", "sukne": "#4B4B48", "zastera": "#6B5140"})]
 
 
 def sal():
@@ -1261,11 +1264,11 @@ def z21():
             continue
         if y > 0 or abs(x) > .5:
             q = bpy.data.objects.new("stary", S[(n * 5 + 2) % 6])
-            q.matrix_world = Matrix.Translation((x, y - .02, 0)) @ Rz(rn.uniform(-7, 7)).to_4x4()
+            q.matrix_world = Matrix.Translation((x, y - .02, 0)) @ Rz(rn.uniform(-9, 9)).to_4x4() @ Matrix.Scale(rn.uniform(.94, 1.04), 4)
             sc.collection.objects.link(q)
     lampa("slunce", "SUN", (9, 1, 8), (0, 0, 0), 1.7, "#EFE3C8", angle=.05)
     lampa("lustr_s", "POINT", (0, 3.4, 3.7), (0, 0, 0), 150, "#FFDDA8", shadow_soft_size=.3)
-    lampa("dopln", "AREA", (-1.5, -3.5, 3.4), (0, 3, 1), 140, "#C9CFC8", size=2)
+    lampa("dopln", "AREA", (-1.5, -3.5, 3.4), (0, 3, 1), 105, "#F0CF9C", size=2)
 
     def pozy(t):
         b.sed(MI[0], MI[1] - .02, 180, .47, .36, hlava=(3 * math.sin(t * .8), cis(k(t, (53.5, 4), (55.4, 0)))), bend=6 + .6 * dech(t))
@@ -1339,13 +1342,19 @@ if __name__ == "__main__":
     n = math.ceil((do - od) * KRESEB - 1e-6) + (KRESEB // 2 if ZAB[zab][2].get("presah") else 0)
     if os.environ.get("MALE"):                                 # rychlá zkouška pohybu
         SIR, VYS = SIR // 2, VYS // 2
-    if len(a_) > 3 and a_[2] == "ukazka":
+    if a_[2:] == ["hloubka"]:                                  # jen dopočítat hloubku k už hotovým kresbám
+        CAS = [(i, od + i / KRESEB) for i in range(n) if not any(os.path.exists(f"{out}/{zab}/{i:04d}_{q}") for q in ("z.png", "h.exr"))]
+    elif len(a_) > 3 and a_[2] == "ukazka":
         CAS = [(i, float(t)) for i, t in enumerate(a_[3].split(","))]
     else:
         c, d = (int(a_[2]), int(a_[3])) if len(a_) > 3 else (0, 1)
         CAS = [(i, od + i / KRESEB) for i in range(n)][c * n // d:(c + 1) * n // d]
     pruchody()
     os.makedirs(f"{out}/{zab}", exist_ok=True)
+    if a_[2:] == ["hloubka"]:
+        for i, t in CAS:
+            pozy(t), stav(kam_, t), hloubka(f"{out}/{zab}/{i:04d}", SIR, VYS)
+        sys.exit()
     for i, t in CAS:
         c = f"{out}/{zab}/{i:04d}"
         if os.path.exists(c + "_k.json"):

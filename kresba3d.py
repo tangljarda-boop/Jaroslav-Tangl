@@ -127,3 +127,11 @@ def kresli(cesta, sir=1188, vys=2112, spp=16, mensi=.5, odrazy=2, svetla=True, c
     bpy.context.view_layer.update()
     json.dump({"kam": [list(q) for q in sc.camera.matrix_world.to_3x3()], **(navic or {})}, open(cesta + "_k.tmp", "w"))
     os.replace(cesta + "_k.tmp", cesta + "_k.json")            # hotový json = kresba je připravená ke stylizaci
+
+
+def hloubka(cesta, sir, vys):
+    """Jen hloubka scény v poloviční velikosti do cesta_h.exr (doplnění ke kresbám, které ji nemají)."""
+    cy = sc.cycles
+    r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath = sir, vys, 50, cesta + "_h.exr"
+    cy.samples, cy.use_denoising, cy.max_bounces, cy.pixel_filter_type, cy.filter_width = 1, False, 0, "BOX", .01
+    bpy.ops.render.render(write_still=True)

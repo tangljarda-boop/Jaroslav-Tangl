@@ -74,6 +74,8 @@ def nebe(typ):
         o = o * (1 - me[..., None]) + c * me[..., None]
         tl = .5 + 1.4 * sum_(h, w, 70, 211 + int(th * 10))
         li = np.clip(1.25 * tl - np.abs(d) + .5, 0, 1) * hl(sum_(h, w, 150, 215 + int(th * 10)), .22, .55) * .78
+        _, st_, ko, _ = cv2.connectedComponentsWithStats((li > .12).astype(np.uint8), connectivity=8)
+        li[np.isin(st_, np.flatnonzero(np.maximum(ko[:, cv2.CC_STAT_WIDTH], ko[:, cv2.CC_STAT_HEIGHT]) < 70))] = 0        # osamělé kaňky pryč
         o = o * (1 - li[..., None]) + INK * li[..., None]
     X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
     u = (Y + (sum_(h, w, 240, 221) - .5) * 60 + (sum_(h, w, 46, 222) - .5) * 5) / 11.
@@ -180,7 +182,7 @@ def paprsky(o, K, L, w, h):
     return o
 
 
-def obraz(cesta, zab=None, varianta=None):
+def obraz(cesta, zab=None, varianta=None, vrat_z=False):
     K = json.load(open(cesta + "_k.json"))
     st = dict(ZAB[zab or K["zab"]][2])
     st.update(K.get("styl", {}))
@@ -196,7 +198,14 @@ def obraz(cesta, zab=None, varianta=None):
     o = dym(o, z, K, K.get("para"), w, h)
     if sn:
         o = snezi(o, z, K, K["t"] + 20, sn, w, h, vi)
+    if vrat_z:
+        return np.clip(o, 0, 1), K, z
     return np.clip(o, 0, 1), K
+
+
+def uloz_z(z, c):
+    """Hloubka pro mezisnímky: poloviční velikost, 16 bitů, uložená jako 1/z (nula = obloha)."""
+    cv2.imwrite(c + "_z.png", np.where(z[::2, ::2] > 1e5, 0, np.clip(6553.5 / np.maximum(z[::2, ::2], .1), 1, 65535)).astype(np.uint16))
 
 
 def uloz(o, cil, q=95):
@@ -206,6 +215,13 @@ def uloz(o, cil, q=95):
 if __name__ == "__main__":
     slozka, konec = sys.argv[1], "--konec" in sys.argv
     cv2.setNumThreads(1)
+    if "hloubky" in sys.argv:                                  # dopočítané hloubky (…_h.exr) → …_z.png
+        import OpenEXR
+        for q in glob.glob(slozka + "/*/*_h.exr"):
+            z = next(c.pixels for p in OpenEXR.File(q).parts for n, c in p.channels.items() if n.endswith("Depth.Z"))
+            uloz_z(np.repeat(np.repeat(z, 2, 0), 2, 1), q[:-6])
+            os.remove(q)
+        sys.exit()
     while True:
         L = sorted(glob.glob(slozka + "/*/*_k.json"))
         kus = [q for q in L if not os.path.exists(q[:-7] + ".jpg")]
@@ -216,7 +232,11 @@ if __name__ == "__main__":
                 os.close(os.open(zam, os.O_CREAT | os.O_EXCL))
             except FileExistsError:
                 continue
-            uloz(obraz(c)[0], c + ".cast.jpg")
+            if os.path.exists(c + ".jpg"):                     # mezitím ji dokončila jiná kopie
+                os.remove(zam)
+                continue
+            o, _, z = obraz(c, vrat_z=True)
+            uloz_z(z, c), uloz(o, c + ".cast.jpg")
             os.replace(c + ".cast.jpg", c + ".jpg")
             for k_ in ("_c.exr", "_s.exr", ".zamek"):
                 os.remove(c + k_)
