@@ -19,14 +19,14 @@ cis = lambda x: float(x)
 
 
 def para_z_pusy(h, t, perioda=1.9, fa=0., m=1.):
-    """Obláček páry od pusy v zimě."""
+    """Závoj páry od pusy v zimě: rozšiřuje se a řídne."""
     a = ((t + fa) / perioda) % 1
-    if a > .62:
+    if a > .70:
         return []
-    a /= .62
-    n, z = h.G["head"] @ V((.35, -1, -.12)), h.hd["head"].z
-    p = h.bod("head", (0, -.150 * h.vys * 1.55, z + .055 * h.vys * 1.6))
-    return [(*(V(p) + n * (.07 + .17 * a) * m + V((0, 0, .035 * a))), (.030 + .050 * a) * m, .62 * (1 - a) ** .8), (*(V(p) + n * (.05 + .10 * a) * m + V((0, 0, .015 * a))), (.022 + .030 * a) * m, .5 * (1 - a))]
+    a /= .70
+    n, z = h.G["head"] @ V((.30, -1, -.10)), h.hd["head"].z
+    p = V(h.bod("head", (0, -.150 * h.vys * 1.55, z + .055 * h.vys * 1.6)))
+    return [(*(p + (n * (.03 + (.05 + .20 * a) * (i + 1) / 4) + V((.012 * math.sin(i * 2.6 + t * 3), 0, .05 * a * i / 3 + .008 * math.sin(i * 4.1)))) * m), (.012 + (.016 + .036 * a) * (i + 1) / 4) * m, .85 * (1 - a) ** 1.1, 1) for i in range(4)]
 
 
 def ruka_ty(t, h, drzi=1.):
@@ -161,7 +161,7 @@ def z02():
     pe, sv = stojan(-1.02, .55, -8, 150)
     g, m = Herec("Ty"), muzi("urednik", "A", "B", "E")
     lampa("mesic", "SUN", (-6, 5, 8), (0, 0, 0), .9, "#7F98A8", angle=.08)
-    lampa("dopln", "AREA", (-1.4, -2.2, 2.3), (0, 0, 1.4), 38, "#FFCB92", size=.7)
+    lampa("dopln", "AREA", (-.80, -.98, 1.86), (0, 0, 1.52), 9.5, "#FFCB92", size=.45)
     pap = Obj("papir").box((0, 0, 0), (.20, .006, .28), M["papir"]).done()
 
     def pozy(t):
@@ -173,7 +173,10 @@ def z02():
         u.stoj(.72, .50, kam_yaw(.72, .5, .15, -3), hlava=(-10, 2 - 6 * v), bend=5 + 4 * (1 - v), Zlost=.8, Soustredeni=.2, l=(.16, -.36, 1.22), ld=(-.3, -.8, .5), lp=(-.6, .4, .6), pest=(40, 30), r=tuple(a.lerp(b, v)), rd=(-.55, -.75, -.1 + .9 * v), rp=(.2, 0, -1))
         u.prsty(".R", {"ukazovak1": -26, "ukazovak2": -20})
         pap.matrix_world = Matrix.Translation(V(u.dlan(".L")) + V((0, -.03, .09))) @ (Rz(kam_yaw(.72, .5, .15, -3)) @ Rx(-24)).to_4x4()
-        dav(m, t, {"A": (-1.02, -.92, 0), "B": (1.05, -1.02, 0), "E": (-1.65, .35)}, {"A": (3.75, "L"), "B": (4.45, "R"), "E": (4.75, "L")})
+        dav(m, t, {"E": (-1.65, .35)}, {"E": (4.75, "L")})
+        for h, x, y, s, X, Z, kdy in ((m["A"], -.70, -1.30, "R", -.215, 1.46, 4.36), (m["B"], .84, -1.22, "L", .315, 1.58, 5.02)):      # ruce zájemců u krajů obrazu
+            v = float(k(t, (kdy, 0.), (kdy + .26, 1.07, "o"), (kdy + .40, 1.)))
+            h.stoj(x, y, kam_yaw(x, y), bend=3, pest=(8, 8), **{s: (X, y + .27, .66 + (Z - .66) * v), s + "d": (0, .15, 1), s + "p": (0, 1, 0)})
         sv.data.energy = 150 * (1 + .06 * math.sin(t * 9) + .04 * math.sin(t * 23))
 
     def kam_(t):
@@ -534,7 +537,7 @@ def z09():
     zidle(-2.32, 1.22, 90), zidle(-.78, 1.22, -90)
     kr, hl_, oc = krava(2.42, 1.98, -72, 1.0)
     kbelik((1.08, 1.08, .05), .95, dnem=True), konev((.62, 2.1, .05), .85), kbelik((3.2, .5, .05), .9)
-    lampa("mesic", "AREA", (2.6, -1.9, 2.5), (1.3, 1.3, .7), 150, "#93B2C2", size=.5)
+    lampa("mesic", "AREA", (2.4, -1.9, 2.3), (1.3, 1.2, .7), 290, "#93B2C2", size=.5)
     lampa("dopln", "AREA", (-1.4, -2.0, 2.2), (-1.5, 1.4, .9), 24, "#FFC58A", size=1.0)
     sk = lampa("skvira", "SPOT", (.36, 1.30, 1.9), (1.2, 1.05, .5), 45, "#FFB968", spot_size=rad(40), shadow_soft_size=.02)
     g, s, sy, se = Herec("Ty"), Herec("Sedlak"), Herec("Syn"), Herec("Selka")
@@ -596,7 +599,7 @@ def z10():
     p1, p2, p3 = prase(-.92, .52, 34, 1.0), prase(.98, .42, -36, 1.05, "#94705F"), prase(1.05, 1.62, 70, .9, "#A67F6C")
     pe, sv = petrolejka((-1.18, 1.95, 1.42), 1.15, W=62)
     Obj("hak").box((-1.18, 2.12, 1.90), (.05, .30, .05), M["zelezo"]).done()
-    lampa("dopln", "AREA", (.9, -2.3, 1.9), (0, 0, .5), 40, "#F0B987", size=.8)
+    lampa("dopln", "AREA", (.5, -2.2, 1.05), (0, 0, .75), 62, "#F0C197", size=.7)
     mihne = lampa("mihne", "SPOT", (1.4, 5, 1.6), (.3, 1.0, .6), 0, "#FFC47A", spot_size=rad(30))
     g = Herec("Ty")
     br = Obj("brambora").ball((0, 0, 0), (.046, .040, .036), M["brambora"], 1).done()
@@ -654,7 +657,7 @@ def z11():
     ot = otep(.98)
     lavice(0, 0, 0)
     bpy.data.objects["lavice"].matrix_world = Matrix.Translation((1.36, 2.75, H(1.36, 2.75) + .02)) @ Rz(-14).to_4x4()
-    pop = Obj("popruh")
+    dy = Obj("dymka").cyl((0, 0, -.025), (0, 0, .030), .020, .024, M["tmava"], 8).cyl((0, .01, -.01), (.07, .10, .035), .007, .005, M["tmava"], 5).done()
 
     def pozy(t):
         d = .33 * (t - 27.4)
@@ -665,11 +668,12 @@ def z11():
         g.jdi(d, dr, zem, delka=.44, hlava=(-46, -14), bend=26, pitch=6, Smutek=.8, Soustredeni=.6, Mrk=mrk(t, 28.3), ramena=8, Zlost=.1, l=(.10, -.10, .73), ld=(-.2, .1, 1), r=(-.10, -.10, .73), rd=(.2, .1, 1), pest=(76, 76))
         C = V(g.pos["chest"]) + V((-.50, .10, .52 + .016 * kr))
         ot.matrix_world = Matrix.Translation(C) @ (Ry(24 + 2.5 * math.sin(2 * math.pi * d / .44)) @ Rz(20)).to_4x4() @ Matrix.Scale(.98, 4)
-        s.sed(1.36, 2.70, -30, .44, .42, z=H(1.36, 2.75) + .02, hlava=(18, 4), bend=-4, R=None, l=(.22, -.44, .62), ld=(0, -1, 0), lp=(0, 0, -1), r=(-.12, -.40, 1.30), rd=(.5, .3, .6), rp=(.2, .8, 0), pest=(20, 70), Usmev=.4)
+        s.sed(1.36, 2.70, -30, .44, .42, z=H(1.36, 2.75) + .02, hlava=(18, 4), bend=-4, R=None, l=(.22, -.44, .62), ld=(0, -1, 0), lp=(0, 0, -1), r=(-.13, -.34, 1.02), rd=(.55, -.35, .55), rp=(.3, .8, -.2), pest=(20, 62), Usmev=.4)
+        dy.matrix_world = Matrix.Translation(V(s.dlan(".R")) + V((.01, -.02, .035))) @ Rz(-30).to_4x4()
         for j in range(5):
             a = ((t * .5 + j / 5) % 1)
-            q = V(s.dlan(".R")) + V((.03 + .22 * a + .04 * math.sin(6 * a + j), -.05, .08 + .55 * a))
-            PARA.append((*q, .030 + .07 * a, .55 * (1 - a)))
+            q = V(s.dlan(".R")) + V((-.02 - .26 * a + .05 * math.sin(6 * a + j), -.06, .10 + .62 * a))
+            PARA.append((*q, .045 + .11 * a, .75 * (1 - a)))
 
     def kam_(t):
         u = cis(k(t, (27.4, 0.), (29.9, 1.)))
@@ -750,9 +754,9 @@ def z17():
     Obj("venku").box((0, 9, -.16), (30, 12, .1), M["snih"]).done()
     for i, (x, y, v) in enumerate(((-1.6, 10, 5), (.6, 13, 7), (2.4, 11, 6), (4.2, 9, 5), (3.2, 15, 8))):
         smrk(x, y, v, i * 50, -.1, True, i)
-    seno(-.48, -.75, 0, 1.05, .8, .42, 5, 260), seno(-1.9, 1.7, 0, 1.2, 1.1, .95, 6, 200), seno(2.6, .6, 0, .9, 1.2, .8, 7, 160)
+    seno(-.40, -.75, 0, 1.05, .8, .42, 5, 260), seno(-1.9, 1.7, 0, 1.2, 1.1, .95, 6, 200), seno(2.6, .6, 0, .9, 1.2, .8, 7, 160)
     lampa("mesic", "AREA", (1.6, 6.2, 3.6), (.7, 0, .2), 520, "#A9C6D4", size=.5)
-    lampa("dopln", "AREA", (-1.8, -2.6, 2.4), (-.4, -.6, .7), 40, "#8FA7B2", size=1.2)
+    lampa("dopln", "AREA", (-1.5, -2.1, 1.9), (-.4, -.6, .7), 60, "#C3B79F", size=.8)
     pe, sv = petrolejka((0, 0, 0), 1.0, W=46)
     g, s = Herec("Ty"), Herec("Sedlak", "plstak")
     for sg, x in ((-1, .30), (1, 1.70)):                       # rozevřená vrata
@@ -770,8 +774,8 @@ def z17():
         sv.data.energy = 46 * (1 + .06 * math.sin(t * 9))
         v = cis(k(t, (43.3, 0.), (43.6, 1., "o")))
         z = .40
-        g.poza(hip=(-.42, -.62 - .03 * v, z - .04), yaw=150, bend=22 - 6 * v, hlava=(18, -2 - 12 * v), Udiv=.8, L=(-.54, -.40, z + .20), R=(-.30, -.38, z + .18), Ld=(.6, .3, .3), Rd=(-.6, .3, .3), pest=(70, 70), ramena=6 + 6 * v,
-               fL=(-.58, -.30, z - .08, 150, 0), fR=(-.36, -.24, z - .08, 150, 0), kolena=(.1, .6, 1.))
+        g.poza(hip=(-.33, -.62 - .03 * v, z - .02), yaw=150, bend=22 - 6 * v, hlava=(18, -2 - 12 * v), Udiv=.8, L=(-.45, -.40, z + .22), R=(-.21, -.38, z + .20), Ld=(.6, .3, .3), Rd=(-.6, .3, .3), pest=(70, 70), ramena=6 + 6 * v,
+               fL=(-.49, -.30, z - .06, 150, 0), fR=(-.27, -.24, z - .06, 150, 0), kolena=(.1, .6, 1.))
         PARA.extend(para_z_pusy(g, t, 1.5, .1))
         PARA.extend(para_z_pusy(s, t, 2.3, 1.0, 1.5))
         PAPRSKY.append(([(.40, 3.0, 2.0), (1.60, 3.0, 2.0), (1.1, -.6, .05), (-.6, -.6, .05)], .05, (.70, .86, .95)))
@@ -824,7 +828,7 @@ def z13():
 
     def kam_(t):
         u = cis(k(t, (32.1, 0.), (34.4, 1.)))
-        return (-.30 + .22 * u, -6.05 + .85 * u, .98 - .06 * u), (.16, 4, 1.52 + .05 * u), 43
+        return (-.32 + .04 * u, -6.05 + .75 * u, .98 - .06 * u), (.16 - .10 * u, 4, 1.52 + .05 * u), 43
     return pozy, kam_, (0, 4, 1.2)
 
 
@@ -841,7 +845,8 @@ def z14():
         for h, x, y0, f, vyr in ((g, -.10, 3.0, 0., dict(Udiv=.9, OboNahoru=.4)), (b_, .56, 3.55, .35, dict(Udiv=.5, Usmev=.0, Zlost=.0)), (c_, -.74, 3.75, .2, dict(Udiv=1.))):
             q = s + f
             oh = cis(k(t, (35.2 + f, 0.), (35.45 + f, 1.), (36.0 + f, 1.), (36.25 + f, 0.))) if h is not b_ else 0.
-            h.jdi(q, lambda d, x=x, y0=y0, f=f: (x + .05 * math.sin(d * 2 + f), y0 - (d - f), 0), delka=.92, zdvih=.10, houp=.035, mach=.17, bend=19, hlava=(58 * oh * (1 if x < 0 else -1), -8), Mrk=mrk(t, 35.0 + f, 36.6 + f), pest=(70, 70), **vyr)
+            ml, mr = (math.sin(2 * math.pi * (q / .92 + f0 - .06)) for f0 in (0., .5))
+            h.jdi(q, lambda d, x=x, y0=y0, f=f: (x + .05 * math.sin(d * 2 + f), y0 - (d - f), 0), delka=.92, zdvih=.17, houp=.040, bend=21, l=(.150, -.13 + .17 * ml, .66 - .10 * ml), r=(-.150, -.13 + .17 * mr, .66 - .10 * mr), ld=(-.25, -.8, .5), rd=(.25, -.8, .5), lp=(-1, 0, 0), rp=(1, 0, 0), hlava=(58 * oh * (1 if x < 0 else -1), -8), Mrk=mrk(t, 35.0 + f, 36.6 + f), pest=(70, 70), **vyr)
         for i, (h, x, y0) in enumerate(zip(S, (.14, -.98, 1.10), (4.9, 5.6, 5.5))):
             q = (v0 + .27) * (t - t0)
             m_ = math.sin(t * 6 + i * 2)
@@ -918,10 +923,10 @@ def z16():
             m_ = math.sin(t * 2.2 + i * 2)
             o.stoj(x, y, kam_yaw(x, y, 0, -2), bend=8, tilt=7 * m_, roll=3 * m_, l=(.40, -.22, .92), r=(-.40, -.22, .92))
         sm = abs(math.sin(t * 9))
-        b_.stoj(.66, -.46, kam_yaw(.66, -.46, .1, -.05) * .38, hlava=(-14, -16), Usmev=cis(k(t, (41.4, 0.), (41.8, 1.))), Udiv=1 - cis(k(t, (41.3, 0.), (41.6, 1.))), bend=-3 + 2 * sm * (t > 41.7), Mrk=mrk(t, 41.0))
-        g.stoj(-.62, -.56, kam_yaw(-.62, -.56, 0, -.1) * .38, hlava=(16, -18), Udiv=.6 * (1 - v), Usmev=.55 * cis(k(t, (41.7, 0.), (42.2, 1.))), OboNahoru=.4, ramena=6, bend=2, **ruka_ty(t, g))
+        b_.stoj(.54, -.66, kam_yaw(.54, -.66, .1, -.05) * .42, hlava=(-14, -16), Usmev=cis(k(t, (41.4, 0.), (41.8, 1.))), Udiv=1 - cis(k(t, (41.3, 0.), (41.6, 1.))), bend=-3 + 2 * sm * (t > 41.7), Mrk=mrk(t, 41.0))
+        g.stoj(-.52, -.74, kam_yaw(-.52, -.74, 0, -.1) * .42, hlava=(16, -18), Udiv=.6 * (1 - v), Usmev=.55 * cis(k(t, (41.7, 0.), (42.2, 1.))), OboNahoru=.4, ramena=6, bend=2, **ruka_ty(t, g))
         if v > .9:
-            PARA.extend([(*p[:4], p[4] * .45) for p in para_z_pusy(h, t, 1.5, .3, 1.4)])
+            PARA.extend([(*p[:4], p[4] * .5, 1) for p in para_z_pusy(h, t, 1.5, .3, 1.4)])
 
     def kam_(t):
         u = cis(k(t, (40.0, 0.), (42.8, 1.)))
@@ -1036,7 +1041,7 @@ def z19():
         o.box((sg * 2.1, .6, 1.4), (.12, 4.2, 2.8), M["stena_h"])
     o.box((0, .6, 2.82), (5, 4.4, .08), M["omitka"])
     okno(o, (-.98, 2.54, 1.78), 0, (.78, .92), False, None)
-    o.box((-.98, 2.50, 1.78), (.72, .01, .86), ma("okno_modre", "#6E8C98", em=.55))
+    o.box((-.98, 2.485, 1.78), (.72, .01, .86), ma("okno_modre", "#6E8C98", em=.55))
     for sg in (-1, 1):                                         # záclony
         for i in range(4):
             o.box((-.98 + sg * (.46 - .055 * i), 2.42 - .02 * (i % 2), 1.76), (.06, .03, 1.16 - .03 * i), M["bila"], rz=20 * (-1) ** i)
@@ -1088,7 +1093,7 @@ def z19():
     s.location = (0, -.12, .757)
     zv, sv = zaves_lampa((0, .10, 1.86), 2.78, 95)
     lampa("dopln", "AREA", (-.6, -2.2, 1.9), (0, .7, 1.1), 44, "#D9C6A4", size=.9)
-    lampa("okno", "AREA", (-.9, 2.3, 1.9), (0, .4, 1.0), 22, "#A3BECB", size=.6)
+    lampa("okno", "AREA", (-.9, 2.3, 1.9), (0, .4, 1.0), 22, "#A3BECB", size=.6), lampa("tvar", "AREA", (.45, -1.5, 1.0), (0, .5, 1.12), 13, "#EBCFA6", size=.6)
     zidle(0, .78, 180)
     w, d_ = Herec("Dospela"), Herec("Ty", (), {"vlasy": "#4A3526", "vlasy_sv": "#5E4634", "satek": "#8E8B78", "satek_trasne": "#8E8B78", "svetr_ty": "#7C8069", "sukne": "#6C5A48", "zastera": "#8B8468"})
     bez(w.body, "satek", "satek_trasne"), bez(d_.body, "satek", "satek_trasne")
@@ -1099,7 +1104,7 @@ def z19():
         vik = 112 * (1 - z_)
         vi.matrix_world = Matrix.Translation((0, -.12 + .110, .757 + .102)) @ Rx(-vik).to_4x4()
         P = vi.matrix_world @ V((.12, -.215, .02))
-        w.sed(0, .60, 0, .47, .34, hlava=(cis(k(t, (48.1, 0), (49.0, 0), (49.5, -3))) - 30 * o_, cis(k(t, (48.1, 0), (48.7, 0), (49.4, 14), (49.7, 6), (50.6, 6), (51.0, 2)))), bend=6 + dech(t, .25) + 3 * z_, Smutek=.85 - .5 * o_, OboNahoru=.3, Usmev=.35 * cis(k(t, (50.4, 0.), (50.7, 1.), (51.2, .0))), PohledP=.0, PohledL=.5 * o_, Mrk=mrk(t, 48.95, 50.62),
+        w.sed(0, .60, 0, .47, .34, hlava=(cis(k(t, (48.1, 0), (49.0, 0), (49.5, -3))) - 20 * o_, cis(k(t, (48.1, 0), (48.7, 0), (49.4, 14), (49.7, 6), (50.6, 6), (51.0, 2)))), bend=6 + dech(t, .25) + 3 * z_, Smutek=.85 - .5 * o_, OboNahoru=.3, Usmev=.35 * cis(k(t, (50.4, 0.), (50.7, 1.), (51.2, .0))), PohledP=.0, PohledL=.8 * o_, Mrk=mrk(t, 48.95, 50.62),
               L=tuple(P + V((0, .02, .015))), Ld=(-.25, -.95, -.10 - .3 * z_), Lp=(0, -.3, -1), r=(-.215, -.60, .800), rd=(.45, -.85, 0), rp=(0, 0, -1), pest=(12, 18))
         a = max(0, t - 49.35)
         d_.jdi(min(.60, .80 * a), lambda q: (1.02 - .62 * q, 1.95 - q, -32), hlava=(-14, -4), Usmev=.8, Mrk=mrk(t, 50.2))
@@ -1108,7 +1113,7 @@ def z19():
     def kam_(t):
         u = cis(k(t, (48.1, 0.), (48.62, .02), (49.75, .93, "s"), (51.5, 1.)))
         o = w.vys
-        return (.06 * u, -.52 * (1 - u) - 2.36 * u, 1.37 * (1 - u) + 1.84 * u), (.10 * u, .45, 1.345 * (1 - u) + 1.06 * u), 38 + 9 * u
+        return (.06 * u, -.66 * (1 - u) - 2.36 * u, 1.225 * (1 - u) + 1.84 * u), (.10 * u, .45, 1.20 * (1 - u) + 1.06 * u), 38 + 9 * u
     return pozy, kam_, lambda t: (0, .4, 1.1)
 
 
@@ -1205,7 +1210,15 @@ def z21():
     o.box((0, 6.2, .16), (5.6, 2.0, .32), M["oblozeni"])
     o.box((0, 5.55, .92), (.78, .46, 1.24), M["tram"]), o.box((0, 5.50, 1.56), (.92, .60, .07), M["tram"], rx=12), o.box((0, 5.31, .95), (.40, .02, .40), M["cervena"]), o.box((0, 5.295, .95), (.09, .02, .27), M["bila"]), o.box((0, 5.295, .95), (.27, .02, .09), M["bila"])
     for x in (-.12, .10):
-        o.cyl((x, 5.52, 1.58), (x * .6, 5.42, 1.82), .008, .008, M["plast"], 5), o.ball((x * .6, 5.41, 1.835), (.022, .022, .032), M["plast"], 1)
+        o.cyl((x * 2.2, 5.50, 1.58), (x * 1.9, 5.44, 1.74), .007, .007, M["plast"], 5), o.ball((x * 1.9, 5.45, 1.752), (.020, .020, .030), M["plast"], 1)
+    for x in (-3.0, -1.75, 1.75, 3.0):                         # pilastry a vysoká okna nad obložením
+        o.box((x, Y - .12, 3.75), (.30, .12, 2.1), M["sloup"]), o.box((x, Y - .14, 4.72), (.42, .16, .12), M["sloup"]), o.box((x, Y - .14, 2.84), (.40, .16, .10), M["sloup"])
+    o.box((0, Y - .12, 4.62), (9, .10, .10), M["sloup"])
+    for x in (-2.38, 2.38):
+        o.box((x, Y - .09, 3.72), (.62, .03, 1.45), M["okno_den"])
+        for dz in (-.36, .0, .36):
+            o.box((x, Y - .11, 3.72 + dz), (.66, .03, .035), M["bila"])
+        o.box((x, Y - .11, 3.72), (.035, .03, 1.5), M["bila"])
     o.cyl((1.55, 6.55, .3), (1.55, 6.55, 3.0), .025, .02, M["mosaz"], 8), o.ball((1.55, 6.55, 3.03), (.05, .05, .05), M["mosaz"], 1)
     for i in range(5):                                         # vlajka v záhybech
         o.box((1.42 - .13 * i, 6.52 - .05 * (i % 2), 2.32 - .03 * i), (.15, .03, 1.15), M["cervena"], rz=24 * (-1) ** i)
@@ -1227,6 +1240,7 @@ def z21():
                 zidle_s(zi, x, y - 0.0)
                 L.append((x, y))
     zi.done()
+    lampa("na_recnici", "SPOT", (-1.2, 3.2, 3.6), (0, 6.0, 1.7), 260, "#FFE7C2", spot_size=rad(26), shadow_soft_size=.08)
     b, m = Herec("Babka"), Herec("Selka", (), {"vlasy": "#3B2F27", "svetr_selka": "#2F3338", "sukne": "#2F3338", "zastera": "#2F3338"})
     Ha, S = [], []
     for jm, bv in SAL:
@@ -1323,6 +1337,8 @@ if __name__ == "__main__":
     pozy, kam_, ohn = globals()["z" + zab]()
     od, do = ZAB[zab][:2]
     n = math.ceil((do - od) * KRESEB - 1e-6) + (KRESEB // 2 if ZAB[zab][2].get("presah") else 0)
+    if os.environ.get("MALE"):                                 # rychlá zkouška pohybu
+        SIR, VYS = SIR // 2, VYS // 2
     if len(a_) > 3 and a_[2] == "ukazka":
         CAS = [(i, float(t)) for i, t in enumerate(a_[3].split(","))]
     else:

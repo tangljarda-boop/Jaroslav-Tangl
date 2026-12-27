@@ -597,11 +597,11 @@ class Herec(Muz):
                     m.show_render = False
         if barvy:
             for o in (self.body, self.face, *self.kusy):
-                hit = [(i, m) for i, m in enumerate(o.data.materials) if m and any(m.name.split(".")[0].endswith(b) for b in barvy)]
+                hit = [(i, m) for i, m in enumerate(o.data.materials) if m and any(m.name.split(".")[0].split("_#")[0].endswith(b) for b in barvy)]
                 if hit:
                     o.data = o.data.copy()
                     for i, m in hit:
-                        b = next(b for b in barvy if m.name.split(".")[0].endswith(b))
+                        b = next(b for b in barvy if m.name.split(".")[0].split("_#")[0].endswith(b))
                         o.data.materials[i] = mat(f"{m.name}_{barvy[b]}", barvy[b])
         self.klic = f"{jm}#{poradi}"
         v = self.hd["hips"].z

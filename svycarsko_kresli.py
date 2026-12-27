@@ -138,7 +138,10 @@ def dym(o, z, K, para, w, h):
     """Pára a kouř: obláčky slité do jednoho tvaru se dvěma tóny a tenkou konturou. para = [(x, y, z, poloměr, hustota), …]"""
     if not para:
         return o
-    P = np.array(para, np.float32)
+    mekka = [q[:5] for q in para if len(q) > 5]                # dech: bez kontury, jen závoj
+    if mekka:
+        o = dym(o, z, K, [q for q in para if len(q) == 5], w, h)
+    P = np.array(mekka or para, np.float32)
     x, y, d = promitni(P[:, :3], K, w, h)
     f = h / 2 / np.tan(K["fov"] / 2)
     H_ = np.zeros((h // 2, w // 2), np.float32)
@@ -153,6 +156,9 @@ def dym(o, z, K, para, w, h):
             H_[a:b, c:e] += P[i, 4] * np.exp(-((X[a:b, c:e] - x[i]) ** 2 + (Y[a:b, c:e] - y[i]) ** 2) / r_ ** 2)[: vid.shape[0], : vid.shape[1]] * vid
     H_ = cv2.resize(H_, (w, h)) * (.62 + .76 * sum_(h, w, 38, 231, 2))
     lum = np.clip(.35 + 1.25 * cv2.GaussianBlur(o.mean(2), (0, 0), 30), .34, .9)[..., None]
+    if mekka:
+        a = (hl(H_, .03, .95) * .50)[..., None]
+        return o * (1 - a) + np.array((.88, .90, .86), np.float32) * lum * a
     a1, a2 = hl(H_, .10, .34)[..., None] * .46, hl(H_, .42, .60)[..., None] * .34
     b = np.array((.88, .90, .86), np.float32) * lum
     o = o * (1 - a1) + b * .82 * a1
@@ -179,6 +185,7 @@ def obraz(cesta, zab=None, varianta=None):
     st = dict(ZAB[zab or K["zab"]][2])
     st.update(K.get("styl", {}))
     typ, sn, vi = st.pop("nebe", None), st.pop("snih", 0), st.pop("vitr", (.55, -.12))
+    st.pop("presah", None)                                     # jen pro spouštění: díl má navíc půl vteřiny na prolnutí
     ot = st.pop("otoc", (0, 0))                                # pootočení oblohy (azimut, výška): kde visí měsíc
     o, al, z = kresba(cesta, (K.get("i", 0) // 2) % 3 if varianta is None else varianta, vrat_z=True, **st)
     h, w = al.shape

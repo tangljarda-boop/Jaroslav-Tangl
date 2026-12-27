@@ -133,6 +133,8 @@ def dite(N, svetrik, vl, duh, kalh, puncochy, divka=False, zastera="#8C8268"):
             s.prsten([rd + [(q[0], q[1] + .012, q[2]) for q in rd[::-1]] for rd in R], M_[n_ + "_zastera"], vh)
             s.prsten([elipsa(.206 + d, .152 + d, z, .004, 16) for d, z in ((-.004, .965), (.008, .970), (.008, 1.005), (-.004, 1.010))], M_[n_ + "_zastera"], "hips")
             s.kvadr((.070, -.222, .70), (.085, .016, .085), Z, lambda q: {"hips": .5, "thigh.L": .5}, rz=6, rx=-10)      # záplata
+            for a_, b_, m_ in ((96, 180, "_vlasy"), (180, 264, "_vlasy")):      # vlasy i na zátylku
+                plocha(s, [[(rx * math.sin(w), .012 - ry * math.cos(w), z_) for w in (math.radians(a_ + (b_ - a_) * i / 5) for i in range(6))] for z_, rx, ry in ((1.735, .147, .168), (1.670, .143, .166), (1.605, .122, .150), (1.550, .100, .128), (1.520, .080, .104))], M_[n_ + m_], "head")
             copanky(s, M_[n_ + "_vlasy"], M_[n_ + "_vlasy_sv"], M_["satek_trasne"])
             sala(s, 1.480, .108, M_["satek"], M_["satek_trasne"], -.166)
         else:
@@ -179,7 +181,7 @@ def muz(N, kosile, vesta=None, kalhoty="#3A3028", boty_="#241C17", vlasy="#4A362
     if knir_:
         knir(s, -.158, 1.612, 1.0, KNI)
     if vrasky:                                                 # stařec: vrásky na čele a váčky pod očima
-        VR = mat("vraska", "#8E5F47")
+        VR = bpy.data.materials["muz_kuze"]
         s.me.materials.append(VR)
         s.ix[VR] = len(s.me.materials) - 1
         for i, z_ in enumerate((1.775, 1.795, 1.812)):
@@ -217,7 +219,7 @@ def plocha(s, rady, m, vaha):
 def zena(N, halenka, sukne_, zastera=None, satek_=None, vlasy="#4A3224", drdol=False, sala_=False, vrasky=False, delka_=1.56, vyska=1., bryle=False):
     a, b, f = svetr("Marmodl", N, ("zena_halenka",), BEZ_M, PAZE_M, TRUP_M, (.10, .14), None, halenka, halenka, KRK_M, DOLE_M, HLADKA + HLADKA)
     n_ = N.lower()
-    SU, ZA, SA, BO, VL, VR, BR = mat(n_ + "_sukne", sukne_), mat(n_ + "_zastera", zastera or sukne_), mat(n_ + "_satek", satek_ or "#6A5A4A"), mat(n_ + "_boty", "#2A211B"), mat(n_ + "_vlasy", vlasy), mat("vraska", "#8E5F47"), mat("bryle_drat", "#2A2622")
+    SU, ZA, SA, BO, VL, VR, BR = mat(n_ + "_sukne", sukne_), mat(n_ + "_zastera", zastera or sukne_), mat(n_ + "_satek", satek_ or "#6A5A4A"), mat(n_ + "_boty", "#2A211B"), mat(n_ + "_vlasy", vlasy), bpy.data.materials["zena_kuze"], mat("bryle_drat", "#2A2622")
     s = Kroj(b, [SU, ZA, SA, BO, VL, VR, BR, mat("satek", SATEK), mat("satek_trasne", "#7E2C22")])
     bez_masle(f)
     s.barva(lambda n, c: n in ("zena_ruzova_svetla", "zena_magenta", "zena_bila", "zena_dzinsy_manzeta") and c.z < .3 or n == "zena_dzinsy", BO)
@@ -238,7 +240,7 @@ def zena(N, halenka, sukne_, zastera=None, satek_=None, vlasy="#4A3224", drdol=F
         for sg in (-1, 1):
             s.kvadr((sg * .034, -.112, 1.375), (.032, .012, .080), SA, "chest", ry=-sg * 24)
     if drdol:
-        s.koule((0, .178, 1.590), (.054, .046, .046), VL, "head", 1)
+        s.koule((0, .196, 1.598), (.068, .050, .062), VL, "head", 3)
         plocha(s, [[(.150 * math.sin(w) * k_, .024 - .170 * math.cos(w) * k_, z_) for w in (math.radians(64 + 232 * i / 14) for i in range(15))] for z_, k_ in ((1.535, .86), (1.590, 1.0), (1.660, .99), (1.715, .86), (1.758, .56))], VL, "head")
     if sala_:
         sala(s, 1.372, .112, bpy.data.materials["satek"], bpy.data.materials["satek_trasne"], -.168)
