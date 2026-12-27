@@ -26,7 +26,7 @@ VETY = json.load(open(HERE + "/svycarsko_hlas/slova.json"))
 SLOVO = {(v["klic"], i): s for v in VETY for i, s in enumerate(v["slova"])}
 PRESAH = {"18": .42}                                           # prolnutí do dalšího záběru
 KREM, ZLATA, TUS, CERVENA = (240, 229, 204), (246, 184, 78), (20, 15, 13), (206, 66, 48)
-TITULEK_Y = {"03": 1500, "09": 1530, "11": 1530, "12": 1530, "19": 1530, "22": 400}      # jinde 1400: titulek nesmí zakrýt tvář ani hlavní věc
+TITULEK_Y = {"03": 1500, "09": 1530, "11": 1530, "12": 1530, "15": 1510, "19": 1530, "22": 400}      # jinde 1400: titulek nesmí zakrýt tvář ani hlavní věc
 
 
 def pismo(jm, v):
@@ -184,7 +184,7 @@ NAPISY = [
     (T("d1", 3) - .06, 21.10, [("VERDINGKIND", 126, "fell_sc", 222, T("d1", 3) - .06, KREM), ("= contract child", 86, "fell_it", 338, T("d1", 5) - .12, ZLATA)]),
     (T("f1", 5) - .08, 29.75, [("UNPAID", 184, "fell_sc", 262, T("f1", 5) - .08, KREM)]),
     (T("g1", 2) + .10, 34.25, [("LÖTSCHENTAL", 122, "fell_sc", 236, T("g1", 2) + .10, KREM), ("a valley in the Alps", 74, "fell_it", 342, T("g1", 4) - .05, ZLATA)]),
-    (T("g1b", 5) - .06, 40.12, [("real animal teeth", 92, "fell_it", 214, T("g1b", 5) - .06, KREM)]),
+    (T("g1b", 5) - .06, 40.12, [("real animal teeth", 88, "fell_it", 1350, T("g1b", 5) - .06, KREM)]),
     (T("h1", 3) - .06, 47.70, [("35,000", 236, "fell_sc", 250, T("h1", 3) - .06, KREM), ("children, around 1930", 78, "fell_it", 392, T("h1", 4) - .05, ZLATA)]),
     (51.53, 53.55, [("2013", 250, "fell_sc", 262, 51.53, KREM)]),
     (T("j2", 2) - .04, 56.55, [("11 APRIL 2013", 118, "fell_sc", 470, T("j2", 2) - .04, KREM)]),
@@ -301,6 +301,8 @@ def ktery(t):
 def snimek(slozka, n):
     if not n:                                                  # první snímek = titulní obrázek (u Shorts se vybírá jen ze snímků videa)
         return np.array(Image.open(HERE + "/svycarsko_NAHLED.jpg").convert("RGB"))
+    if n >= FPS * DUR - 6:                                     # konec: střih do tmy, doznívá jen hrací skříňka
+        return np.zeros((H, W, 3), np.uint8)
     t = n / FPS
     z = ktery(t)
     o = zaber(slozka, z, t)
