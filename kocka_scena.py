@@ -118,43 +118,71 @@ def arny(t, kde, yaw=0, akce=("Sed", 60), **kw):
     A.poza(**d)
 
 
-def _oblicej():
-    """Mezipolohy výrazů vedou rovně pod vypouklým povrchem: po každé póze se pusa vysune těsně před bradu a zornička před duhovku."""
-    from mathutils.bvhtree import BVHTree
-    me, dr = A.face.data, A.poza
-    B = {q.name: np.array([d.co[:] for d in q.data]) for q in A.keys}
-    B0 = B.pop("Basis")
-    hybe = lambda jm: np.abs(B[jm] - B0).max(1) > 1e-6
-    plochy = lambda *m: np.array([p.vertices[:] for p in me.polygons if me.materials[p.material_index].name in m and len(p.vertices) == 4])
-    cerna = plochy("kocka_cerna")
-    pusa, zorn, duha = plochy("kocka_pusa", "kocka_jazyk"), cerna[hybe("Zornice")[cerna].all(1)], plochy("kocka_oko")
-    bila = plochy("kocka_bila")
-    K_ = []
-    for jm, S_ in (("VenPusa", (pusa, cerna[hybe("Mnau")[cerna].all(1)])), ("VenZornice", (zorn, bila[hybe("PohledL")[bila].all(1)]))):
-        k_ = A.face.shape_key_add(name=jm, from_mix=False)
-        k_.slider_max = 3
-        for v in {int(x) for q in S_ for x in q.ravel()}:
-            k_.data[v].co = B0[v] + [0, -.01, 0]
-        K_.append(k_)
-    brada = BVHTree.FromPolygons([v.co[:] for v in A.body.data.vertices], [p.vertices[:] for p in A.body.data.polygons])
-    W_ = np.array([[(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] for a in (0, .25, .5, .75, 1) for b in (.15, .35, .5, .65, .85, 1)])
+W_ = np.array([[(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] for a in (0, .25, .5, .75, 1) for b in (.15, .35, .5, .65, .85, 1)])
 
-    def ven(P_, q_, strom, mezera):
-        X = np.einsum("wk,qkc->qwc", W_, P_[q_]).reshape(-1, 3)
-        z_ = [x[1] - h.y for x in X if (h := strom.ray_cast(V((x[0], -.6, x[2])), V((0, 1, 0)))[0])]
-        return max(0, max(z_, default=0) + mezera) / .01
+
+def _vysunuti(q, *skupiny):
+    """Mezipolohy výrazů vedou rovně pod vypouklým povrchem: po každé póze se plochy `co` (a s nimi `nese`) vysunou těsně před `pred`.
+    skupiny = (jméno tvaru, co, nese, pred, mezera, kdy); plochy jsou čtveřice vrcholů, pred(tvar) vrací strom ploch."""
+    o, puvodni = q.face, q.poza
+    B = {n.name: np.array([d.co[:] for d in n.data]) for n in q.keys}
+    B0, K_ = B.pop("Basis"), []
+    for jm, _, nese, *_ in skupiny:
+        n = o.shape_key_add(name=jm, from_mix=False)
+        n.slider_max = 2
+        for v in {int(x) for x in nese.ravel()}:
+            n.data[v].co = B0[v] + [0, -.01, 0]
+        K_.append(n)
 
     def poza(*a, **kw):
-        dr(*a, **kw)
+        for n in ("PohledL", "PohledP"):                                             # při mrknutí se oči vracejí doprostřed
+            kw[n] = kw.get(n, 0) * (1 - .8 * min(1, max(0, kw.get("Mrk", 0))))
+        ven = puvodni(*a, **kw)
         if kw.get("videt", True):
-            H = {n: A.keys[n].value for n in B}
+            H = {n: q.keys[n].value for n in B}
             P_ = B0 + sum(h * (B[n] - B0) for n, h in H.items())
-            K_[0].value = ven(P_, pusa, brada, .0012) if max(H["Mnau"], H["Udiv"]) > .02 else 0
-            K_[1].value = ven(P_, zorn, BVHTree.FromPolygons(P_.tolist(), duha.tolist()), .0004)
-    A.poza = poza
+            for n, (_, co, nese, pred, mezera, kdy) in zip(K_, skupiny):
+                n.value = 0
+                if (sila := kdy(H)) > 0:
+                    st, Q_ = pred(P_), P_[co]
+                    n_ = np.cross(Q_[:, 1] - Q_[:, 0], Q_[:, 2] - Q_[:, 0])
+                    Q_ = Q_[np.abs(n_[:, 1]) > .5 * np.linalg.norm(n_, axis=1)]                 # boky zahnuté dozadu smějí být zapuštěné
+                    z_ = [x[1] - h.y for x in np.einsum("wk,qkc->qwc", W_, Q_).reshape(-1, 3) if (h := st.ray_cast(V((x[0], -.6, x[2])), V((0, 1, 0)))[0])]
+                    n.value = sila * min(1.8, max(0, max(z_, default=0) + mezera) / .01)
+                    P_[np.unique(nese)] -= [0, .01 * n.value, 0]                     # další skupina už počítá s vysunutou
+        return ven
+    q.poza = poza
 
 
-_oblicej()
+def _obliceje():
+    from mathutils.bvhtree import BVHTree
+    strom = lambda pl: (lambda P_: BVHTree.FromPolygons(P_.tolist(), pl.tolist()))
+
+    def plochy(q, *m):
+        me = q.face.data
+        return np.array([(*p.vertices[:], p.vertices[-1])[:4] for p in me.polygons if len(p.vertices) < 5 and me.materials[p.material_index].name.split(".")[0].split("_", 1)[1] in m])
+
+    def hybe(q, jm, pl):
+        a, b = (np.array([d.co[:] for d in q.keys[n].data]) for n in (jm, "Basis"))
+        return pl[(np.abs(a - b).max(1) > 1e-6)[pl].all(1)]
+    vicka = lambda q, oko: (plochy(q, "vicko"), np.vstack((plochy(q, "vicko"), hybe(q, "Mrk", plochy(q, "cerna")))), strom(oko))
+    cerna, duha, pusa = plochy(A, "cerna"), plochy(A, "oko"), plochy(A, "pusa", "jazyk")
+    zorn = hybe(A, "Zornice", cerna)
+    brada = BVHTree.FromPolygons([v.co[:] for v in A.body.data.vertices], [p.vertices[:] for p in A.body.data.polygons])
+    _vysunuti(A, ("VenPusa", pusa, np.vstack((pusa, hybe(A, "Mnau", cerna))), lambda P_: brada, .0012, lambda H: max(H["Mnau"], H["Udiv"]) > .02),
+              ("VenZornice", zorn, np.vstack((zorn, hybe(A, "PohledL", plochy(A, "bila")))), strom(duha), .0004, lambda H: 1),
+              ("VenVicka", *vicka(A, np.vstack((duha, zorn, hybe(A, "PohledL", plochy(A, "bila"))))), .0006, lambda H: max(H["Mrk"], H["Privrene"]) > .02))
+    for q in (J, M, K):
+        d_ = plochy(q, "duhovka")
+        X = np.array([v.co[:] for v in q.face.data.vertices])[d_]
+        n_ = np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0])
+        vpredu = d_[n_[:, 1] < -.45 * np.linalg.norm(n_, axis=1)]                 # jen líc duhovky, okraj koule smí být zapuštěný
+        oko = np.vstack([hybe(q, "PohledL", plochy(q, m)) for m in ("duhovka", "cerna", "zuby")])
+        _vysunuti(q, ("VenOci", vpredu, oko, strom(plochy(q, "oko_bila")), .0004, lambda H: max(H["PohledL"], H["PohledP"], H["Soustredeni"]) > .02),
+                  ("VenVicka", *vicka(q, np.vstack((oko, plochy(q, "oko_bila")))), .0006, lambda H: H["Mrk"] > .02))
+
+
+_obliceje()
 
 
 def na_hlavu(o, off=(0, 0, 0), X=Matrix.Identity(4), b="head"):
@@ -200,6 +228,12 @@ def krout(kosti, D):
     for b in kosti:
         r_ = A.rest[b]
         A.P[b].rotation_quaternion = (r_.transposed() @ q @ r_).to_quaternion() @ A.P[b].rotation_quaternion
+
+
+def tlama_bod():
+    """Místo těsně před Arnyho tlamou."""
+    bpy.context.view_layer.update()
+    return (A.arm.matrix_world @ A.P["head"].matrix @ A.arm.data.bones["head"].matrix_local.inverted()) @ V((0, -.245, .335))
 
 
 def packa(n, bod, Q=None):
@@ -966,22 +1000,24 @@ def h1(t):
     dv = max(dava)
     x, y = XH - .60, YH + .16
     f = tvar(t, usm=.7)
+    klep = sum(puls(t, a - .10, .10, .03, .16) for a in DING)
+    zv = sum(w(t, a + .52, a + .98, .05, .05) for a in DING) * abs(math.sin(t * 14))
+    arny(t, (XH, YH, .72), -6, tlapky={"P.R": (-.05 - .085 * klep, -.11 - .02 * klep, .10 * max(0, sum(puls(t, a - .16, .10, .0, .08) for a in DING)) + .075 * klep, 0)}, krk=(-14 * dv, 2 + 7 * dv, 0), hl=(-12 * dv, 3 * dv, 3 * math.sin(t * 2) - 5 * dv), Mnau=.55 * w(t, DING[0] + .36, DING[0] + .52, .08, .06) + .55 * w(t, DING[1] + .36, DING[1] + .52, .08, .06) + .25 * zv, Privrene=.45, Usmev=.6, Zornice=.4, mavni=(9, t * 4))
+    ld, na_d = V((.92, -.14, .12)).normalized(), V((0, 0, .024))
+    cil = tlama_bod() + V((-.034, -.016, -.020)) - na_d - ld * .155
 
     def p(t):
         s = math.sin
         dv = max(k(t, (a + .10, 0.), (a + .42, 1.), (a + .62, 1.), (a + .92, 0.)) for a in DING)
         d = stuj(M, x, y, 8, bend=3, side=0, hlava=(-6 + 5 * s(t * 2.1), -2 + 3 * s(t * 4.6)), tilt=5 * s(t * 1.6), R=(-.16, -.26, 1.14 + .05 * s(t * 5)), Rd=(.35, -.55, .6), Rp=(.5, -.1, .8), Rpole=(-.8, .3, -.6), pest=(30, 18))
-        d["L"] = smer((x + .24, y - .06, .94), (XH - .200, YH - .22, .72 + .235), dv)
-        d["Ld"], d["Lp"], d["Lpole"] = smer((.1, -.5, -.8), (.80, -.25, .28), dv), smer((-1, 0, 0), (-.25, .2, .9), dv), (.7, .5, -.6)
+        d["L"] = smer((x + .24, y - .06, .94), tuple(cil), dv)
+        d["Ld"], d["Lp"], d["Lpole"] = smer((.1, -.5, -.8), tuple(ld), dv), smer((-1, 0, 0), (-.12, .10, .98), dv), (.7, .5, -.6)
+        d["pest"] = (30 - 24 * dv, 18)
         return d
     vlasy(lambda t: {**p(t), **f}, t)
-    klep = sum(puls(t, a - .10, .10, .03, .16) for a in DING)
-    jede = [t > a + .50 for a in DING]
-    zv = sum(w(t, a + .52, a + .98, .05, .05) for a in DING) * abs(math.sin(t * 14))
-    arny(t, (XH, YH, .72), -6, tlapky={"P.R": (-.05 - .085 * klep, -.11 - .02 * klep, .10 * max(0, sum(puls(t, a - .16, .10, .0, .08) for a in DING)) + .075 * klep, 0)}, krk=(-14 * dv, 2 + 7 * dv, 0), hl=(-12 * dv, 3 * dv, 3 * math.sin(t * 2) - 5 * dv), Mnau=.55 * w(t, DING[0] + .36, DING[0] + .52, .08, .06) + .55 * w(t, DING[1] + .36, DING[1] + .52, .08, .06) + .25 * zv, Privrene=.45, Usmev=.6, Zornice=.4, mavni=(9, t * 4))
     i = 0 if t < DING[0] + 1.0 else 1
     VECI["pamlsek0"].hide_render = not (DING[i] + .12 < t < DING[i] + .53)
-    VECI["pamlsek0"].matrix_world = T(ruka(M, "L") + V((.075, -.020, .030))) @ R4(90)
+    VECI["pamlsek0"].matrix_world = T(ruka(M, "L") + ld * .052 + na_d) @ R4(90)
     kamera((XH - .27, -1.62 + .05 * u, 1.38), (XH - .26, 1.6, 1.19), 44)
     svetla(1.3, 1.1, -1)
 
@@ -1014,14 +1050,15 @@ RXZ = ((.10, .19), (.45, .20), (.72, .25), (.90, .285), (1.15, .275), (1.30, .24
 RYZ = ((.10, .15), (.45, .12), (.72, .155), (.90, .185), (1.15, .175), (1.30, .155), (1.42, .13))
 
 
-def omotej(x, y, uhel, z0=.30, stoup=.265, n0=0.):
-    """Pět souběžných smyček kolem Marmodl až po úhel (v otáčkách); vrací konec nejvyšší z nich."""
+def omotej(x, y, uhel, z0=.30, stoup=.265, n0=-.65):
+    """Pět souběžných smyček kolem Marmodl až po úhel (v otáčkách), na konci se sbíhají do jedné niti; vrací její konec."""
     kon = None
     for i, o in enumerate(OMOTY):
-        B, n = [], 169
+        B, n = [], 200
         for j in range(n + 1):
             f = n0 + (uhel - n0) * j / n
-            z_ = z0 + stoup * f + stoup * i / 5 + .010 * math.sin(f * 9 + i * 2)
+            sb = max(0, 1 - (uhel - f) / .20)
+            z_ = z0 + stoup * f + stoup * (i + (4 - i) * sb * sb * (3 - 2 * sb)) / 5 + .010 * math.sin(f * 9 + i * 2) * (1 - sb)
             a = 2 * math.pi * f - rad(35)
             B.append((x + float(np.interp(z_, *zip(*RXZ))) * math.cos(a), y - .01 + float(np.interp(z_, *zip(*RYZ))) * math.sin(a), z_))
         o.set(B)
@@ -1046,8 +1083,7 @@ def i1(t):
     q = V((XK + .56 * math.cos(a), YK_ + .22 + .50 * math.sin(a), .012))
     yaw = math.degrees(math.atan2(.50 * math.cos(a), -.56 * math.sin(a))) + 90
     arny(t, q, yaw, akce=("Walk", 1 + (t * 62) % 24), telo=(0, 0, -.015, 0), krk=(-12, 4, 0), Privrene=.35, Usmev=.8, Zornice=.8, usi=18, mavni=(8, t * 12), ocas=(-20, 0))
-    bpy.context.view_layer.update()
-    tl = (A.arm.matrix_world @ A.P["head"].matrix @ A.arm.data.bones["head"].matrix_local.inverted()) @ V((0, -.245, .335))
+    tl = tlama_bod()
     NIT.set([kon.lerp(tl, i / 12) + V((0, 0, -.10 * math.sin(math.pi * i / 12))) for i in range(13)])
     kamera((XK + .10 * math.sin(u), -2.78 + .10 * u, 1.18), (XK, .4, .97), 44)
     svetla(1.25, 1.2)
