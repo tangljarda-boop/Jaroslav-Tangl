@@ -592,7 +592,7 @@ def navic():
             v += radek(t, min(38.85, t + 1 / 12), f"{km}", 100, 210, "39D98A" if km > 125 else "FFC345" if km > 88 else "FF5E5E")
         v += radek(36.88, 38.85, "km/h", 315, 80)
         v += radek(51.28, 52.10, "Mňau?", 1500, 120, nav=VSKOK)
-        v += radek(57.62, 60, "DÍL 3:\\NPŘISTÁNE?", 170, 112, "FFC345", nav=VSKOK)
+        v += radek(57.62, 60, "DÍL 3:\\NPŘISTANE?", 170, 112, "FFC345", nav=VSKOK)
     if DIL == "3":
         v += radek(3.62, 4.98, "DÍL 3/3: JAK PŘISTANE", 250, 66, "FFC345", nav=VSKOK)
         for a, b, n, bar in ((18.96, 20.28, "1. KLAPKY", "FFB92E"), (26.76, 29.62, "2. WINGLETY", "39D98A"), (31.14, 32.48, "3. OBRACEČ TAHU", "35C3F3")):
