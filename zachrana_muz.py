@@ -209,7 +209,7 @@ def postav():
         a, b = HD["forearm" + s], HD["hand" + s]
         ruka_t[s] = ((P0 - a) @ (b - a)) / ((b - a) @ (b - a))
     CASTI = {}
-    for jm, vyber, kolik in (("hlava", (P0[:, 2] > 1.462) & (np.abs(P0[:, 0]) < .17), 2), ("ruce", (ruka_t[".L"] > .72) & (P0[:, 0] > .3) | (ruka_t[".R"] > .72) & (P0[:, 0] < -.3), 1)):
+    for jm, vyber, kolik in (("hlava", (P0[:, 2] > 1.462) & (np.abs(P0[:, 0]) < np.where(P0[:, 2] < 1.55, .088, .17)), 2), ("ruce", (ruka_t[".L"] > .72) & (P0[:, 0] > .3) | (ruka_t[".R"] > .72) & (P0[:, 0] < -.3), 1)):
         q_ = [q for q, g in zip(Q0, G0) if g == "body" and vyber[list(q)].all()]
         i = np.unique([a for q in q_ for a in q])
         z = np.full(len(P0), -1)
@@ -332,13 +332,13 @@ def obleceni(P0, HD, KO, kostra):
         U = np.stack((np.arctan2(P[:, 0], -P[:, 1]) * .17, P[:, 2], np.zeros(len(P))), 1)
         j = np.array(W[0])[W[1].argmax(1)]
         for s in (".L", ".R"):
-            for b, c, d0 in (("upper_arm", "forearm", 0.), ("forearm", "hand", .25)):
+            for b, c, d0 in (("upper_arm", "forearm", 0.), ("forearm", "hand", np.linalg.norm(lo - ra))):
                 z = j == b + s
                 a, o = HD[b + s], nrm(HD[c + s] - HD[b + s])
                 e1 = nrm(np.cross(o, [0, 0, 1.]))
                 e2 = np.cross(o, e1)
                 q = P[z] - a
-                U[z] = np.stack((np.arctan2(q @ e1, q @ e2) * .066, q @ o + d0, np.ones(z.sum())), 1)
+                U[z] = np.stack((np.arctan2(-(q @ e1), -(q @ e2)) * .066, q @ o + d0, np.ones(z.sum())), 1)          # spoj vzoru zespodu rukávu
         return U
     # kabát
     K = Hlina()
@@ -353,7 +353,7 @@ def obleceni(P0, HD, KO, kostra):
         d = np.where(dno & (p[..., 2] < .80), np.maximum(d, .80 - p[..., 2]), d)            # zespodu dutá
         return np.maximum(np.maximum(d, .705 - p[..., 2]), p[..., 2] - 1.0).astype(np.float32)
     K.tvar(sukne, "hips", .05)
-    K.kuzel(ra, lo, .078, .064, "upper_arm.L", .045, zrc=True).kuzel(lo, za - dp * .060, .066, .055, "forearm.L", .02, zrc=True).kuzel(za - dp * .105, za - dp * .055, .063, .063, "forearm.L", .006, zrc=True)
+    K.kuzel(ra, lo, .078, .064, "upper_arm.L", .045, zrc=True).kuzel(lo, za - dp * .098, .066, .055, "forearm.L", .02, zrc=True).kuzel(za - dp * .143, za - dp * .093, .063, .063, "forearm.L", .006, zrc=True)
     P, Q = K.sit((-.62, -.36, .68), (.62, .24, 1.56), .0075)
     P = vyhlad(P, Q, 2)
     W = K.vahy(P, sousedi, .022)
@@ -399,13 +399,28 @@ def obleceni(P0, HD, KO, kostra):
     for r_, dz, nakl, tl, f in ((.098, -.022, .20, .040, 0.), (.088, .018, -.10, .036, 2.)):
         B = kr + np.stack((np.sin(uh) * r_, -np.cos(uh) * (r_ - .004) - .004, dz - np.cos(uh) * -nakl * r_ * -1), 1)
         T, w = trubka_sit(B, tl * (1 + .10 * np.sin(uh * 5 + f)), 14, True)
-        U = np.stack((np.tile(np.arange(14), 64) / 14 * .24, np.repeat(uh, 14) * r_, np.full(len(T), 2.)), 1)
+        U = np.stack((np.tile((np.arange(14) - 11) % 14, 64) / 14 * .24, np.repeat(np.roll(uh, 32), 14) * r_, np.full(len(T), 2.)), 1)            # spoj vzoru vzadu a u krku
         D.pridej(T, w, SALA, (1, 1, 1), (["neck", "chest"], np.full((len(T), 2), .5)), Latka=U)
     B = np.array([(.035, -.120, 1.485), (.060, -.150, 1.440), (.072, -.166, 1.380), (.076, -.172, 1.300), (.078, -.170, 1.235)])
     T, w = trubka_sit(np.array([B[int(i)] + (B[min(int(i) + 1, 4)] - B[int(i)]) * (i % 1) for i in np.linspace(0, 4, 17)]), np.interp(np.arange(17), [0, 4, 16], [.030, .040, .046]), 14)
     c0 = np.repeat(np.array([T[i * 14:i * 14 + 14].mean(0) for i in range(17)]), 14, 0)
     T = c0 + (T - c0) * [1, .42, 1]
-    D.pridej(T, w, SALA, (1, 1, 1), "chest", Latka=np.stack((np.tile(np.arange(14), 17) / 14 * .20, T[:, 2], np.full(len(T), 2.)), 1))
+    D.pridej(T, w, SALA, (1, 1, 1), "chest", Latka=np.stack((np.tile((np.arange(14) - 7) % 14, 17) / 14 * .20, T[:, 2], np.full(len(T), 2.)), 1))
+    # pletené manžety mezi rukávem a rukou
+    hz = np.array([-.080, -.050, -.030, -.016, -.002, .010, .016, .015, .004])                          # podél předloktí ven a zpátky dovnitř
+    rz = np.array([.046, .0455, .0445, .043, .0415, .040, .0365, .033, .031])
+    uh = np.linspace(0, 2 * np.pi, 33)
+    for s in (1, -1):
+        c, o = za * [s, 1, 1], dp * [s, 1, 1]
+        e1 = nrm(np.cross(o, [0, 1., 0]))
+        e2 = np.cross(o, e1)
+        T, w = mrizka_sit(np.stack([c + o * h_ + r_ * (np.cos(uh)[:, None] * e1 + np.sin(uh)[:, None] * e2) for h_, r_ in zip(hz, rz)], 1))
+        q = T[list(w[0])]
+        if np.cross(q[1] - q[0], q[2] - q[1]) @ (q.mean(0) - c - o * hz[0]) < 0:
+            w = [k_[::-1] for k_ in w]
+        ru = .55 * np.clip((np.tile(hz, 33) + .012) / .026, 0, 1)
+        j = ".L" if s > 0 else ".R"
+        D.pridej(T, w, SALA, (1, 1, 1), (["forearm" + j, "hand" + j], np.stack((1 - ru, ru), 1)), Latka=np.stack((np.repeat(uh, 9) * .042, np.tile(np.concatenate(([0], np.cumsum(np.hypot(np.diff(hz), np.diff(rz))))), 33), np.full(len(T), 2.)), 1))
     # kalhoty
     H = Hlina()
     H.elip((0, .004, .955), (.158, .128, .115), "hips").kuzel(ky + [-.012, .004, -.02], ko, .092, .070, "thigh.L", .04, zrc=True).kuzel(ko, kt + (ko - kt) * .50, .071, .060, "shin.L", .02, zrc=True)
@@ -467,7 +482,7 @@ def obleceni(P0, HD, KO, kostra):
     B = st + [0, .006, -.004] + np.stack((np.sin(uh) * (bok + .020), -np.cos(uh) * (dy + .022), -.012 * -np.cos(uh)), 1)
     T, w = trubka_sit(B, .021, 12, True)
     T[:, 2] = (T[:, 2] - st[2]) * 1.25 + st[2]
-    D.pridej(T, w, 0, (.86, .86, .86), "head", Latka=np.stack((np.repeat(uh, 12) * .115, T[:, 2] * 1.6, np.full(len(T), 2.)), 1))
+    D.pridej(T, w, 0, (.86, .86, .86), "head", Latka=np.stack((np.repeat(np.roll(uh, 36), 12) * .115, T[:, 2] * 1.6, np.full(len(T), 2.)), 1))
     b0 = st + [0, .012, vr - st[2] + .048]
     p, w = koule_sit(b0, .026, 16, 12)
     D.pridej(p, w, 0, (.8, .8, .8), "head", Latka=p)
@@ -582,10 +597,11 @@ def materialy(jm):
     vys = None
     if jm == "MuzKabat":                                         # prošívání do kosočtverců se světlým stehem
         a = .078
+        cely = mat("GREATER_THAN", mat("ABSOLUTE", mat("SUBTRACT", x.outputs[2], .5)), .48)              # ve švu mezi trupem a rukávem se vzor neprošívá
         q = []
         for zn in (1, -1):
             t_ = mat("DIVIDE", mat("ADD", x.outputs[0], mat("MULTIPLY", x.outputs[1], .72 * zn)), a)
-            q.append(mat("ABSOLUTE", mat("SUBTRACT", mat("MULTIPLY", mat("FRACT", t_), 2.), 1.)))
+            q.append(mat("MULTIPLY", cely, mat("ABSOLUTE", mat("SUBTRACT", mat("MULTIPLY", mat("FRACT", t_), 2.), 1.))))
         kr = mat("MAXIMUM", q[0], q[1])
         vys = mat("MULTIPLY", mat("SUBTRACT", 1., mat("POWER", q[0], 5.)), mat("SUBTRACT", 1., mat("POWER", q[1], 5.)))
         c = mix(mat("MULTIPLY", mat("POWER", kr, 12.), .42), c, (.01, .012, .02, 1))
@@ -696,6 +712,18 @@ def tridy():
                     b = f"{n}{j}{s}"
                     self.P[b].rotation_quaternion = Matrix.Rotation(rad(a * (.45 if n == "palec" else 1) + (3 if j == 1 else 0)), 3, self.osa[b]).to_quaternion()
 
+        def zkrut(self, s):
+            """Část otočení dlaně přebírá předloktí, jinak by se zápěstí zaškrtilo; u 180° se vrací k nule, aby rukáv neskočil."""
+            G, ua, fa, ha = self.G, "upper_arm" + s, "forearm" + s, "hand" + s
+            osa = (self.hd[ha] - self.hd[fa]).normalized()
+            q = (G[fa].transposed() @ G[ha]).to_quaternion()
+            a = (math.degrees(2 * math.atan2(V((q.x, q.y, q.z)).dot(osa), q.w)) + 180) % 360 - 180
+            self.toc = {**getattr(self, "toc", {}), s: a}
+            G[fa] = G[fa] @ Matrix.Rotation(rad(.6 * a * min(1, (180 - abs(a)) / 50)), 3, osa)
+            for b, p in ((fa, ua), (ha, fa)):
+                r = self.rest[b]
+                self.P[b].rotation_quaternion = (r.transposed() @ G[p].transposed() @ G[b] @ r).to_quaternion()
+
         def poza(self, pohled=(0, 0), snih=None, videt=True, cepice=True, **kw):
             for o in self.O.values():
                 o.hide_render = o.hide_viewport = not videt
@@ -708,6 +736,7 @@ def tridy():
                 self.cepice.hide_render = self.cepice.hide_viewport = True
             super().poza(**{**self.tvar, **kw})
             for s in (".L", ".R"):
+                self.zkrut(s)
                 r = self.rest["oko" + s]
                 self.P["oko" + s].rotation_quaternion = (r.transposed() @ (Rz(pohled[0]) @ Rx(pohled[1])) @ r).to_quaternion()
             return self.pos
