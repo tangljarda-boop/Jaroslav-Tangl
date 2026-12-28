@@ -414,7 +414,141 @@ def dil2():
 
 
 def dil3():
-    pass
+    def servo(t, d, gain, f=390):
+        x = cas(d)
+        add(efekty, t, (np.sign(np.sin(2 * np.pi * f * x)) * .3 + np.sin(2 * np.pi * 2 * f * x)) * obal(d, .02, .03), gain)
+
+    def radost(t, gain=.045):                                   # věc zabrala: šipka vyskočí a cinkne
+        lup(t, gain * 3.8, 420, 1200), cinkot(t + .05, gain, (1568, 2093, 2637))
+    # vánice; Pepa má na uších klid, zametá si a za ním roste světlo
+    vitr(0, 3.6, .085), spokojene(0, 2.68, .075, 2.4)
+    for t in np.arange(.02, 2.6, np.pi / 8.5):
+        latka(t, .27, .075, 1500, 7000, 4)
+    motor([(0, 108, .08), (1.5, 110, .20), (2.5, 113, .50), (3.05, 116, 1.0), (3.30, 114, 1.5), (3.40, 98, 1.2), (3.6, 92, .5)], .40)
+    lup(2.68, .16, 420, 1300), desky(2.70, .18, .10), tympan(2.72, .24), nahani(1.6, 1.4, .045, 110, 420), svist(3.00, .60, .42, 140, 4200), dopad(3.26, .30, 70, .3), latka(3.28, .30, .14, 500, 4000, 6), svist(3.34, .26, .12, 500, 3200)
+    # model: pomalu spadne…
+    letiste(3.62, 7.24, .048), vitr(3.6, 7.25, .035)
+    motor([(3.60, 262, .50), (4.20, 240, .42), (4.50, 190, .30), (4.60, 130, .12), (4.66, 90, 0)], .17)
+    for t in (4.38, 4.50):
+        dopad(t, .12, 150, .05)
+    sklouz(4.62, .46, 1350, 360, .070), dopad(5.10, .28, 150, .14), rana(5.10, .08, 1800), latka(5.12, .24, .12, 700, 5000, 6)
+    # …rychle nezabrzdí
+    motor([(5.30, 296, .70), (5.88, 312, .80), (6.10, 318, .85), (6.60, 324, 1.0), (6.63, 120, .4), (6.68, 60, 0)], .17)
+    dopad(5.90, .18, 170, .1), boing(5.92, .20, 210), svist(6.30, .36, .16, 300, 3800)
+    dopad(6.62, .40, 105, .22), latka(6.63, .36, .18, 600, 4200, 7), rana(6.64, .06, 1500), plesk(6.76, .24)
+    for i in range(4):                                          # sněhulák se kývá
+        vrz(6.72 + .13 * i, .10, .045 * (1 - i / 5), 230 - 18 * i, 180 - 14 * i)
+    # „Tak co teď?!“ – za hlavami sviští červené letadlo – „Koukej na holuba!“
+    motor([(7.25, 118, .14), (7.62, 124, .70), (7.80, 122, 1.2), (7.92, 102, 1.0), (8.3, 94, .35), (9.42, 90, .12)], .34), svist(7.58, .56, .30, 150, 3800), kocka(7.70, (700, 860, 760), .30, .10), vitr(7.25, 9.42, .045)
+    for i, n in enumerate((55, 54, 53, 52)):
+        add(hudba, 7.30 + .24 * i, pizz(nota(n), .5), .13)
+    svist(8.34, .20, .12, 500, 3200), cinkot(8.46, .034, (1568, 2093)), svist(8.40, .95, .055, 400, 1800), vrk(8.94, .09)
+    # čas se zastaví: holub roztáhne peří
+    x = cas(.55)
+    add(efekty, 9.42, np.sin(2 * np.pi * np.cumsum(420 * np.exp(-x * 5.5) + 24) / SR) * np.exp(-x * 2.4) * .9 + sum_(.55, 80, 900) * np.exp(-x * 7), .30)
+    chor(9.60, 1.9, .022, (55, 62, 67, 71, 74)), chor(11.45, 1.8, .026, (60, 64, 67, 72, 76)), vitr(9.6, 13.35, .030)
+    latka(10.20, .70, .075, 900, 6500, 3), svist(10.20, .80, .10, 200, 1500)
+    for i in range(7):                                          # pero za perem
+        cinkot(10.26 + .085 * i, .018 + .002 * i, (1319 * 2 ** (i / 7),))
+    radost(11.56), svist(12.20, .60, .07, 1500, 300), dopad(12.88, .16, 150, .1), latka(12.88, .14, .07), lup(12.92, .10, 700, 1000), vrk(13.06, .15)
+    # letadlo nemá peří… ale má klapky
+    letiste(13.44, 16.32, .050), vitr(13.4, 16.35, .035)
+    cinkot(13.56, .026, (2093, 2637)), lup(14.40, .13, 320, 900), svist(14.42, .22, .08, 600, 3600), cvak(14.62, .26, 1500), lup(14.63, .12, 1000, 1500), dopad(14.86, .16, 130, .1), latka(14.86, .12, .07)
+    add(hudba, 15.02, pizz(nota(43), .8), .15), cvak(15.12, .05, 1700)
+    for t in (15.56, 15.82):
+        servo(t, .13, .06), cvak(t + .12, .16, 1200)
+    radost(15.94, .036)
+    # špatná páčka, holub vrtí hlavou, správná páčka
+    motor([(16.35, 104, .34), (17.45, 104, .34), (17.62, 122, .85), (18.00, 124, .80), (18.35, 104, .36), (18.9, 100, .36)], .30), okno(16.35, 18.9, .045, 11)
+    zlodej(16.40, .19, GR, .070, 18.85), lup(16.55, .08, 600, 1050), kocka(16.76, (430, 480, 610), .28, .11), cvak(17.24, .16, 1100), vrz(17.42, .14, .05, 200, 340), svist(17.52, .46, .18, 200, 2600), kocka(17.60, (760, 1080, 940), .30, .15), kridla(17.60, 17.9, .12, .06)
+    vrk(17.44, .10, 250), latka(17.72, .06, .05), latka(17.86, .06, .05), cvak(18.02, .24, 1900), cvak(18.20, .24, 1900), lup(18.26, .05, 600, 900), vrz(18.50, .27, .07, 200, 430), cvak(18.78, .28, 800)
+    # klapky vyjíždějí
+    motor([(18.9, 98, .40), (19.4, 92, .42), (20.3, 90, .42)], .28), okno(18.9, 20.3, .045, 9)
+    servo(18.98, .36, .06, 230), nahani(18.95, .42, .045, 200, 480), dopad(19.34, .22, 125, .14), radost(19.40), chor(19.3, 1.0, .028, (62, 66, 69, 74, 78))
+    # vznáší se a dráha utíká: třetina, druhá třetina, konec!
+    motor([(20.3, 90, .34), (21.6, 88, .42), (22.0, 92, .55), (22.22, 116, 1.1), (22.7, 122, 1.0), (23.0, 118, .75)], .32), bubinek(20.4, 22.0, .032), vitr(20.3, 23.0, .05)
+    for t, g, n in ((20.72, .16, 43), (21.40, .19, 45), (22.00, .24, 47)):
+        svist(t - .16, .34, .14, 300, 3200), tympan(t, g), add(hudba, t, pizz(nota(n), .6), .14)
+    for q in (41, 47, 50, 56):
+        add(hudba, 22.02, zest(nota(q), .55), .050)
+    svist(22.08, .75, .28, 160, 3600), kocka(22.10, (620, 980, 1120, 900), .5, .14)
+    # z vánice se vynoří dopravní letadlo
+    proudak([(23.0, 1250, .22, .20), (24.2, 1450, .50, .45), (25.2, 1650, .95, .85), (25.9, 1600, 1.05, .75)], .22), vitr(23.0, 25.9, .05), letiste(23.02, 25.86, .036, posun=-2)
+    svist(23.42, .18, .09, 500, 3200), dopad(24.05, .14, 46, .6)
+    # vír na konci křídla: holub v něm krouží, winglet ho zkrotí
+    proudak([(25.9, 1500, .45, .40), (27.8, 1480, .38, .34), (29.7, 1420, .45, .35)], .18)
+    for i in range(6):
+        svist(25.94 + .24 * i, .30, .17 - .012 * i, 260, 2600)
+    for t, f in ((26.02, 330), (26.42, 352), (26.84, 340)):
+        vrk(t, .13, f)
+    vrz(26.72, .28, .06, 220, 500), boing(27.00, .22, 175), radost(27.04), nahani(25.95, .75, .035, 300, 900), svist(26.95, .80, .14, 2600, 200)
+    kridla(27.35, 28.32, .17, .11, 2), dopad(28.38, .12, 160, .1), lup(28.40, .08, 700, 1000)
+    for t in np.arange(28.42, 28.98, .08):                      # oklepe se
+        latka(t, .06, .05, 700, 5200)
+    cinkot(28.62, .040, (2093, 2637, 3136)), cinkot(28.74, .034, (2637, 3520)), vrk(29.12, .13), chor(27.5, 2.0, .020, (57, 64, 69, 72, 76))
+    # dosedne, obraceč se otevře a motory zaberou proti pohybu
+    proudak([(29.7, 1400, .40, .30), (30.7, 1250, .35, .25), (31.12, 1450, .80, .45), (31.6, 2050, 1.5, .95), (32.4, 2200, 1.8, 1.0), (33.1, 1800, 1.0, .5), (33.7, 1300, .40, .25), (34.8, 1150, .16, .12)], .25)
+    for t, g in ((29.92, .55), (30.16, .36)):                   # kola zapískají
+        dopad(t, g, 50, .5), vrz(t, .16, .10 * g / .55, 1250, 800), svist(t, .30, .30 * g / .55, 900, 5200), tympan(t, g * .4)
+    auto_(29.92, 33.32, .11), vrz(30.10, .22, .05, 240, 420), cvak(30.30, .20, 900), vrz(30.82, .28, .08, 260, 430), cvak(31.12, .32, 760), dopad(31.12, .22, 90, .2), radost(31.18, .05)
+    nahani(31.2, 1.25, .060, 120, 620), bubinek(31.3, 32.46, .040)
+    svist(32.16, .90, .46, 120, 4300), dopad(32.52, .50, 52, .55), latka(32.52, .70, .22, 300, 4600, 5), kocka(32.50, (520, 640, 560), .20, .05)
+    for i, t in enumerate((32.68, 32.76, 32.86)):               # tři noví sněhuláci
+        lup(t, .15, 360 + 70 * i, 980 + 160 * i)
+    vrz(33.02, .34, .07, 980, 700), dopad(33.38, .26, 64, .3), vrz(33.44, .30, .04, 190, 130), cvak(33.90, .22, 860), vitr(33.0, 34.8, .045)
+    for i, n in enumerate((67, 71, 74)):
+        add(hudba, 33.52 + .16 * i, pizz(nota(n), .5), .12)
+    cakanec(34.42, .22, .09)
+    # Arny na druhý pokus; holub před sklem navádí
+    motor([(34.8, 98, .34), (36.2, 94, .32), (37.2, 92, .30)], .30), okno(34.8, 37.2, .040, 10), tikani(34.9, 38.8, .045), kridla(34.9, 36.9, .11, .24)
+    for t in (35.30, 36.05, 36.70):
+        vrk(t, .08, 300)
+    for i in range(8):
+        add(hudba, 34.86 + .5 * i, pizz(nota((43, 50, 44, 50)[i % 4]), .4), .11)
+    motor([(37.2, 92, .10), (38.6, 94, .18)], .28), bubinek(37.2, 38.95, .032), vrz(37.55, .20, .030, 150, 110), vrz(38.12, .20, .030, 160, 120), vitr(37.2, 38.6, .04)
+    # poskočí, dosedne, klouže… a vrtule se zastaví holubovi těsně nad hlavou
+    motor([(38.6, 94, .45), (39.0, 90, .48), (39.7, 86, .45), (40.2, 72, .45), (40.6, 50, .42), (40.9, 28, .35), (41.02, 14, .2)], .32)
+    for t, g in ((39.0, .40), (39.42, .28), (39.70, .24)):
+        dopad(t, g, 82, .25), vrz(t + .01, .11, .06, 900, 640), latka(t, .22, .13, 500, 4300, 6), lup(t + .06, .08, 300, 700)
+    latka(39.80, 1.20, .16, 400, 4600, 9), svist(39.80, 1.15, .18, 2600, 180), vrz(40.20, .78, .045, 460, 170), kocka(39.76, (760, 1040, 980, 860), .9, .16), nahani(39.8, 1.15, .045, 700, 180)
+    for t in (39.12, 39.34, 39.88, 40.12, 40.46):               # holub si nerušeně zobe
+        cvak(t, .055, 2100)
+    for t in (40.62, 40.80, 40.95):
+        dopad(t, .22, 60, .08)
+    cvak(41.02, .16, 1000), vrz(41.03, .12, .04, 180, 120), vrk(41.06, .13, 280)
+    # přistál!
+    valkyry(41.18, .062, 43.66, .100, 0, 1), chor(41.20, 1.5, .030, (62, 66, 69, 74, 78)), pokrik(41.20, .08, .6), cinkot(41.3, .030, (1568, 2093, 2637))
+    for i in range(4):
+        dopad(41.62 + .425 * i, .14, 130, .09), latka(41.62 + .425 * i, .08, .05)
+    lup(42.36, .10, 300, 800), svist(42.38, .46, .11, 400, 3000), latka(42.90, .24, .13, 400, 3400), dopad(42.90, .18, 110, .14), kocka(42.98, (520, 640, 600), .36, .17)
+    x = cas(3.7)                                                # přede
+    add(efekty, 43.20, sum_(3.7, 60, 420) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 23 * x))) * (.55 + .45 * np.sin(2 * np.pi * .8 * x)) * obal(3.7, .15, .06), .16)
+    # holub se plíží, rozhlédne se, brýle, knipl
+    zlodej(43.72, .18, GR, .080, 45.20)
+    for i in range(6):
+        cvak(43.76 + .10 * i, .055, 2100)
+    lup(44.42, .06, 620, 860), lup(44.66, .06, 860, 620), cvak(44.80, .20, 1700), cinkot(44.82, .075, (2637, 3520)), lup(44.94, .10, 340, 880), dopad(45.18, .16, 140, .1)
+    for t in (45.28, 45.40, 45.50, 45.57):
+        dopad(t, .24, 66, .09)
+    motor([(45.30, 34, .5), (45.62, 82, .55), (46.4, 92, .30), (47.3, 100, .30), (48.4, 112, .24)], .28), letiste(45.62, 46.96, .040), vitr(45.6, 48.4, .035)
+    # „Tati? Kdo sedí v tvém letadle?“ – úsměvy zhasnou
+    desky(46.96, .20, .09), add(hudba, 47.18, pizz(nota(43), .8), .16), add(hudba, 47.58, pizz(nota(42), .8), .16), vrz(47.60, .30, .030, 150, 110), cvak(48.14, .05, 1700)
+    # věž volá
+    motor([(48.4, 114, .20), (49.0, 116, .34), (49.8, 104, .20), (50.8, 100, .06)], .30), vysil(48.62, .10, .06), vysil(52.10, .09, .05), lup(49.74, .13, 320, 950), tympan(49.78, .18), nahani(49.85, .92, .045, 180, 900)
+    # pilot se podívá do kamery a pokrčí křídly
+    motor([(50.8, 104, .34), (52.6, 106, .34)], .32), okno(50.8, 52.6, .050, 13), kridla(50.8, 52.6, .09, .152, 3), valkyry(50.82, .052, 52.56, .104, 0, 1)
+    lup(51.35, .10, 520, 1300), latka(52.04, .16, .10), vrk(52.12, .17)
+    # Mňau?!
+    kocka(52.78, (560, 900, 1040, 980, 820, 600), .72, .38), vitr(52.6, 57.4, .05), motor([(52.6, 108, .10), (53.4, 112, .50), (53.85, 116, 1.4), (54.0, 98, 1.2), (54.4, 92, .55), (55.2, 104, .42), (56.2, 100, .34), (57.4, 106, .20), (60.0, 108, .08)], .36)
+    svist(53.62, .66, .40, 130, 4200), latka(53.88, .5, .15, 400, 4200, 5)
+    # letka mizí v soumraku, Arny běží za letadlem, Pepa zametá dál
+    valkyry(54.36, .056, 57.36, .100, 0, 1), kridla(54.4, 57.3, .13, .11, 3), sklouz(54.95, 1.05, 480, 1250, .055, .04), svist(55.0, .9, .16, 250, 2800), vrk(55.30, .10), vrk(56.35, .09, 292)
+    for i, t in enumerate(np.arange(54.44, 57.4, .105)):
+        dopad(t, .09 * np.exp(-i / 14), 190, .05)
+    kocka(56.10, (700, 1020, 960, 820), .5, .07)
+    spokojene(57.60, 60, .075, 0), vitr(57.4, 60, .085)
+    for t in np.arange(60 - 13 * np.pi / 8.5, 59.95, np.pi / 8.5):
+        latka(t, .27, .075, 1500, 7000, 4)
 
 
 # ============================================================================ titulky navíc
@@ -432,9 +566,9 @@ def navic():
     v = ""
     if DIL == "1":
         for dx, b in ((-9, "FF2A4A"), (9, "2AE0FF"), (0, "FFFFFF")):      # rozjetá kazeta
-            v += radek(4.25, 5.0, "O 5 MINUT\\NDŘÍV", 700, 170, b, 540 + dx, "\\bord0\\alpha&H60&" if dx else "", 1 + (dx == 0))
+            v += radek(4.25, 5.0, "O 5 MINUT\\NDŘÍV", 215, 150, b, 540 + dx, "\\bord0\\alpha&H60&" if dx else "", 1 + (dx == 0))
         v += f"Dialogue: 2,{S_(4.25)},{S_(5.0)},S,{{\\an7\\pos(70,120)\\bord5\\p1}}m 60 0 l 0 45 60 90 m 120 0 l 60 45 120 90{{\\p0}}\n"
-        v += radek(5.10, 7.30, "DÍL 1/3: PROČ NESPADNE", 250, 62, "FFC345", nav=VSKOK)
+        v += radek(5.10, 7.30, "DÍL 1/3: PROČ NESPADNE", 425, 66, "FFC345", nav=VSKOK)
         for i in range(34):                                     # tachometr
             t = 32.50 + i / 12
             km = round(297 * min(1, (i / 31)) ** 1.15)
@@ -444,7 +578,8 @@ def navic():
         v += radek(53.54, 54.40, "MŇAU!", 1480, 130, nav=VSKOK)
     if DIL == "2":
         v += radek(2.80, 4.02, "DÍL 2/3: JAK SE ŘÍDÍ", 250, 66, "FFC345", nav=VSKOK)
-        for a, b, n, bar in ((11.08, 14.28, "1. VÝŠKOVKA", "39D98A"), (17.05, 19.93, "2. KŘIDÉLKA", "FFC02E"), (22.95, 25.38, "3. SMĚROVKA", "35C3F3")):
+        v += radek(11.08, 12.33, "1. VÝŠKOVKA", 1290, 104, "39D98A", nav=VSKOK) + radek(12.33, 14.28, "1. VÝŠKOVKA", 95, 104, "39D98A")      # dole, nahoře by kryla holuba
+        for a, b, n, bar in ((17.05, 19.93, "2. KŘIDÉLKA", "FFC02E"), (22.95, 25.38, "3. SMĚROVKA", "35C3F3")):
             v += radek(a, b, n, 165, 104, bar, nav=VSKOK)
         for i in range(39):                                     # rychlost padá…
             t = 31.65 + i / 12
@@ -458,16 +593,33 @@ def navic():
         v += radek(36.88, 38.85, "km/h", 315, 80)
         v += radek(51.28, 52.10, "Mňau?", 1500, 120, nav=VSKOK)
         v += radek(57.62, 60, "DÍL 3:\\NPŘISTÁNE?", 170, 112, "FFC345", nav=VSKOK)
+    if DIL == "3":
+        v += radek(3.62, 4.98, "DÍL 3/3: JAK PŘISTANE", 250, 66, "FFC345", nav=VSKOK)
+        for a, b, n, bar in ((18.96, 20.28, "1. KLAPKY", "FFB92E"), (26.76, 29.62, "2. WINGLETY", "39D98A"), (31.14, 32.48, "3. OBRACEČ TAHU", "35C3F3")):
+            v += radek(a, b, n, 165, 104, bar, nav=VSKOK)
+        v += radek(52.78, 53.50, "MŇAU?!", 1480, 130, nav=VSKOK)
+        v += radek(55.10, 59.40, "KDO LÉTÁ LÍP?\\NKOČKA, NEBO HOLUB?", 190, 96, "FFC345", nav=VSKOK)
     return v
 
 
 # úpravy vět (věta → filtr) a místa titulků, kde by zakryly vtip: (od, do, y); základ je y 1235
 RADIO = "asplit[a][b];[a]highpass=f=420,lowpass=f=3300,volume=1.5[c];[b]volume=0.30[d];[c][d]amix=inputs=2:normalize=0"
-UPRAVY = {"1": {0: RADIO}, "2": {}, "3": {}}[DIL]
+UPRAVY = {"1": {0: RADIO}, "2": {}, "3": {0: RADIO + ",aecho=0.85:0.75:95|190:0.25:0.12", 8: RADIO, 16: RADIO}}[DIL]
 TISE = {"1": (), "2": (), "3": ()}[DIL]
 POLOHY = {"1": ((0, 4.25, 1330), (7.35, 9.55, 1500), (9.55, 11.35, 1420), (15.4, 18.65, 300), (18.65, 21.1, 1420), (23.7, 25.35, 300), (25.35, 28.0, 150), (28.0, 35.3, 1480), (37.25, 39.3, 1480), (42.5, 45.25, 1330), (47.6, 51.0, 1420), (51.0, 53.3, 1480)),
           "2": ((0, 2.75, 1570), (2.75, 5.85, 1520), (5.85, 8.22, 1500), (8.22, 9.55, 300), (9.55, 11.0, 1570), (11.0, 12.33, 1650), (12.33, 14.3, 1570), (14.3, 15.65, 230), (15.65, 19.95, 1500), (19.95, 21.75, 1640), (21.75, 25.4, 330), (25.4, 28.6, 1640), (28.6, 31.6, 240), (31.6, 34.9, 1480),
                 (34.9, 36.85, 1570), (36.85, 38.85, 1480), (38.85, 39.75, 1700), (43.6, 44.95, 1520), (44.95, 47.5, 1570)), "3": ()}[DIL]
+
+
+# obraz: zrnité tmavé záběry (interiér auta, kokpit) vyčistit; přetočená kazeta, záře nejjasnějších míst a jemné ztmavení rohů
+ZRNO = {"1": ((11.34, 12.84), (21.09, 23.69), (40.2, 40.99)), "2": (), "3": ()}[DIL]
+PRED = f"nlmeans=s=4:p=5:r=9:enable='{'+'.join(f'between(t,{a},{b})' for a, b in ZRNO)}'" if ZRNO else ""
+if DIL == "1":                                                  # v autě je šero: obličeje trochu zesvětlit
+    PRED += ",curves=all='0/0 0.22/0.31 0.6/0.72 1/1':enable='between(t,11.34,12.84)+between(t,21.09,23.69)'"
+VHS = "rgbashift=rh=16:bh=-16:enable='between(t,4.25,5)',noise=alls=26:allf=t:enable='between(t,4.25,5)',drawgrid=w=iw+9:h=7:t=2:c=black@0.30:enable='between(t,4.25,5)'," if DIL == "1" else ""
+# záře se počítá na čtvrtinovém obraze (rychlejší) a míchá v RGB: v YUV by obarvila celý film do fialova
+FILTR = VHS + ("split[a][b];[b]scale=270:480:flags=area,curves=all='0/0 0.74/0 1/1',gblur=sigma=6.5,eq=saturation=1.3,scale=1080:1920:flags=bicubic,format=gbrp[c];[a]format=gbrp[d];[d][c]blend=all_mode=screen:all_opacity=0.36,"
+               "curves=all='0/0 0.2/0.168 0.5/0.495 0.8/0.82 1/1',eq=saturation=1.08,format=gbrp,vignette=angle=0.34")
 
 
 def hlasy():
@@ -494,12 +646,9 @@ if __name__ == "__main__":
     efekty[:] = np.tanh(efekty / .22) * .22                     # měkký strop: žádný efekt nepřebije hlas
     Q = np.cumsum(np.concatenate(([0.], np.pad(hudba, SR // 2) ** 2)))[:len(hudba) + SR]
     hudba *= np.clip((.10 / np.sqrt((Q[SR:] - Q[:-SR]) / SR + 1e-9)) ** .5, .5, 2.2) * 1.5      # sóla i tutti na podobnou hlasitost
-    # přetočená kazeta, záře nejjasnějších míst a jemné ztmavení rohů
-    vhs = "rgbashift=rh=16:bh=-16:enable='between(t,4.25,5)',noise=alls=26:allf=t:enable='between(t,4.25,5)',drawgrid=w=iw+9:h=7:t=2:c=black@0.30:enable='between(t,4.25,5)'," if DIL == "1" else ""
-    zar = vhs + "split[a][b];[b]curves=all='0/0 0.74/0 1/1',gblur=sigma=26,eq=saturation=1.3[c];[a][c]blend=all_mode=screen:all_opacity=0.36,format=gbrp,vignette=angle=0.42"
     HL, ZI = hlasy()
     ven = sys.argv[3] if len(sys.argv) > 3 else f"letadla_dil{DIL}_FINAL.mp4"
-    sloz(D, HL, ZAC, ven, ef=1.6, ztis=.78, navic=navic(), zisky=ZI, filtr=zar, crf=20)
+    sloz(D, HL, ZAC, ven, ef=1.6, ztis=.78, navic=navic(), zisky=ZI, filtr=FILTR, pred=PRED, crf=20)
     nahled = os.path.join(HERE, f"letadla_NAHLED_dil{DIL}.jpg")
     if len(sys.argv) < 3 and os.path.exists(nahled):            # verze pro Shorts: náhled jako první snímek, celkem 60,03 s
         obrazek_na_zacatek(os.path.join(D, ven), nahled, os.path.join(D, ven.replace(".mp4", "_s_nahledem.mp4")), 60.03, 21)
