@@ -118,6 +118,45 @@ def arny(t, kde, yaw=0, akce=("Sed", 60), **kw):
     A.poza(**d)
 
 
+def _oblicej():
+    """Mezipolohy výrazů vedou rovně pod vypouklým povrchem: po každé póze se pusa vysune těsně před bradu a zornička před duhovku."""
+    from mathutils.bvhtree import BVHTree
+    me, dr = A.face.data, A.poza
+    B = {q.name: np.array([d.co[:] for d in q.data]) for q in A.keys}
+    B0 = B.pop("Basis")
+    hybe = lambda jm: np.abs(B[jm] - B0).max(1) > 1e-6
+    plochy = lambda *m: np.array([p.vertices[:] for p in me.polygons if me.materials[p.material_index].name in m and len(p.vertices) == 4])
+    cerna = plochy("kocka_cerna")
+    pusa, zorn, duha = plochy("kocka_pusa", "kocka_jazyk"), cerna[hybe("Zornice")[cerna].all(1)], plochy("kocka_oko")
+    bila = plochy("kocka_bila")
+    K_ = []
+    for jm, S_ in (("VenPusa", (pusa, cerna[hybe("Mnau")[cerna].all(1)])), ("VenZornice", (zorn, bila[hybe("PohledL")[bila].all(1)]))):
+        k_ = A.face.shape_key_add(name=jm, from_mix=False)
+        k_.slider_max = 3
+        for v in {int(x) for q in S_ for x in q.ravel()}:
+            k_.data[v].co = B0[v] + [0, -.01, 0]
+        K_.append(k_)
+    brada = BVHTree.FromPolygons([v.co[:] for v in A.body.data.vertices], [p.vertices[:] for p in A.body.data.polygons])
+    W_ = np.array([[(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] for a in (0, .25, .5, .75, 1) for b in (.15, .35, .5, .65, .85, 1)])
+
+    def ven(P_, q_, strom, mezera):
+        X = np.einsum("wk,qkc->qwc", W_, P_[q_]).reshape(-1, 3)
+        z_ = [x[1] - h.y for x in X if (h := strom.ray_cast(V((x[0], -.6, x[2])), V((0, 1, 0)))[0])]
+        return max(0, max(z_, default=0) + mezera) / .01
+
+    def poza(*a, **kw):
+        dr(*a, **kw)
+        if kw.get("videt", True):
+            H = {n: A.keys[n].value for n in B}
+            P_ = B0 + sum(h * (B[n] - B0) for n, h in H.items())
+            K_[0].value = ven(P_, pusa, brada, .0012) if max(H["Mnau"], H["Udiv"]) > .02 else 0
+            K_[1].value = ven(P_, zorn, BVHTree.FromPolygons(P_.tolist(), duha.tolist()), .0004)
+    A.poza = poza
+
+
+_oblicej()
+
+
 def na_hlavu(o, off=(0, 0, 0), X=Matrix.Identity(4), b="head"):
     """Přilepí věc na kocourovu hlavu (nebo jinou kost); off = místo v klidovém postoji kocoura."""
     bpy.context.view_layer.update()
@@ -744,8 +783,8 @@ def f1(t):
     dol = k(u, (.35, 0.), (.55, 1.))
     d = jarmod_stul(t, bend=6, hlava=(-6 * w(u, .95, a=.12), 24 - 26 * w(u, .75, a=.14)), L=(XS + .27, -.13, ZS + .085), R=(XS - .27, -.13, ZS + .085), Ld=(-.35, -.75, .15), Rd=(.35, -.75, .15), Lp=(-.9, .2, -.2), Rp=(.9, .2, -.2), pest=(60, 60))
     hraj(J, {**d, **tvar(t, None, 0., Mrk=puls(u, .62, .06, .05, .08), OboNahoru=.8 * dol, OboDolu=.5, Udiv=.12, Soustredeni=.3)})
-    drz(VECI["vidlicka"], ruka(J, "L") + V((0, 0, .02)), (-.05, .02, 1))
-    drz(VECI["nuz"], ruka(J, "R") + V((0, 0, .02)), (.05, .02, 1))
+    drz(VECI["vidlicka"], ruka(J, "L") + V((0, 0, .02)), (.10, .02, 1), 90, mer=1.55)
+    drz(VECI["nuz"], ruka(J, "R") + V((0, 0, .02)), (-.10, .02, 1), 90, mer=1.55)
     VECI["talir0"].matrix_world = T(XS, -.36, ZS + .004) @ Z4(1.25)
     VECI["garnitura"].matrix_world = T(XS, -.36, ZS + .014) @ Z4(1.12)
     arny(t, (XS, -.345, ZS + .018), 0, krk=(0, -3, 0), hl=(0, 0, k(u, (.2, 0.), (.5, 8.), (1.2, 8.))), Privrene=.5, Usmev=.8, Zornice=.4, Mrk=puls(u, .85, .08, .05, .1), mavni=(8, t * 4))
