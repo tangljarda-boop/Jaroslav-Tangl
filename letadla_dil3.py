@@ -611,7 +611,8 @@ def O10a(t):
     """Klapky venku, holub na čelním skle ukazuje, jak na to."""
     jev((A,), ("L", "H"))
     u = t - 34.8
-    L.poza((-128 + 19 * u, 34 + .5 * math.sin(t * 2.2), 13.5 - 2.6 * u), 90, 3 + 1.5 * math.sin(t * 3), 7 * math.sin(t * 2.2 + 1), klapky=1., kridelka=9 * math.sin(t * 2.2 + 2), vyskovka=5 * math.sin(t * 3), vrtule=t * 2100, plyn=.35)
+    L.poza((-128 + 19 * u, 34 + .5 * math.sin(t * 2.2), 13.5 - 2.6 * u), 90, 3 + 1.5 * math.sin(t * 3), 7 * math.sin(t * 2.2 + 1), klapky=1., kridelka=9 * math.sin(t * 2.2 + 2), vyskovka=5 * math.sin(t * 3), vrtule=t * 2100, plyn=.35, rychle=False)      # bez rozmazaného kruhu: ležel by přes celý čumák
+    L.d["vrtule"].hide_render = True                           # a bez listů, dole by problikávaly
     arny_v(t, hl=(4 * math.sin(t * 3), 6, 0), Privrene=.35 + .35 * w(t, 35.6, 36.8), Udiv=.2, Usmev=0, Zornice=.7, usi=18, Mrk=mrk(t, 35.3))
     f = .5 + .5 * math.sin(t * 2.6)
     na_stroji3((.23, -.31, .660), 0, let=1, mav=(20 + 14 * f, 12 + 10 * f), ocas=1., hlava=(k(t, (34.8, 0), (35.5, 0), (35.65, 130), (36.4, 130), (36.55, 0)), 0, 8 * math.sin(t * 3)), vicka=.35)
