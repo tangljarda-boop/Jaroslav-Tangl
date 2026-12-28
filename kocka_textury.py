@@ -41,7 +41,7 @@ def kresli(pismo):
     for y in range(0, 3072, 64):
         d.line((0, y, 512, y), fill="#E3E6E8", width=3)
     d.line((58, 0, 58, 3072), fill="#EDB7AE", width=4)
-    d.text((262, 104), "PRAVIDLA", font=F(TUC, 88), fill=CER, anchor="mm")
+    d.text((262, 104), "PRAVIDLA", font=F(TUC, 70), fill=CER, anchor="mm")
     d.text((262, 188), "PRO ARNYHO", font=F(TUC, 58), fill=INK, anchor="mm")
     d.line((70, 236, 454, 230), fill=CER, width=9)
     P = ["nelézt na linku!", "nelézt na sporák!", "nelézt do talířů!", "nekrást řízky!", "nežrat kytky!", "neshazovat skleničky!", "nešplhat po záclonách!", "neškrábat gauč!", "nebudit ve 4 ráno!", "nesedat na klávesnici!", "nekoukat takhle!", "nic neplánovat!",
