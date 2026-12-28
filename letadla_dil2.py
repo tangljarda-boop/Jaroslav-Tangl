@@ -34,7 +34,7 @@ def more_mraku(z0=64.):
         o = g.done()
         o.data.materials.clear()
         o.data.materials.append(MR2)
-        kusy.append(o.data)
+        kusy.append((o.data, max(q.co.z for q in o.data.vertices)))
         bpy.data.objects.remove(o)
     r_ = 0.
     while r_ < 640:
@@ -42,8 +42,12 @@ def more_mraku(z0=64.):
         n = max(1, int(2 * math.pi * r_ / (kr * 1.05)))
         for i in range(n):
             a, R_ = 2 * math.pi * (i + rr.random() * .7) / n, kr * rr.uniform(.95, 1.45)
-            o = bpy.data.objects.new("Mrak_i", rr.choice(kusy))
-            o.matrix_world = T(r_ * math.cos(a), 40 + r_ * math.sin(a), z0 + rr.uniform(-3., 3.)) @ R4(rr.uniform(0, 360)) @ Z4((R_, R_, R_ * rr.uniform(.7, 1.15)))
+            me, h = rr.choice(kusy)
+            z, vy = z0 + rr.uniform(-3., 3.), R_ * rr.uniform(.7, 1.15)
+            if r_ < 340:                                       # tam, kde se létá, žádný mrak nesahá do letové hladiny
+                vy = min(vy, (rr.uniform(74, 82) - z) / h)
+            o = bpy.data.objects.new("Mrak_i", me)
+            o.matrix_world = T(r_ * math.cos(a), 40 + r_ * math.sin(a), z) @ R4(rr.uniform(0, 360)) @ Z4((R_, R_, vy))
             o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
             MORE.objects.link(o)
         r_ += kr * .9
@@ -241,16 +245,7 @@ def hlavou(u, t):
     """u = čas od začátku dílu (na konci dílu záporný). Kamera je přišroubovaná k letadlu, takže se nepřeklopí kocour, ale svět."""
     jev((A,), ("L", "H", "ryba"), nad=True)
     pre = float(k(u, (-6.45, 0.), (-5.35, 1.)))
-    L.poza((-70 + 24 * u, 50, 89 + .5 * math.sin(u * 1.3)), 90 + 3 * math.sin(u * .9), 2 + 2 * math.sin(u * 1.7), 180 * pre + 5 * math.sin(u * 1.9), kridelka=24 * puls(u, -6.55, .12, .85, .25) + 6 * math.cos(u * 1.9), vyskovka=5 * math.sin(u * 2.2), vrtule=u * 2100, plyn=.8)
-    # --- kocour
-    pta = puls(u, -8.75, .08, .42, .16)                        # „Mňau?“
-    pohl = k(u, (-9.8, 0), (-9.1, 0), (-8.95, -8), (-7.95, -8), (-7.75, 42, "o"), (-6.9, 42), (-6.5, 14, "o"), (-5.3, 6), (-4.75, 6), (-4.5, 26), (-2.6, 34), (-2.3, -6), (0, -6), (.95, -6), (1.10, 30, "o"), (1.7, 34), (1.86, 2, "o"))
-    nah = k(u, (-6.2, 0), (-5.6, -14), (-4.7, 6), (-4.45, -26, "o"), (-3.9, -20), (-2.6, -10), (-2.3, 0), (1.80, 0), (1.95, -30, "o"), (2.3, -30), (2.45, -4))
-    arny_v(u, hl=(pohl, nah, 12 * pta + 5 * math.sin(u * 2.3) * (u < -9.1)), Mnau=.8 * pta,
-           Usmev=k(u, (-9.8, 1.), (-9.2, 1.), (-9.0, 0), (-1.5, 0), (-1.1, .9), (0, .9), (.35, .9), (.5, .2), (1.9, 0)),
-           Udiv=k(u, (-9.2, .1), (-9.0, .9, "o"), (-6.6, .4), (-6.2, 1.), (-4.4, 1.), (-3.6, 0), (0, 0), (.4, .3), (1.9, .5), (2.15, 1., "o")),
-           Privrene=k(u, (-9.8, .6), (-9.15, .6), (-9.05, 0), (-3.7, 0), (-3.5, .75), (-2.4, .75), (-2.2, .2), (0, .2), (.35, 0)), Zornice=k(u, (-9, .4), (-6, 1.), (-3.7, 1.), (-3.5, .2), (.3, .3), (1.9, 1.)),
-           Mrk=max(mrkani(u + 60, 1.3) if u > -9 else 0, mrk(u, -8.05, -1.9, .22)), usi=12 + 9 * math.sin(u * 31) + 20 * puls(u, -9.1, .08, .3, .2) + 18 * w(u, 1.9, 99), paky=not -5.0 < u < -4.0)
+    L.poza((95 + 24 * u, 50, 89 + .5 * math.sin(u * 1.3)), 90 + 3 * math.sin(u * .9), 2 + 2 * math.sin(u * 1.7), 180 * pre + 5 * math.sin(u * 1.9), kridelka=24 * puls(u, -6.55, .12, .85, .25) + 6 * math.cos(u * 1.9), vyskovka=5 * math.sin(u * 2.2), vrtule=u * 2100, plyn=.8)
     # --- holub: sedí, pokrčí křídly, skočí na knipl, letí vedle, chytí rybu
     yaw = L.uhly[0]
     if u < -6.86:
@@ -280,12 +275,33 @@ def hlavou(u, t):
         rybu(zobak(-.012 - .045 * k(u, (.70, 0.), (.92, 1.))), H.HL.to_3x3() @ V((0, -1, -.35)), mer=.85)
     else:
         RYBA.hide_render = True
+    # --- kocour: nejdřív se natáhne po rybě, pak máchá tlapkou po holubovi
+    tl, ma = None, w(u, -3.75, -1.30, .16, .2)
+    if -4.95 < u < -4.05 or ma > .02:
+        g = L.d["knipl"].matrix_world @ L.klid["knipl"].inverted() @ V((0, -.055, .405))
+        C = (T(L.M @ V((0, .20, .37))) @ R4(*L.uhly)).inverted()
+        g = C @ g
+        if ma > .02:
+            sw = math.sin(u * 14)
+            tl = {"P.L": smer((g.x + .035, g.y + .02, g.z), (.22 + .07 * sw, -.12, .43 + .05 * sw), ma), "P.R": (g.x - .035, g.y + .02, g.z)}
+        else:
+            f, h = C @ RYBA.matrix_world.translation, w(u, -4.92, -4.12, .12, .12)
+            f = V((max(-.20, min(.26, f.x)), max(-.30, min(-.06, f.y)), max(.10, min(.50, f.z))))
+            tl = {q: smer((g.x + sg * .035, g.y + .02, g.z), (f.x + sg * .05, f.y, f.z), h) for q, sg in (("P.L", 1), ("P.R", -1))}
+    pta = puls(u, -8.75, .08, .42, .16)                        # „Mňau?“
+    pohl = k(u, (-9.8, 0), (-9.1, 0), (-8.95, -8), (-7.95, -8), (-7.75, 42, "o"), (-6.9, 42), (-6.5, 14, "o"), (-5.3, 6), (-4.75, 6), (-4.5, 26), (-2.6, 34), (-2.3, -6), (0, -6), (.95, -6), (1.10, 30, "o"), (1.7, 34), (1.86, 2, "o"))
+    nah = k(u, (-6.2, 0), (-5.6, -14), (-4.7, 6), (-4.45, -26, "o"), (-3.9, -20), (-2.6, -10), (-2.3, 0), (1.80, 0), (1.95, -30, "o"), (2.3, -30), (2.45, -4))
+    arny_v(u, hl=(pohl, nah, 12 * pta + 5 * math.sin(u * 2.3) * (u < -9.1)), Mnau=.8 * pta,
+           Usmev=k(u, (-9.8, 1.), (-9.2, 1.), (-9.0, 0), (-1.5, 0), (-1.1, .9), (0, .9), (.35, .9), (.5, .2), (1.9, 0)),
+           Udiv=k(u, (-9.2, .1), (-9.0, .9, "o"), (-6.6, .4), (-6.2, 1.), (-4.4, 1.), (-3.6, 0), (0, 0), (.4, .3), (1.9, .5), (2.15, 1., "o")),
+           Privrene=k(u, (-9.8, .6), (-9.15, .6), (-9.05, 0), (-3.7, 0), (-3.5, .75), (-2.4, .75), (-2.2, .2), (0, .2), (.35, 0)), Zornice=k(u, (-9, .4), (-6, 1.), (-3.7, 1.), (-3.5, .2), (.3, .3), (1.9, 1.)),
+           Mrk=max(mrkani(u + 60, 1.3) if u > -9 else 0, mrk(u, -8.05, -1.9, .22)), usi=12 + 9 * math.sin(u * 31) + 20 * puls(u, -9.1, .08, .3, .2) + 18 * w(u, 1.9, 99), **({} if tl is None else dict(tlapky=tl)))
     # --- kamera
     od = float(k(u, (1.52, 0.), (2.16, 1.)))                   # překlopí se podle světa…
     zp = float(k(u, (1.62, 0.), (2.75, 1.)))                   # …a couvne
     kam_v(L.M, smer((-.42, -2.20, 1.10), (-1.35, -4.9, 2.2), zp), smer((.08, .10, .98), (.0, .1, .42), zp), k(u, (-9.8, 38), (-6.9, 38), (-6.3, 42), (0, 42), (1.6, 42), (2.75, 54)), svet=od)
     svetla(1.25, 1.5, -1)
-    snih(u, .4, rych=(24, 0, 0), pad=1.4)
+    snih(u, .4, rych=(24, 0, 0), pad=1.4, blizko=2.4)
 
 
 def N1(t):
@@ -351,7 +367,7 @@ def N2(t):
 def N3a(t):
     """„Letí na věž! Letí na mě!“ – v okně roste vrtule."""
     jev((M, A), ("L", "H", "hrnek"))
-    d_ = float(k(t, (5.85, 64.), (8.22, 3.4, "l")))
+    d_ = 44 * math.exp(-1.08 * (t - 5.85))                      # roste stále stejně rychle, takže se řítí
     p = V((VEZ.x - 3.2 - d_, VEZ.y + .95 + .085 * d_, VEZ.z + 1.95 + .3 * math.sin(t * 3) * min(1, d_ / 20)))
     L.poza(p, 85, 1, 9 * math.sin(t * 4.2) * min(1, d_ / 26), kridelka=9 * math.cos(t * 4.2), vrtule=t * 2100, plyn=.9)
     arny_v(t, Udiv=1., Mnau=.6 * w(t, 7.2, 99), Zornice=1.)
@@ -361,7 +377,7 @@ def N3a(t):
     yaw = -112 + 178 * ot
     uk = w(t, 6.28, 6.98, .16, .12)                            # ukazuje na okno
     rk = w(t, 7.30, 99, .14)                                   # ruce nahoru
-    e = poj(M, x, y, yaw, VEZ.z, bend=2 - 5 * ot, L=smer(smer((.25, -.05, .88), (.20, -.52, 1.42), uk), (.33, -.22, 1.50), rk), Ld=smer(smer((0, 0, -1), (-.1, -1, .08), uk), (.35, -.35, .85), rk), Lp=smer(smer((-1, 0, 0), (0, 0, -1), uk), (-.1, -.9, .3), rk),
+    e = poj(M, x, y, yaw, VEZ.z, bend=2 - 5 * ot, L=smer(smer((.25, -.05, .88), (.38, -.42, 1.49), uk), (.33, -.22, 1.50), rk), Ld=smer(smer((0, 0, -1), (.35, -.95, .08), uk), (.35, -.35, .85), rk), Lp=smer(smer((-1, 0, 0), (0, 0, -1), uk), (-.1, -.9, .3), rk),
             R=smer((-.17, -.30, 1.13), (-.33, -.24, 1.36), rk), Rd=(.75, -.45, .25), Rp=(.45, .3, -.2), pest=(24 + 8 * uk - 18 * rk, 52), prst=("L", uk), hlava=(k(t, (5.85, -6), (6.9, 0), (7.1, 24), (7.34, 0)), -4))
     kr = max(usta(t, "M"), .6 * w(t, 7.95, 99, .1))
     e.update(tvar(t, "M", 0., OboNahoru=.6 + .4 * ot, Udiv=max(.3, kr), Mrk=0))
@@ -391,7 +407,7 @@ def N3b(t):
     sp = pop(t, 8.80)
     dej_sipku(SIPH[0], L.M @ V((.50, 1.95, .26)), L.M.to_3x3() @ V((0, -.3, 1)), .46 * sp, .42 * sp)
     svetla(1.2, 1.4)
-    snih(t, .45, rych=(24, 0, 0))
+    snih(t, .45, rych=(24, 0, 0), blizko=2.4)
     if t > 9.12:
         PR1.fuk(t, 9.16, 9.6, (VEZ.x - 2.2, VEZ.y + .2, 18.2), (.4, .2, 1), 5, 1.4, .8, .06, 4., 2.5)
 
@@ -441,7 +457,7 @@ def N4a(t):
         H.poza(q, 110 - 70 + 420 * s, pitch=-20 + 260 * s * (s < .45), let=1, mav=let_mav(s * 9 + .2, 1.2), nohy=(-40, 50), hlava=(0, 0, 0), vicka=0, mer=1.2)
     kam_v(L.M, k(t, (11.0, (1.75, 3.55, .95)), (12.33, (1.55, 3.35, 1.0))), (.12, 1.55, .36), k(t, (11.0, 44), (st, 42), (12.33, 50)), svet=1, ruka_=.008, t=t * 4)
     svetla(1.35, 1.4)
-    snih(t, .35, rych=(24, 8, 0))
+    snih(t, .35, rych=(24, 8, 0), blizko=2.4)
 
 
 def N4b(t):
@@ -463,7 +479,7 @@ def N4b(t):
     dej_sipku(SIPH[1], L.M @ V((.55, 1.95, .28)), X @ V((0, -.35, 1)), .42 * p1, .40 * p1)
     dej_sipku(SIPD[1], L.M @ V((.55, 1.95, .10)), X @ V((0, -.35, -1)), .42 * p2, .40 * p2)
     svetla(1.45, 1.3)
-    snih(t, .3, rych=(0, -24, 0))
+    snih(t, .3, rych=(0, -24, 0), blizko=4.)
 
 
 # ============================================================================ N5–N6) hora a křidélka
@@ -500,7 +516,7 @@ def N5a(t):
     dej_kamzika(*KZ, -52, hlava=(0, 0, 0))
     kam_v(L.M, k(t, (14.3, (-.34, 1.95, 1.38)), (15.65, (-.28, 1.60, 1.32))), (.10, -6, .55), k(t, (14.3, 58), (14.98, 54), (15.65, 44)), svet=.8, ruka_=.010, t=t * 5)
     svetla(1.2, 1.3)
-    snih(t, .35, rych=(27, 0, 0))
+    snih(t, .35, rych=(27, 0, 0), blizko=2.4)
 
 
 def N5b(t):
@@ -514,7 +530,7 @@ def N5b(t):
     H.poza(L.M @ V((.20, -.33, .655)), y, pitch=p, roll=n, let=1, mav=(38 + 16 * math.sin(t * 46), 30), hlava=(0, -8, 8 * math.sin(t * 40)), vicka=0, predkrk=.5, mer=1.2)
     kam_v(L.M, k(t, (15.65, (-.30, -2.15, 1.10)), (16.95, (-.10, -1.62, 1.10))), k(t, (15.65, (.06, .1, .72)), (16.95, (.03, .1, .74))), 45, svet=.6, roll=k(t, (15.65, 5), (16.95, -3)), ruka_=.012, t=t * 12)
     svetla(1.35, 1.6, -1)
-    snih(t, .45, rych=(27, 0, 0))
+    snih(t, .45, rych=(27, 0, 0), blizko=2.4)
 
 
 def N6a(t):
@@ -530,7 +546,7 @@ def N6a(t):
     dej_kamzika(*KZ, -52, hlava=(k(t, (16.95, 0), (17.6, -20)), -14, 0))
     u = float(k(t, (16.95, 0.), (19.95, 1., "s")))
     uh = rad(-34 + 66 * u)                                     # oblet zezadu zprava doleva
-    R_ = k(t, (16.95, 4.2), (17.7, 8.7), (19.95, 8.3))
+    R_ = k(t, (16.95, 4.2), (17.7, 7.9), (19.95, 7.6))
     kam_v(L.M, (R_ * math.sin(uh), R_ * math.cos(uh), k(t, (16.95, 1.6), (17.7, 3.5), (19.95, 3.0))), (0, -.35, .05), k(t, (16.95, 46), (17.6, 50), (19.95, 52)), svet=1, roll=k(t, (16.95, 0), (17.7, 7), (19.95, -7)))
     X = L.M.to_3x3()
     pa, pb = pop(t, 18.22), pop(t, 19.20)
@@ -611,7 +627,7 @@ def N7b(t):
     H.poza(L.M @ V((.0, .60, .455)), y, pitch=p, roll=n, hlava=(k(t, (25.4, 20), (26.0, 0)), k(t, (26.0, 0), (26.3, 24), (28.0, 24), (28.3, -10)), 6 * math.sin(t * 2)), vicka=k(t, (27.4, .55), (27.7, .55), (28.2, .1)), predkrk=k(t, (26.0, 0), (26.4, 1.2), (28.0, 1.2), (28.3, 0)), mer=1.2)
     kam_v(T(L.M.translation) @ R4(0), k(t, (25.4, (3.7, -.42, .42)), (27.3, (3.3, -.40, .30)), (27.8, (3.7, -.1, .42)), (28.6, (3.9, -.1, .45))), k(t, (25.4, (0, -.22, .30)), (27.3, (0, -.28, .22)), (28.6, (0, -.24, .28))), 42, svet=1, ruka_=.005, t=t * 3)
     svetla(1.5, 1.2, body=[(L.M @ V((.9, -.5, .3)), 3.0, "#FFE3BC")])
-    snih(t, .3, rych=(0, -22, 0))
+    snih(t, .3, rych=(0, -22, 0), blizko=2.6)
 
 
 # ============================================================================ N8–N9) ticho a pád
@@ -627,7 +643,7 @@ def N8(t):
     H.poza(L.M @ V((.16, .60, .47)), y + 6, pitch=p, roll=n, hlava=(k(t, (28.6, 0), (30.95, 0), (31.12, -34, "o"), (31.5, -34)), k(t, (28.6, 8), (30.9, 8), (31.1, 0)), 10 * math.sin(t * 1.4)), vicka=k(t, (29.0, .1), (29.4, .5), (30.0, 1.), (30.12, .5)), mer=1.2)
     kam_v(L.M, k(t, (28.6, (-.62, -3.95, .72)), (31.6, (-.42, -3.25, .86), "l")), k(t, (28.6, (.02, -.8, .28)), (31.6, (.04, -.6, .44))), k(t, (28.6, 46), (31.6, 40)), svet=1, ruka_=.004, t=t * 1.5)
     svetla(1.35, 1.4, -1)
-    snih(t, .35, rych=(0, -16, 0))
+    snih(t, .35, rych=(0, -16, 0), blizko=2.4)
 
 
 def N9(t):
@@ -653,7 +669,7 @@ def N9(t):
         d_ = pop(t, 33.42)
         dej_sipku(SIPD[0], V((x0 + 1.9, y0 - 1.2, 87.5 + dz)), (0, 0, -1), 1.25 * d_, 1.0 * d_)
     svetla(1.4, 1.4)
-    snih(t, .35, rych=(0, -15, -4 * pr))
+    snih(t, .35, rych=(0, -15, -4 * pr), blizko=3.)
 
 
 # ============================================================================ N10) „Dolů? Vždyť padá!“
@@ -687,7 +703,7 @@ def N10b(t):
     u = t - 36.85
     st = -float(k(t, (36.85, 24.), (37.3, 58.), (38.85, 62.)))
     s = 20 * u + 6. * u * u
-    p = V((-40, 40 - s * .5, 128 - s * .86))
+    p = V((-40, 40 - s * .5, 143 - s * .86))
     naskok = 38.12
     vr = 24 + 60 * max(0, t - 37.0) ** 2.2 * 6 + (2600 * max(0, t - naskok))
     L.poza(p, 0, st, 5 * math.sin(t * 5), vyskovka=-24 * w(t, 36.9, 38.4, .15), vrtule=vr, rychle=t > naskok + .10, plyn=k(t, (naskok - .2, 0.), (naskok - .06, 1.)))
