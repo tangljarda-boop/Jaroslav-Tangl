@@ -514,7 +514,7 @@ class Nit:
         self.o.data.bevel_factor_end = max(1e-4, min(1, konec))
 
 
-NIT, NIT_N, NIT_T = Nit("nit", 60), Nit("nosnit", 40, .0100), Nit("tlapnit", 90, .0075)
+NIT, NIT_N, NIT_T = Nit("nit", 60), Nit("nosnit", 40, .0100), Nit("tlapnit", 150, .0068)
 OMOTY = [Nit(f"omotavka{i_}", 170, .0105, (VLN1, VLN2)[i_ % 2]) for i_ in range(5)]      # pět souběžných smyček kolem Marmodl
 
 # ============================================================================ koruna, trůn, stojánek

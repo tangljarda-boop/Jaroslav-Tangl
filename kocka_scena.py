@@ -1116,7 +1116,7 @@ def i2(t):
 
 KLB = {M: ((0, -.62, .95), 14, 0), J: ((-.42, -.36, 1.10), 8, -17), K: ((.43, -.36, 1.02), 8, 17)}      # středy hlav proti klubku, předklon a náklon
 OSA_HL = {M: 1.62, J: 1.71, K: 1.07}                           # výška středu hlavy, když postava stojí
-LIMEC = {M: (.03, .182, .172, 1.385, 1.465), J: (0, .142, .150, 1.475, 1.555), K: (.01, .140, .140, .835, .895)}      # vlna kolem krku: y, poloměry, výšky
+LIMEC = {M: (.02, .215, .200, 1.385, 1.465, .5), J: (0, .160, .172, 1.475, 1.555, 1), K: (0, .150, .160, .835, .895, 1)}      # vlna kolem krku (Marmodl i kolem vlasů): y, poloměry, výšky, oblost
 XT, YT, ZT = XK - .02, YK_ + .06, 1.218                        # trůn na vršku klubka
 
 
@@ -1130,8 +1130,9 @@ def v_klubku(q, **kw):
     """Hlava trčící z klubka, kolem krku omotaná vlna; póza je v prostoru kostry."""
     c, p, n = KLB[q]
     X = q.arm.matrix_world = T(XK + c[0], YK_ + c[1], c[2]) @ (Rx(p) @ Ry(n)).to_4x4() @ T(0, 0, -OSA_HL[q])
-    y, rx, ry, z0, z1 = LIMEC[q]
-    OMOTY[(M, J, K).index(q)].set([X @ V((rx * (1.10 - .10 * f) * math.cos(f * 22), y + ry * (1.10 - .10 * f) * math.sin(f * 22), z0 + (z1 - z0) * f)) for f in (i / 120 for i in range(121))])
+    y, rx, ry, z0, z1, e = LIMEC[q]
+    ob = lambda a: math.copysign(abs(a) ** e, a)
+    OMOTY[(M, J, K).index(q)].set([X @ V((rx * (1.10 - .10 * f) * ob(math.cos(f * 22)), y + ry * (1.10 - .10 * f) * ob(math.sin(f * 22)), z0 + (z1 - z0) * f)) for f in (i / 168 for i in range(169))])
     return stuj(q, 0, 0, 0, **kw)
 
 
@@ -1142,12 +1143,13 @@ def kral(t, tl=None, **kw):
 
 
 def nit_na_tlapce():
-    """Nit z klubka vede Arnymu k pravé tlapce a několikrát ji obtáčí."""
+    """Nit z klubka vede Arnymu k pravé tlapce a těsně ji několikrát obtáčí."""
     bpy.context.view_layer.update()
-    X = A.arm.matrix_world @ A.P["tlapka_P.R"].matrix @ A.arm.data.bones["tlapka_P.R"].matrix_local.inverted()
-    c = lambda dx, dy, dz: X @ V((-.046 + dx, -.102 + dy, .010 + dz))
+    X = A.arm.matrix_world @ A.P["f_lower.R"].matrix                     # předloktí: osa y, průřez ±.028
     B = [V((XT - .16, YT - .30, 1.02)), V((XT - .19, YT - .33, 1.20)), V((XT - .17, YT - .30, 1.34))]
-    B += [c(.036 * math.cos(a), .036 * math.sin(a), .020 + .036 * j / 40) for j, a in ((j, 2 * math.pi * j / 9) for j in range(41))]
+    p = X.inverted() @ B[-1]
+    a0 = math.atan2(p.z + .008, p.x)
+    B += [X @ V((.034 * math.cos(a0 + a), .030 + .046 * a / 27.5, -.008 + .035 * math.sin(a0 + a))) for a in (27.5 * j / 70 for j in range(71))]
     NIT_T.set(B)
 
 
