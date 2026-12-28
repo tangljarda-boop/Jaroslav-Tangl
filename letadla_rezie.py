@@ -648,6 +648,8 @@ def scena(kdo=(), co=(), hejno=0, auto_=False):
 
 def snih(t, hust=None, vitr=(.9, .1), rych=(0, 0, 0), vel=1., bez=None, pad=1.0, D=26., blizko=1.1):
     """Sněžení kolem kamery (hustota podle dílu)."""
+    if SNIH_V is None:                                         # KROK < 7: sníh ještě není postavený
+        return
     q = kam.rotation_euler.to_matrix()
     SNIH_V.set(t, kam.location, -(q @ V((0, 0, 1))), {1: .16, 2: .10, 3: .95}[DIL[0]] if hust is None else hust, vitr, pad, D, rych, vel, bez, blizko)
     SNIH_V.o.hide_render = False
