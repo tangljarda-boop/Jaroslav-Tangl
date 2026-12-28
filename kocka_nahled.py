@@ -17,7 +17,7 @@ def vyfot(proc, vz):
 
     def p(t):
         return stuj(M, XS - .16, .30, 4, bend=-2, hlava=(4, -5), tilt=7, R=(-.20, -.25, 1.18), Rd=(.55, -.12, .45), Rp=(0, -.55, .85), Rpole=(-.8, .2, -.7), L=(.24, -.30, 1.12), Ld=(.30, -.80, .10), Lp=(-.2, 0, -1),
-                    Lpole=(.8, .3, -.6), pest=(70, 44))
+                    Lpole=(.8, .3, -.6), pest=(70, 14))
     vlasy(lambda t: {**p(t), "Usmev": 1., "Udiv": .45, "OboNahoru": .9, "Mrk": 0.}, t)
     kniha_m()
     arny(t, (X, Y, ZS), 2, tlapky={"P.R": (-.195, -.215, .135, -20)}, krk=(-5, -3, 0), hl=(-7, -2, -7), Privrene=.52, Usmev=1.2, Zornice=.35, Mrk=0., usi=10)

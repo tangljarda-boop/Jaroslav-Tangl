@@ -414,7 +414,7 @@ def b_m(t, x=1.50, y=.62, dz=0.):
         s = math.sin
         ukaz = w(t, slovo(3, 7) - .1, E(3))
         d = stuj(M, x, y, -5, bend=1 + s(t * 2), twist=2 * s(t * 1.6), hlava=(3 + 4 * s(t * 1.9), -2 + 3 * s(t * 2.8)), tilt=-3 + 5 * s(t * 1.4), R=(-.20, -.27, 1.18 + dz + .015 * s(t * 3)), Rd=(.55, -.12, .45), Rp=(.0, -.55, .85), Rpole=(-.8, .2, -.7),
-                 L=(.06 + .16 * (1 - ukaz), -.30, 1.10 + dz + .10 * ukaz + .04 * s(t * 4.5)), Ld=(-.65, -.45, .55), Lp=(-.3, .3, -.9), Lpole=(.8, .3, -.6), pest=(20, 44))
+                 L=(.06 + .16 * (1 - ukaz), -.30, 1.10 + dz + .10 * ukaz + .04 * s(t * 4.5)), Ld=(-.65, -.45, .55), Lp=(-.3, .3, -.9), Lpole=(.8, .3, -.6), pest=(20, 14))
         return d
     return p
 
@@ -422,7 +422,7 @@ def b_m(t, x=1.50, y=.62, dz=0.):
 def kniha_m():
     """Kniha stojí na Marmodlině pravé dlani, obálkou ke kameře."""
     c = ruka(M, "R")
-    VECI["kniha_k"].matrix_world = T(c + V((.015, -.045, .115))) @ R4(-6, 6, -5)
+    VECI["kniha_k"].matrix_world = T(c + V((.015, -.052, .112))) @ R4(-6, 6, -5)
     VECI["kniha_k_o"].hide_render = False
 
 
