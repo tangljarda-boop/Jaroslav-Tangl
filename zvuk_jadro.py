@@ -337,6 +337,34 @@ def pokrik(t, gain, d=.5):                                      # jásot dětí
         hlasek(t + rng.uniform(0, .12), (f * .8, f * 1.25, f * 1.2, f), d * rng.uniform(.7, 1.1), gain * rng.uniform(.5, 1), (1100, 2700), hr=10)
 
 
+# ---------------------------------------------------------------------------- žestě, sbor a grotesky
+def zest(f, d):
+    x = cas(d)
+    ph = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5.2 * x) * np.clip(x * 4 - 1, 0, 1))) / SR
+    ob = np.minimum(1, x / .035) * np.clip((d - x) / .05, 0, 1) * (.72 + .28 * np.exp(-x * 7))
+    return sum(np.sin(ph * h) * np.exp(-h * (.30 - .10 * ob)) for h in range(1, 14)) * ob * 1.1
+
+
+def chor(t, d, gain, tony):                                      # sbor chce aspoň šest tónů
+    sbor(t, d, gain, (tuple(tony) + tuple(n + 12 for n in tony))[:max(6, len(tony))])
+
+
+def tympan(t, gain, f=61.7):
+    x = cas(.9)
+    add(hudba, t, (np.sin(2 * np.pi * f * x * (1 + .03 * np.exp(-x * 30))) + .4 * np.sin(2 * np.pi * f * 1.5 * x)) * np.exp(-x * 5.5) + sum_(.9, 100, 500) * np.exp(-x * 40) * .3, gain)
+
+
+def sklouz(t, d, f0, f1, gain, chv=0):                           # posuvná píšťalka: něco letí nahoru, nebo padá
+    x = cas(d)
+    ph = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (x / d) * (1 + chv * np.sin(2 * np.pi * 7 * x))) / SR
+    add(efekty, t, (np.sin(ph) + .25 * np.sin(2 * ph) + .10 * sum_(d, 1500, 5200)) * obal(d, .04, .06), gain)
+
+
+def boing(t, gain, f=120):                                       # napružené kormidlo vystřelí
+    x = cas(.6)
+    add(efekty, t, np.sin(2 * np.pi * np.cumsum(f * (1 + .55 * np.sin(2 * np.pi * 15 * x) * np.exp(-x * 5))) / SR) * np.exp(-x * 6) + .5 * sum_(.6, 300, 2500) * np.exp(-x * 45), gain)
+
+
 # ---------------------------------------------------------------------------- složení
 def efektivni(x):
     return np.sqrt(np.mean(x[np.abs(x) > 1e-3] ** 2)) if np.any(np.abs(x) > 1e-3) else 1
@@ -357,6 +385,17 @@ Style: S,Inter Black,92,&H00FFFFFF,&H00100C0A,&H80000000,0,1,9,3,8,60,60,1235
 [Events]
 Format: Layer, Start, End, Style, Text
 """
+
+
+# pevné nápisy do titulků
+S_ = lambda t: f"0:{int(t // 60):02d}:{t % 60:05.2f}"
+def radek(a, b, text, y, vel, barva="FFFFFF", x=540, nav="", vrstva=1):
+    """Pevný nápis: barva RRGGBB, y = horní okraj."""
+    bgr = barva[4:] + barva[2:4] + barva[:2]
+    return f"Dialogue: {vrstva},{S_(a)},{S_(b)},S,{{\\pos({x},{y})\\fs{vel}\\c&H{bgr}&\\bord{max(5, vel // 11)}{nav}}}{text}\n"
+
+
+VSKOK = "\\fscx60\\fscy60\\t(0,110,\\fscx106\\fscy106)\\t(110,190,\\fscx100\\fscy100)"
 
 
 def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", crf=17, pred=""):

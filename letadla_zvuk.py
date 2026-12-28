@@ -9,8 +9,8 @@ import shutil
 import subprocess
 import sys
 
-from zvuk_jadro import (C, F_, G, GR, SR, add, akord, band, bubinek, cakanec, cas, cinkot, cvak, desky, dopad, doprovod, efektivni, efekty, hlas, hudba, hlasek, kocka, latka, lup, melodie, nahani, nota, np, obal, obrazek_na_zacatek, pokrik,
-                        pizz, plesk, rana, rng, sbor, skrinka, sloz, struna, sum_, svist, tikani, valcik, vitr, vrz, zlodej)
+from zvuk_jadro import (C, F_, G, GR, S_, SR, VSKOK, add, akord, band, boing, bubinek, cakanec, cas, chor, cinkot, cvak, desky, dopad, doprovod, efektivni, efekty, hlas, hudba, hlasek, kocka, latka, lup, melodie, nahani, nota, np, obal, obrazek_na_zacatek, pokrik,
+                        pizz, plesk, radek, rana, rng, sbor, skrinka, sklouz, sloz, struna, sum_, svist, tikani, tympan, valcik, vitr, vrz, zest, zlodej)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIL = sys.argv[1]
@@ -81,22 +81,6 @@ def auto_(t0, t1, gain):
 
 
 # ---------------------------------------------------------------------------- hudba
-def zest(f, d):
-    x = cas(d)
-    ph = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5.2 * x) * np.clip(x * 4 - 1, 0, 1))) / SR
-    ob = np.minimum(1, x / .035) * np.clip((d - x) / .05, 0, 1) * (.72 + .28 * np.exp(-x * 7))
-    return sum(np.sin(ph * h) * np.exp(-h * (.30 - .10 * ob)) for h in range(1, 14)) * ob * 1.1
-
-
-def chor(t, d, gain, tony):                                      # sbor chce aspoň šest tónů
-    sbor(t, d, gain, (tuple(tony) + tuple(n + 12 for n in tony))[:max(6, len(tony))])
-
-
-def tympan(t, gain, f=61.7):
-    x = cas(.9)
-    add(hudba, t, (np.sin(2 * np.pi * f * x * (1 + .03 * np.exp(-x * 30))) + .4 * np.sin(2 * np.pi * f * 1.5 * x)) * np.exp(-x * 5.5) + sum_(.9, 100, 500) * np.exp(-x * 40) * .3, gain)
-
-
 def valkyry(t, gain, az, doba=.108, posun=0, od=0):
     """Jízda Valkýr: žesťový motiv, pod ním cválající basy a tympány."""
     zacatek = t
@@ -117,17 +101,6 @@ def valkyry(t, gain, az, doba=.108, posun=0, od=0):
         if i % 3 == 0:
             tympan(u, gain * 1.6, nota(ak[0] - 12 + posun))
         i += 1
-
-
-def sklouz(t, d, f0, f1, gain, chv=0):                           # posuvná píšťalka: něco letí nahoru, nebo padá
-    x = cas(d)
-    ph = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (x / d) * (1 + chv * np.sin(2 * np.pi * 7 * x))) / SR
-    add(efekty, t, (np.sin(ph) + .25 * np.sin(2 * ph) + .10 * sum_(d, 1500, 5200)) * obal(d, .04, .06), gain)
-
-
-def boing(t, gain, f=120):                                       # napružené kormidlo vystřelí
-    x = cas(.6)
-    add(efekty, t, np.sin(2 * np.pi * np.cumsum(f * (1 + .55 * np.sin(2 * np.pi * 15 * x) * np.exp(-x * 5))) / SR) * np.exp(-x * 6) + .5 * sum_(.6, 300, 2500) * np.exp(-x * 45), gain)
 
 
 def kroky_snih(ts, gain):
@@ -552,16 +525,6 @@ def dil3():
 
 
 # ============================================================================ titulky navíc
-S_ = lambda t: f"0:{int(t // 60):02d}:{t % 60:05.2f}"
-def radek(a, b, text, y, vel, barva="FFFFFF", x=540, nav="", vrstva=1):
-    """Pevný nápis: barva RRGGBB, y = horní okraj."""
-    bgr = barva[4:] + barva[2:4] + barva[:2]
-    return f"Dialogue: {vrstva},{S_(a)},{S_(b)},S,{{\\pos({x},{y})\\fs{vel}\\c&H{bgr}&\\bord{max(5, vel // 11)}{nav}}}{text}\n"
-
-
-VSKOK = "\\fscx60\\fscy60\\t(0,110,\\fscx106\\fscy106)\\t(110,190,\\fscx100\\fscy100)"
-
-
 def navic():
     v = ""
     if DIL == "1":
