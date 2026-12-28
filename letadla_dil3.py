@@ -348,22 +348,28 @@ def O4(t):
 def O5(t):
     jev((J, K, P), ("RC", "pirko"), hejno=1)
     kl = float(k(t, (15.56, 0.), (15.68, .55, "o"), (15.82, .55), (15.94, 1., "o")))
-    cx, cy, cz = .12, -.86, 1.42
+    cx, cy, cz = .19, -.86, 1.37
     RC.poza((cx, cy, cz + .010 * math.sin(t * 5)), 180 + 8 * math.sin(t * .9), 3 - 4 * kl, 3, klapky=kl, vrtule=20, rychle=False)
     kx, jx = -.36, .48
     uk = w(t, 13.55, 15.0, .22, .2)
     b, n = prostor(kx, -.52, 14)
-    vx = w(t, 14.20, 15.0, .16, .2)                            # zapíchne pírko do křídla
-    d = poj(K, kx, -.52, 14, bend=3, R=smer((-.215, -.05, .53), smer((-.10, -.36, 1.02), (-.02, -.32, 1.20), vx), uk), Rd=smer((0, 0, -1), (.35, -.75, .55), uk), Rp=smer((1, 0, 0), (.6, .3, -.5), uk), Rpole=(-.8, .2, -.6), pest=(14, 14 + 44 * uk))
+    vx = w(t, 14.36, 14.70, .20, .20)                          # vyskočí a zapíchne pírko do křídla
+    hu = max(0, min(1, (t - 14.40) / .44))
+    hop = .25 * 4 * hu * (1 - hu)
+    d = poj(K, kx, -.52, 14, bend=3, Ld=smer((0, 0, -1), (-.1, -.55, .8), uk), Lp=smer((-1, 0, 0), (-.8, .2, -.3), uk), Lpole=(.8, .2, -.6), pest=(14 + 44 * uk, 14))
     d.update(look=(cx - .1, cy + .1, cz + .02), **tvar(t, "K", k(t, (13.4, .1), (15.5, -.1), (15.9, .7)), OboNahoru=.9, Udiv=max(.10, usta(t, "K"))))
+    for a in ("hip", "R", "fL", "fR"):
+        d[a] = (*d[a][:2], d[a][2] + hop, *d[a][3:])
+    d["L"] = V(smer(b(.215, -.05, .53), smer(b(.17, -.30, .92), (-.10, -.78, 1.25), vx), uk)) + V((0, 0, hop * (1 - vx)))
+    d["L"] = tuple(d["L"])
     hraj(K, d)
     if t < 14.62:
-        drz(PIRKO, V(ruka(K, "R")) + V((.0, 0, .01)), n(.10, -.1, 1), 14, mer=1.5)
+        drz(PIRKO, V(ruka(K, "L")) + V((.0, 0, .01)), n(.0, -.1, 1), 14, mer=1.5)
     else:                                                      # trčí z křídla
         PIRKO.matrix_world = RC.M @ T(1.72, .05, -.05) @ R4(0, -12, 10 + 6 * math.sin(t * 9) * math.exp(-3 * (t - 14.62))) @ Z4(1.5 / .165)
     PIRKO.hide_render = False
     b, n = prostor(jx, -.10, -18)
-    e = poj(J, jx, -.10, -18, bend=14, pest=(18, 14))
+    e = poj(J, jx, -.10, -18, bend=16, pest=(18, 14))
     cv = w(t, 15.40, 16.0, .12, .2)
     e.update(R=(cx + .10, cy + .20, cz - .125), Rd=(-.55, -.80, .12), Rp=(0, 0, 1), Rpole=n(-.6, .2, -.9), L=smer(b(.30, -.06, .93), (cx + .24, cy - .02, cz + .10), cv), Ld=smer((0, 0, -1), (-.62, -.60, -.10), cv), prst=("L", cv))
     po = w(t, 14.95, 15.35, .1, .15)                           # nehybný pohled do kamery
