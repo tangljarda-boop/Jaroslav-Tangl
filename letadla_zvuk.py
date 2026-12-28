@@ -578,7 +578,7 @@ def navic():
         v += radek(53.54, 54.40, "MŇAU!", 1480, 130, nav=VSKOK)
     if DIL == "2":
         v += radek(2.80, 4.02, "DÍL 2/3: JAK SE ŘÍDÍ", 250, 66, "FFC345", nav=VSKOK)
-        v += radek(11.08, 12.33, "1. VÝŠKOVKA", 1290, 104, "39D98A", nav=VSKOK) + radek(12.33, 14.28, "1. VÝŠKOVKA", 95, 104, "39D98A")      # dole, nahoře by kryla holuba
+        v += radek(11.08, 12.33, "1. VÝŠKOVKA", 1350, 104, "39D98A", nav=VSKOK) + radek(12.33, 14.28, "1. VÝŠKOVKA", 95, 104, "39D98A")      # dole, nahoře by kryla holuba
         for a, b, n, bar in ((17.05, 19.93, "2. KŘIDÉLKA", "FFC02E"), (22.95, 25.38, "3. SMĚROVKA", "35C3F3")):
             v += radek(a, b, n, 165, 104, bar, nav=VSKOK)
         for i in range(39):                                     # rychlost padá…
