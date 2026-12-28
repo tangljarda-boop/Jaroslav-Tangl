@@ -863,6 +863,7 @@ mraky()
 for m_ in list(bpy.data.materials):                            # stroje dostanou mlhu také (letí daleko)
     if m_.name.startswith(("lt_", "vr_", "hol_")) and m_.use_nodes:
         mlz(m_)
+sc.cycles.use_light_tree = False                                # skoro dvakrát rychlejší snímek, obraz stejný (změřeno)
 SNIH_V = Snih() if KROK >= 7 else None
 if KROK >= 8:
     zare()

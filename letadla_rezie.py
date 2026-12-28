@@ -86,6 +86,12 @@ def stuj(q, x, y, yaw=0, z=0., **kw):
     return d
 
 
+def poj(q, x, y, yaw=0, z=0., **kw):
+    """Postoj s rukama v prostoru těla: L, R body, Ld, Rd, Lp, Rp, Lpole, Rpole směry."""
+    b, n = prostor(x, y, yaw, z)
+    return stuj(q, x, y, yaw, z, **{a: (b(*v) if a in ("L", "R") else n(*v) if a in ("Ld", "Rd", "Lp", "Rp", "Lpole", "Rpole", "kolena") else v) for a, v in kw.items()})
+
+
 def chuze(q, d, draha, **kw):
     """Chůze s rozměry podle postavy."""
     return jdi(q, d, draha, sire=SIRE[q] * .85, **({**dict(delka=.62, zdvih=.045, mach=.10), **kw} if q is K else kw))
@@ -355,9 +361,17 @@ def pepa_hulky(t, x, y, yaw=0, f=1.15, **kw):
     return d
 
 
+ZDVIH = {}
+for s_ in "LR":                                                # hůlka vyčnívá z pěsti na straně palce
+    a_ = P.hd["thumb.01." + s_] - P.hd["hand." + s_] if "thumb.01." + s_ in P.hd else V((0, -1, 0))
+    f_ = P.hd[P.PROSTREDNIK + "." + s_] - P.hd["hand." + s_]
+    ZDVIH[s_] = (a_ - f_ * (a_.dot(f_) / f_.length_squared)).normalized()
+
+
 def dej_hulky():
+    """Svítící hůlky do Pepových pěstí (volat po hraj)."""
     for o, s in zip(HULKY, "LR"):
-        drz(o, ruka(P, s), P.X.to_3x3() @ P.G["hand." + s] @ V((0, -1, 0)) if False else (P.G["hand." + s] @ (P.hd["f_index.01." + s] - P.hd["thumb.01." + s] if "f_index.01." + s in P.hd else V((0, -1, 0)))))
+        drz(o, ruka(P, s), P.G["hand." + s] @ ZDVIH[s])
 
 
 def hromada():

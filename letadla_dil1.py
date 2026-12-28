@@ -16,12 +16,6 @@ KX, JX, Y0 = -.40, .62, -.2                                    # kde stojí Kubm
 RED = (-7.0, 3.0)                                              # kde parkuje červené letadlo
 
 
-def poj(q, x, y, yaw=0, z=0., **kw):
-    """Postoj s rukama v prostoru těla: L, R body, Ld, Rd, Lp, Rp, Lpole, Rpole směry."""
-    b, n = prostor(x, y, yaw, z)
-    return stuj(q, x, y, yaw, z, **{a: (b(*v) if a in ("L", "R") else n(*v) if a in ("Ld", "Rd", "Lp", "Rp", "Lpole", "Rpole", "kolena") else v) for a, v in kw.items()})
-
-
 # ============================================================================ A) letadlo s kočkou nízko nad dráhou (a na konci smyčka)
 def letka(u):
     """Dráha letadla nad ranvejí; v čase 1,6 projede nad objektivem."""
@@ -488,18 +482,10 @@ def L1(t):
     drz(HRNEK, ruka(J, "L") + V((-.02, -.045, -.05)), (0, 0, 1), 100)
     hraj(P, pepa_hulky(t, .02, 6.9, -8, radost=.6, hlava=(10, 0)))
     SN[P, False].hide_render = False
-    for o, s in zip(HULKY, "LR"):
-        drz(o, ruka(P, s), P.G["hand." + s] @ ZDVIH[s])
+    dej_hulky()
     kamera(k(t, (41.0, (.12, -4.15, 1.16)), (45.25, (.10, -3.7, 1.20), "l")), (.10, 0, 1.22), 45, ruka=.006, t=t * 2)
     svetla(1.45, 1.4)
     snih(t, .25)
-
-
-ZDVIH = {s: P.rest["hand." + s] @ V((0, 0, 0)) for s in "LR"}
-for s_ in "LR":                                                # hůlka vyčnívá z pěsti na straně palce
-    a_ = P.hd["thumb.01." + s_] - P.hd["hand." + s_] if "thumb.01." + s_ in P.hd else V((0, -1, 0))
-    f_ = P.hd[P.PROSTREDNIK + "." + s_] - P.hd["hand." + s_]
-    ZDVIH[s_] = (a_ - f_ * (a_.dot(f_) / f_.length_squared)).normalized()
 
 
 def L2(t):
