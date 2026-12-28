@@ -11,7 +11,8 @@ from zachrana_cas import KONEC, TITULKY, zaber
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "zachrana_out"))
-VEN = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "zachrana_FINAL.mp4"))
+VEN = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, "zachrana_FINAL.mp4"))
+NAHLED = os.path.join(HERE, "zachrana_NAHLED.jpg")
 PISMO = os.path.join(HERE, "zachrana_pismo", "Anton-Regular.ttf")
 W, H, FPS = 1080, 1920, 24
 # začátek titulku → [(od kdy, střed bloku jako podíl výšky)]; ostatní 0.66. Titulek nesmí zakrýt tváře, Arnyho ani akci.
@@ -131,8 +132,11 @@ def sloz():
         if os.path.lexists(c):
             os.remove(c)
         os.symlink(q, c) if isinstance(q, str) else q.save(c, compress_level=1)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{fi}/%04d.png", "-filter_complex", f"{FILTR},ass=titulky.ass:fontsdir={os.path.dirname(PISMO)},format=yuv420p", "-an",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-r", str(FPS), "-movflags", "+faststart", VEN], cwd=D, check=True)
+    kod = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-r", str(FPS), "-movflags", "+faststart"]
+    f = (f"[0:v]{FILTR},ass=titulky.ass:fontsdir={os.path.dirname(PISMO)},format=yuv420p,setsar=1,split[f1][f2];"
+         "[1:v]scale=1080:1920:out_range=tv,format=yuv420p,setsar=1[uvod];[uvod][f2]concat=n=2:v=1:a=0[f3]")          # druhé video má náhled jako první snímek
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{fi}/%04d.png", "-framerate", str(FPS), "-i", NAHLED, "-filter_complex", f,
+                    "-map", "[f1]", *kod, VEN, "-map", "[f3]", *kod, VEN[:-4] + "_s_nahledem.mp4"], cwd=D, check=True)
 
 
 if __name__ == "__main__":
