@@ -20,6 +20,20 @@ SKLO_T = mat("lt_sklo_tm", "#1C2C44", .12)
 SVIT, SV_CER, SV_ZEL, SV_BIL = mat("lt_okna", "#FFE0A0", em=1.6), mat("lt_sv_cer", "#FF3322", em=6), mat("lt_sv_zel", "#33FF77", em=6), mat("lt_sv_bil", "#FFF6DC", em=9)
 
 
+def ciste_sklo(jm, barva="#CFEBFF", sila=.30):
+    """Čiré sklo bez šumu: prosvítá a okraj podle úhlu pohledu slabě září (sčítá se, nelosuje se)."""
+    m = bpy.data.materials.new(jm)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, tr, em, ad, lw, ma = (nt.nodes.new("ShaderNode" + x) for x in ("OutputMaterial", "BsdfTransparent", "Emission", "AddShader", "LayerWeight", "Math"))
+    tr.inputs[0].default_value, em.inputs[0].default_value = srgb("#E9F1F8"), srgb(barva)
+    lw.inputs["Blend"].default_value, ma.operation, ma.inputs[1].default_value = .35, "MULTIPLY", sila
+    nt.links.new(lw.outputs["Facing"], ma.inputs[0]), nt.links.new(ma.outputs[0], em.inputs[1]), nt.links.new(tr.outputs[0], ad.inputs[0]), nt.links.new(em.outputs[0], ad.inputs[1]), nt.links.new(ad.outputs[0], out.inputs[0])
+    m.cycles.emission_sampling = "NONE"
+    return m
+
+
 # ============================================================================ tvary
 def mix(o, m):
     if m not in o.mats:
@@ -346,7 +360,7 @@ def cervene():
     q = g.done()
     obrys(q, .005), ob.append(q)
     g = Obj("Cervene_stitek")
-    S_ = sklo("lt_stitek", "#CFEBFF", .30, .06)
+    S_ = ciste_sklo("lt_stitek")
     for i in range(3):
         g.poly([zd[i], zd[i + 1], hr[i + 1], hr[i]], S_)
     q = g.done()

@@ -4,8 +4,7 @@ Letiště Mňaukov pro sérii „Kočka v letadle“. Staví se po krocích zad�
 Osy světa: dráha podél X (y 22…46), jih (−Y) = hangáry a terminál, sever (+Y) = vesnice, les a hory, slunce zapadá na západoseverozápadě.
 """
 from letadla_herci import *          # noqa: F403
-from letadla_modely import deska, disk, kridlo, mix, obrys_material, plast, tlapka, trubka          # noqa: F401
-from jadro3d import sklo as _sklo
+from letadla_modely import ciste_sklo, deska, disk, kridlo, mix, obrys_material, plast, tlapka, trubka          # noqa: F401
 from mathutils import noise
 
 obrys_material()
@@ -507,7 +506,7 @@ def vez():
     for i in range(5):
         g.box((x, y - 2.14 + .05 * i, 3.6 + 1.55 * i), (.55, .30, .8), TEP2)
     hot("vez", g)
-    sk = _sklo("lz_vez_sklo", "#CFE6FF", .16, .05)
+    sk = ciste_sklo("lz_vez_sklo", "#CFE6FF", .10)
     g = Obj("Vez_skla")
     for i in range(n):
         g.poly([B[i], B[(i + 1) % n], C[(i + 1) % n], C[i]], sk)

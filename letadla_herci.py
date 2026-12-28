@@ -57,6 +57,7 @@ class Stroj:
         return self
 
     def ukaz(self, on, jen=None):
+        self.videt = on
         for n, q in self.d.items():
             if jen is None or n in jen:
                 q.hide_render = q.hide_viewport = not on
@@ -99,17 +100,13 @@ class Letadlo(Stroj):
         self.dej("kolo_Z", e(kola * 2.3))
         self.dej("vyskovka", e(vyskovka)), self.dej("smerovka", e(-smerovka))
         self.dej("vrtule", e(vrtule, "Y")), self.dej("disk", e(vrtule * .13, "Y"))
-        self.dej("knipl", e(-vyskovka * .55), e(-kridelka * .6, "Y")), self.dej("plyn", e(-28 + 62 * plyn)), self.dej("paka_klapek", e(30 - 62 * klapky))
+        self.dej("knipl", e(-vyskovka * .55), e(-kridelka * .6, "Y"), Z4((1, 1, 1.25))), self.dej("plyn", e(-28 + 62 * plyn)), self.dej("paka_klapek", e(30 - 62 * klapky))
         p = smerovka / 25 if pedaly is None else pedaly
         self.dej("pedal_L", T(0, .05 * p, 0)), self.dej("pedal_P", T(0, -.05 * p, 0))
         self.d["disk"].hide_render = not (rychle and self.videt)
         self.d["vrtule"].hide_render = not self.videt
         self.d["trup"].hide_render, self.d["trup_rez"].hide_render = rez or not self.videt, not rez or not self.videt
         return self.M
-
-    def ukaz(self, on, jen=None):
-        self.videt = on
-        super().ukaz(on, jen)
 
     def zem(self, x, y, yaw=0, ocas=1., z=0., **kw):
         """Stojí nebo jede po zemi; ocas 1 = ostruha na zemi, 0 = letadlo ve vodorovné poloze."""
@@ -149,10 +146,6 @@ class Jet(Stroj):
         for st in "LP":
             self.d["winglet_" + st].hide_render = not (winglet and self.videt)
         return self.M
-
-    def ukaz(self, on, jen=None):
-        self.videt = on
-        super().ukaz(on, jen)
 
 
 class Vrtulnik(Stroj):
@@ -201,10 +194,6 @@ class Holub(Stroj):
         for i in range(7):
             self.dej(f"pero{i}", Matrix.Rotation(rad((3 - i) * (2.2 + 15 * ocas)), 4, "Z"), Matrix.Rotation(rad(-4 + 34 * ocas), 4, "X"))
         return self.M
-
-    def ukaz(self, on, jen=None):
-        self.videt = on
-        super().ukaz(on, jen)
 
 
 def let_mav(f, sila=1.):
