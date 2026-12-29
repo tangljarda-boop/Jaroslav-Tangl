@@ -292,7 +292,7 @@ FILTR = ("split[a][b];[b]scale=270:480:flags=area,curves=all='0/0 0.74/0 1/1',gb
          "eq=saturation=1.06,format=gbrp,vignette=angle=0.34")
 P0, P1 = Z["a5"]
 ZTIS = .84                                                       # o kolik ustoupí hudba a efekty, když se mluví
-KAZETA = f"rgbashift=rh=9:bh=-9:edge=smear:enable='between(t,{P0:.3f},{P1:.3f})',noise=alls=26:allf=t:enable='between(t,{P0:.3f},{P1:.3f})'"      # převíjení: rozjeté barvy a zrnění
+KAZETA = f"rgbashift=rh=9:bh=-9:edge=smear:enable='between(t,{P0:.3f},{P1:.3f})',noise=alls=14:allf=t:enable='between(t,{P0:.3f},{P1:.3f})'"      # převíjení: rozjeté barvy a zrnění
 
 
 def navic():
