@@ -1,6 +1,7 @@
 """
 Kroje do sněžítek („Silvestr ve světě“). Španělsko: Marmodl ve flamenkových šatech s puntíky a volány, Jarpos v bílé košili s vestičkou, rudou šerpou
-a cordobským kloboukem (pod kalhotami má červené trenky), Kubmod v rudé vestičce. Šije se na stávající low-poly postavy.
+a cordobským kloboukem (pod kalhotami má červené trenky), Kubmod v rudé vestičce. Japonsko: Marmodl v kimonu s pásem obi, Jarpos v indigovém samue
+s čelenkou, Kubmod v modrém happi, mnich od zvonu. Šije se na stávající low-poly postavy.
 Uloží postavy/<jméno>/<jméno>.blend a .glb.       Spuštění:  blender -b --factory-startup -P snezitko_postavy.py -- jméno …
 """
 import os
@@ -9,7 +10,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bus_postavy import *          # noqa: E402,F403 – celé dosavadní šití
 from bus_postavy import BEZ_J, BEZ_M, DOLE_J, DOLE_M, HLADKA, KRK_J, KRK_M, PAZE_J, PAZE_M, TRUP_J, TRUP_M, M_, Kroj, bez_masle, elipsa, kluk, kus, motylek, nalady, plat, svetr, trup, trup_m, ucesat, uloz          # noqa: E402
-from salat_modely import PUNTIKY          # noqa: E402
+from salat_modely import PUNTIKY, sukne          # noqa: E402
+from mathutils.bvhtree import BVHTree          # noqa: E402
 from svycarsko_modely import prstence          # noqa: E402
 
 ZLATO = lambda: mat("kroj_zlato", "#F2B93B", .32, metal=.55)
@@ -176,6 +178,224 @@ def Kubmod_es():
             s.koule((x, -.164 + (1.385 - z) * -.36, z), (.009, .005, .009), BI, va)
         s.hotovo()
     kluk(N, None, "#FBF6EA", "#FBF6EA", "#DDB063", "#B07F3C", "#2B2C40", (1.24, 1.30), santa=False, pihy=False, navic=navic, rady=HLADKA + HLADKA)
+
+
+# ============================================================================ Japonsko
+def pasek(s, P, w, m, vaha, zada=False, dy=.008, tl=.012, n=9):
+    """Pruh látky přitisknutý k tělu: P = lomená čára (x, z) při pohledu zepředu, w = šířka."""
+    s.bm.verts.ensure_lookup_table(), s.bm.verts.index_update()
+    te = BVHTree.FromPolygons([v.co[:] for v in s.bm.verts], [[v.index for v in q.verts] for q in s.bm.faces if s.n(q)[:4] in ("", "svet", "lem_")])
+    sg, P, d, R, y = (1 if zada else -1), [V((x, 0, z)) for x, z in P], [0.], [], {}
+    for a, b in zip(P, P[1:]):
+        d.append(d[-1] + (b - a).length)
+    bod = lambda u: next(a.lerp(b, (u - i) / (j - i)) for a, b, i, j in zip(P, P[1:], d, d[1:]) if u <= j + 1e-9)
+    for i in range(n + 1):
+        u = d[-1] * i / n
+        t = (bod(min(u + .004, d[-1])) - bod(max(u - .004, 0))).normalized()
+        e, q = V((-t.z, 0, t.x)) * w / 2, bod(u)
+        for k_, c in ((0, q - e), (1, q + e)):
+            h = te.ray_cast(V((c.x, sg, c.z)), V((0, -sg, 0)))[0]
+            y[k_] = h.y if h else y.get(k_, sg * .12)
+        a, b = q - e, q + e
+        R.append([(a.x, y[0] + sg * dy, a.z), (b.x, y[1] + sg * dy, b.z), (b.x, y[1] + sg * (dy - tl), b.z), (a.x, y[0] + sg * (dy - tl), a.z)])
+    s.prsten(R, m, vaha)
+
+
+def kvet(s, c, X, r_, m, m2, kost, n=5, faze=0.):
+    """Kvítek švestky: n okvětních lístků a zlatý střed; X = kam kouká."""
+    c, X = V(c), V(X).normalized()
+    A = X.cross(V((0, 0, 1)) if abs(X.z) < .9 else V((1, 0, 0))).normalized()
+    B = X.cross(A)
+    for i in range(n):
+        w = 2 * math.pi * (i + faze) / n
+        d, e = A * math.cos(w) + B * math.sin(w), -A * math.sin(w) + B * math.cos(w)
+        s.prsten([[c, c + X * r_ * .10 + d * r_ * .55 + e * r_ * .50, c + X * r_ * .24 + d * r_, c + X * r_ * .10 + d * r_ * .55 - e * r_ * .50]], m, kost, c + X * r_ * .06 + d * r_ * .55)
+    s.prsten([[c + X * r_ * .16 + (A * math.cos(w) + B * math.sin(w)) * r_ * .26 for w in (2 * math.pi * i / 6 for i in range(6))]], m2, kost, c + X * r_ * .34)
+
+
+def na_sukni(s, rx, ry, z, w):
+    """Místo a směr ven na zvonu sukně pod úhlem w (stupně, 0 = vepředu)."""
+    w = math.radians(w)
+    N = V((math.sin(w) / rx, -math.cos(w) / ry, 0)).normalized()
+    return V((rx * math.sin(w), .006 - ry * math.cos(w), z)) + N * .004, N
+
+
+def rukavy_kimona(s, paze, m, podsivka, r0=.058, r1=.128, u0=.06, visi=.045):
+    """Široké rukávy: od lokte se rozevírají a dole mají kapsu; uvnitř světlá podšívka."""
+    P0, P1 = V(paze[1]), V(paze[2])
+    o_ = (P1 - P0).normalized()
+    e1, e2 = o_.cross(V((0, 1, 0))).normalized(), V((0, 1, 0))
+    if e1.z < 0:
+        e1 = -e1
+    for sg, st in ((1, ".L"), (-1, ".R")):
+        def kruh(u, r_, v):
+            c = P0.lerp(P1, u)
+            return [(sg * q.x, q.y, q.z) for q in (c + e1 * (r_ * math.cos(w) - v * (1 - math.cos(w)) * .8) + e2 * r_ * .62 * math.sin(w) for w in (2 * math.pi * i / 12 for i in range(12)))]
+        s.prsten([kruh(u0, r0, 0), kruh((u0 + 1) / 2, (r0 + r1) / 2, visi * .7), kruh(.97, r1, visi)], m, "forearm" + st)
+        s.prsten([kruh(.97, r1, visi), kruh(.985, r1 * .93, visi * .95), kruh(.62, r0 * 1.15, visi * .5)], podsivka, "forearm" + st)
+
+
+def znak(s, txt, c, r_, m, m2, kost):
+    """Kruhový znak s písmenem na zádech: kotouč i obrysy písma dosednou na látku."""
+    s.bm.verts.ensure_lookup_table(), s.bm.verts.index_update()
+    te = BVHTree.FromPolygons([v.co[:] for v in s.bm.verts], [[v.index for v in q.verts] for q in s.bm.faces if s.n(q)[:4] in ("", "svet", "lem_")])
+    y = lambda x, z, d: (lambda h: (h.y if h else .15) + d)(te.ray_cast(V((x, 1, z)), V((0, -1, 0)))[0])
+    K = [[V((c[0] + r_ * u * math.cos(w), 0, c[1] + r_ * u * math.sin(w))) for w in (2 * math.pi * i / 20 for i in range(20))] for u in (1., 1., .6, .25)]
+    s.prsten([[(q.x, y(q.x, q.z, d), q.z) for q in R] for R, d in zip(K, (-.004, .008, .008, .008))], m, kost, (c[0], y(*c, .008), c[1]))
+    cu = bpy.data.curves.new("znak", "FONT")
+    cu.body, cu.size, cu.align_x, cu.align_y, cu.resolution_u = txt, r_ * 1.42, "CENTER", "CENTER", 1
+    cu.font = bpy.data.fonts.load("/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf", check_existing=True)
+    o = bpy.data.objects.new("znak", cu)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    vs = [s.bm.verts.new((c[0] - v.co.x, y(c[0] - v.co.x, c[1] + v.co.y, .013), c[1] + v.co.y)) for v in me.vertices]
+    for v in vs:
+        v[s.dl][s.vg[kost]] = 1
+    for q in me.polygons:
+        s.bm.faces.new([vs[i] for i in q.vertices]).material_index = s.ix[m2]
+    bpy.data.objects.remove(o)
+
+
+KASURI = ["".join("G" if (r_ % 10, q) in ((1, 1), (0, 1), (2, 1), (1, 0), (1, 2)) else "." for q in ((c + 4 * (r_ // 10 % 2)) % 8 for c in range(16))) for r_ in range(40)]      # drobné křížky
+
+
+def zori(s, m, m2, x=.130, dl=.30, y=-.032):
+    """Slaměné sandály s červeným řemínkem."""
+    for sg, st in ((1, ".L"), (-1, ".R")):
+        s.kvadr((sg * x, y, .012), (.122, dl, .026), m, "foot" + st)
+        for a in (-1, 1):
+            s.kvadr((sg * x + a * .030, y - .045, .108), (.016, .105, .014), m2, "foot" + st, rz=a * 26, rx=24)
+
+
+def Marmodl_jp():
+    N, n = "Marmodl_jp", "marmodl_jp"
+    a, b, f = svetr("Marmodl", N, ("zena_halenka",), BEZ_M, PAZE_M, TRUP_M, (.07, .10), None, "#DE3F26", "#F6C667", KRK_M, DOLE_M, PUNTIKY + PUNTIKY)
+    KIM, BI, KR2, OBI, OBI2, ZL, RUZ, LI, VL = M_["svetr_" + n], mat(n + "_bila", "#FBF4E4", .9), mat(n + "_kimono", "#DE3F26", .85), mat(n + "_obi", "#F0B23A", .55), mat(n + "_obi2", "#23356F", .7), ZLATO(), mat(n + "_kvet", "#FFC3D2", .8), mat(n + "_lem", "#A92A1C", .85), M_["zena_vlasy"]
+    s = Kroj(b, [KIM, BI, KR2, OBI, OBI2, ZL, RUZ, LI, VL])
+    bez_masle(f)
+    s.barva(lambda q, c: q.startswith("lem_"), BI)
+    s.barva(lambda q, c: q in ("zena_dzinsy", "zena_dzinsy_manzeta"), BI)
+    s.barva(lambda q, c: q in ("zena_ruzova_svetla", "zena_magenta", "zena_bila") and c.z < .3, BI)
+    va = zvon(.955, .10)
+    Z_K = [(.196, .152, .975, 0), (.216, .174, .82, 0), (.216, .180, .60, 0), (.210, .178, .36, 0), (.212, .180, .085, 0)]      # úzká rovná sukně kimona
+    volan(s, Z_K, KR2, va), volan(s, [(.210, .178, .092, 0), (.196, .164, .080, 0), (.188, .156, .110, 0)], BI, va)
+    volan(s, [(.2155, .1835, .215, 0), (.2165, .1845, .205, 0), (.2165, .1845, .190, 0), (.2155, .1835, .180, 0)], ZL, va), volan(s, [(.2150, .1830, .172, 0), (.2170, .1850, .165, 0), (.2170, .1850, .090, 0), (.2140, .1820, .083, 0)], OBI2, va)
+    pasek(s, [(-.015, .960), (-.055, .55), (-.075, .095)], .016, LI, va)
+    for i, (w, z, r_, m) in enumerate(((22, .30, .050, RUZ), (50, .42, .038, BI), (-34, .31, .042, BI), (74, .27, .046, RUZ), (100, .39, .036, BI), (128, .29, .048, RUZ), (158, .40, .040, BI), (-170, .28, .046, RUZ), (-140, .38, .038, BI), (-112, .29, .048, RUZ), (-80, .41, .040, RUZ), (36, .60, .034, RUZ), (-62, .60, .032, BI), (8, .74, .028, BI))):
+        c, X = na_sukni(s, .216, .182, z, w)
+        kvet(s, c, X, r_, m, ZL, va, faze=i * .37)
+    pasek(s, [(-.066, 1.395), (.028, 1.235)], .038, BI, "chest", dy=.010), pasek(s, [(.066, 1.395), (-.060, 1.180)], .038, BI, "chest", dy=.013)
+    pasek(s, [(-.086, 1.380), (.020, 1.190)], .030, OBI2, "chest", dy=.015), pasek(s, [(.090, 1.385), (-.060, 1.130)], .034, OBI2, "chest", dy=.018)
+    for z0, z1, rx, ry, m in ((.985, 1.168, .206, .172, OBI), (1.160, 1.186, .200, .166, RUZ), (1.066, 1.090, .213, .179, OBI2)):      # široký pás obi, šátek a šňůrka
+        volan(s, [(rx - .014, ry - .014, z0 - .004, 0), (rx, ry, z0 + .004, 0), (rx, ry, z1 - .004, 0), (rx - .014, ry - .014, z1 + .004, 0)], m, trup_m)
+    kvet(s, (0, -.178, 1.078), (0, -1, 0), .030, ZL, BI, "spine")
+    s.kvadr((0, .218, 1.080), (.230, .095, .205), OBI, trup_m), s.kvadr((0, .218, 1.080), (.236, .101, .030), OBI2, trup_m), s.kvadr((0, .206, 1.196), (.200, .080, .040), RUZ, trup_m), s.kvadr((0, .196, .930), (.150, .024, .130), OBI, "hips", rx=8)
+    rukavy_kimona(s, PAZE_M, KR2, BI)
+    for sg in (1, -1):
+        c0, c1 = V(PAZE_M[1]), V(PAZE_M[2])
+        for u, r_, m in ((.55, .034, RUZ), (.82, .028, BI)):
+            q = c0.lerp(c1, u) + V((0, -.064 - .012 * u, -.055))
+            kvet(s, (sg * q.x, q.y, q.z), (0, -1, -.05), r_, m, ZL, "forearm" + (".L" if sg > 0 else ".R"))
+    s.koule((0, .085, 1.765), (.074, .066, .062), VL, "head", 1), s.koule((.046, .090, 1.735), (.050, .050, .046), VL, "head", 1), s.koule((-.046, .090, 1.735), (.050, .050, .046), VL, "head", 1)      # drdůlek s jehlicemi
+    s.kvadr((0, .085, 1.782), (.310, .010, .010), ZL, "head", ry=14, rz=10), s.kvadr((0, .085, 1.768), (.280, .009, .009), ZL, "head", ry=-16, rz=-8)
+    for sg in (1, -1):
+        s.koule((sg * .156, .085 + sg * .027, 1.782 - sg * .038), (.013,) * 3, OBI2, "head")
+    for c, r_, m, fa in (((.128, -.082, 1.668), .060, RUZ, 0.), ((.104, -.108, 1.722), .044, BI, .4), ((.142, -.030, 1.712), .042, KR2, .7)):      # květy ve vlasech se zlatými třásněmi
+        kvet(s, c, (.80, -.55, .20), r_, m, ZL, "head", faze=fa)
+    for i in range(3):
+        for j in range(3):
+            s.kvadr((.146 + .004 * i, -.096 + .024 * i, 1.612 - .026 * j), (.010, .012, .018), (ZL, RUZ, ZL)[j], "head", ry=6)
+    s.hotovo()
+    uloz(N, [a, b, f])
+
+
+def celenka(s, z, rx, ry, m, cer, cy=.012, uzel=True):
+    """Bílá čelenka hačimaki s červeným sluncem, vzadu uzel."""
+    s.prsten([elipsa(rx - .010, ry - .010, z - .024, cy, 16, .012), elipsa(rx, ry, z - .020, cy, 16, .012), elipsa(rx, ry, z + .020, cy, 16, .012), elipsa(rx - .010, ry - .010, z + .024, cy, 16, .012)], m, "head")
+    s.prsten([[(.021 * math.cos(w), cy - ry - .006, z - .012 + .021 * math.sin(w)) for w in (2 * math.pi * i / 10 for i in range(10))]], cer, "head", (0, cy - ry - .009, z - .012))
+    if uzel:
+        s.koule((0, cy + ry + .012, z + .010), (.026, .018, .024), m, "head")
+        for sg in (-1, 1):
+            s.kvadr((sg * .040, cy + ry + .030, z - .050), (.030, .010, .120), m, "head", ry=-sg * 24, rx=-10)
+
+
+def Jarpos_jp():
+    N, n = "Jarpos_jp", "jarpos_jp"
+    a, b, f = svetr("Jarpos", N, ("muz_tricko",), BEZ_J, PAZE_J, TRUP_J, (.09, .12), None, "#34508F", "#6F8FD8", KRK_J, DOLE_J, KASURI + KASURI)
+    SAM, SA2, BI, KAL, SLA, CER, ZL = M_["svetr_" + n], mat(n + "_lem", "#1D2B57", .85), mat(n + "_bila", "#FBF4E4", .9), mat(n + "_kalhoty", "#24366B", .85), mat(n + "_slama", "#D9B978", .9), mat(n + "_cervena", "#D8321F", .7), ZLATO()
+    s = Kroj(b, [SAM, SA2, BI, KAL, SLA, CER, ZL])
+    s.barva(lambda q, c: q == "muz_kalhoty", KAL)
+    s.barva(lambda q, c: q.startswith("lem_"), SA2)
+    s.barva(lambda q, c: q.startswith("lem_") and c.z > 1.40 and abs(c.x) < .2, BI)
+    sukne(s, .965, .775, .212, .170, 1.10, SAM, SA2)
+    plat(s, [(-.060, -.112, 1.462), (0, -.170, 1.340), (.060, -.112, 1.462)], BI, "chest", .010)
+    pasek(s, [(-.082, 1.455), (.022, 1.270)], .044, SA2, trup, dy=.010), pasek(s, [(.082, 1.455), (-.080, 1.160), (-.105, .790)], .046, SA2, trup, dy=.016, n=14)
+    for P in ([(-.100, 1.050), (-.172, 1.085)], [(-.100, 1.050), (-.160, .992)], [(-.100, 1.050), (-.112, .975)]):      # zavázané tkaničky na boku
+        pasek(s, P, .020, BI, trup, dy=.024, n=3)
+    pasek(s, [(-.086, 1.050), (-.114, 1.050)], .030, BI, trup, dy=.032, n=1)
+    for sg, st in ((1, ".L"), (-1, ".R")):                        # stažené nohavice
+        s.prsten([[(sg * .130 + r_ * math.cos(w), .004 + r_ * 1.08 * math.sin(w), z) for w in (2 * math.pi * i / 12 for i in range(12))] for r_, z in ((.066, .150), (.086, .165), (.086, .200), (.070, .215))], SA2, "shin" + st)
+    zori(s, SLA, CER)
+    celenka(s, 1.832, .160, .182, BI, CER)
+    s.hotovo()
+    uloz(N, [a, b, f])
+
+
+def Kubmod_jp():
+    N, n = "Kubmod_jp", "kubmod_jp"
+
+    def navic(b, f, pr):
+        ucesat(b, f, pr, N=n, boty="#F7F1E2")
+        nalady(f)
+        HAP, TM, BI, CE, SLA = M_["svetr_" + n], mat(n + "_limec", "#152654", .85), mat(n + "_bila", "#FBF4E4", .9), mat(n + "_cervena", "#DB3322", .75), mat(n + "_slama", "#D9B978", .9)
+        s = Kroj(b, [HAP, TM, BI, CE, SLA])
+        s.barva(lambda q, c: q.startswith("lem_") and c.z > 1.40 and abs(c.x) < .2, BI)
+        s.barva(lambda q, c: q.startswith("lem_") and not (c.z > 1.40 and abs(c.x) < .2), BI)
+        sukne(s, .965, .740, .218, .180, 1.12, HAP, BI)
+        zv = lambda q: {"hips": .3, "thigh.L": .7 * min(1, max(0, .5 + q.x / .16)), "thigh.R": .7 * (1 - min(1, max(0, .5 + q.x / .16)))}
+        A = [(.2475 * math.sin(w), .006 - .2045 * math.cos(w)) for w in (2 * math.pi * i / 32 for i in range(32))]
+        s.prsten([[(x, y, z0 + (z1 - z0) * (i % 2)) for i, (x, y) in enumerate(A)] for z0, z1 in ((.745, .745), (.800, .868))], BI, zv)      # bílé zuby na lemu jako mají happi
+        for x in (-.030, .030):                                   # bílé triko pod rozepnutým happi
+            pasek(s, [(x, 1.470), (x, .960)], .061, BI, trup, dy=.011, n=9)
+        for sg in (1, -1):                                        # tmavý límec po celé délce
+            pasek(s, [(sg * .092, 1.462), (sg * .058, 1.25), (sg * .044, .960)], .050, TM, trup, dy=.016, n=10), pasek(s, [(sg * .050, .945), (sg * .070, .752)], .050, TM, zv, dy=.014, n=4)
+        serpa(s, CE, BI, .955, .222, .186, konec=False, k_=.8)
+        zori(s, SLA, CE)
+        znak(s, "祭", (0, 1.245), .115, BI, CE, "chest")            # velký znak „slavnost“ na zádech
+        z, rx, ry, cy = 1.826, .184, .204, .012                   # točená červenobílá čelenka
+        for i in range(18):
+            w = 2 * math.pi * (i + .5) / 18
+            s.kvadr((rx * math.sin(w), cy - ry * math.cos(w), z), (.066, .034, .034), (CE, BI)[i % 2], "head", rz=math.degrees(math.atan2(ry * math.sin(w), rx * math.cos(w))), ry=20)
+        for sg in (-1, 1):
+            s.kvadr((sg * .034 + .06, cy + ry + .006, z + .034), (.024, .016, .090), (CE, BI)[sg > 0], "head", ry=sg * 38)
+        s.hotovo()
+    kluk(N, None, "#2F7BE0", "#2F7BE0", "#DDB063", "#B07F3C", "#EFE6D2", (1.24, 1.30), santa=False, pihy=False, navic=navic, rady=HLADKA + HLADKA)
+
+
+def Mnich_jp():
+    """Mnich od zvonu: vyholená hlava, tmavé roucho, okrová kesa přes rameno a korálky."""
+    N, n = "Mnich_jp", "mnich_jp"
+    a, b, f = svetr("Jarpos", N, ("muz_tricko",), BEZ_J, PAZE_J, TRUP_J, (.10, .16), None, "#3A3646", "#3A3646", KRK_J, DOLE_J, HLADKA + HLADKA)
+    ROU, KES, KE2, BI, KOR, KUZ, SLA = M_["svetr_" + n], mat(n + "_kesa", "#D98E22", .85), mat(n + "_kesa2", "#A8651A", .85), mat(n + "_bila", "#F3EBDA", .9), mat(n + "_koralky", "#7A3E22", .5), M_["muz_kuze"], mat(n + "_slama", "#C9AC72", .9)
+    RO2 = mat(n + "_roucho", "#3A3646", .9)
+    s = Kroj(b, [ROU, KES, KE2, BI, KOR, KUZ, SLA, RO2])
+    s.smaz(lambda q, c: q == "muz_vousy")
+    s.barva(lambda q, c: q == "muz_vlasy", KUZ), s.barva(lambda q, c: q == "muz_kalhoty", RO2), s.barva(lambda q, c: q.startswith("lem_"), BI)
+    va = zvon(.955, .10)
+    volan(s, [(.212, .172, .985, 0), (.236, .196, .80, 0), (.250, .210, .45, .012), (.262, .222, .085, .020)], RO2, va)
+    volan(s, [(.232, .196, 1.075, 0), (.246, .212, 1.062, 0), (.246, .212, 1.00, 0), (.252, .212, .72, .010), (.262, .222, .36, .016), (.254, .214, .355, .016)], KES, lambda q: trup(q) if q.z > .96 else va(q)), volan(s, [(.264, .224, .392, .016), (.267, .227, .385, .016), (.267, .227, .355, .016), (.262, .222, .350, .016)], KE2, va)
+    pasek(s, [(-.064, 1.450), (.020, 1.300)], .036, BI, "chest", dy=.012), pasek(s, [(.066, 1.450), (-.030, 1.290)], .036, BI, "chest", dy=.016)
+    pasek(s, [(.128, 1.470), (.030, 1.220), (-.070, 1.040)], .150, KES, trup, dy=.024, n=10), pasek(s, [(.128, 1.470), (.050, 1.220), (-.050, 1.040)], .150, KES, trup, True, .020, n=10)
+    s.kvadr((.128, .0, 1.482), (.150, .260, .026), KES, "chest", ry=12)
+    pasek(s, [(.068, 1.440), (-.030, 1.215), (-.110, 1.060)], .014, KE2, trup, dy=.030, n=10)
+    rukavy_kimona(s, PAZE_J, RO2, BI, .072, .150, .02, .05)
+    for i in range(17):                                           # korálky džuzu
+        w = math.radians(-150 + 300 * i / 16)
+        s.koule((.118 * math.sin(w), -.128 - .062 * math.cos(w) + .02, 1.330 - .130 * math.cos(w)), (.015,) * 3, KOR, "chest")
+    zori(s, SLA, KE2)
+    s.hotovo()
+    uloz(N, [a, b, f])
 
 
 if __name__ == "__main__":
