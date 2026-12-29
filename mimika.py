@@ -69,12 +69,13 @@ def obliceje(lide, A=None):
 
     def plochy(q, *m):
         me = q.face.data
-        return np.array([(*p.vertices[:], p.vertices[-1])[:4] for p in me.polygons if len(p.vertices) < 5 and me.materials[p.material_index].name.split(".")[0].split("_", 1)[1] in m])
+        return np.array([(*p.vertices[:], p.vertices[-1])[:4] for p in me.polygons if len(p.vertices) < 5 and me.materials[p.material_index].name.split(".")[0].endswith(tuple("_" + x for x in m))])
 
     def hybe(q, jm, pl):
         a, b = (np.array([d.co[:] for d in q.keys[n].data]) for n in (jm, "Basis"))
         return pl[(np.abs(a - b).max(1) > 1e-6)[pl].all(1)]
-    vicka = lambda q, oko: (plochy(q, "vicko"), np.vstack((plochy(q, "vicko"), hybe(q, "Mrk", plochy(q, "cerna")))), strom(oko))
+    vicko = lambda q: plochy(q, "vicko", "kuze_tm")            # děti s jinou pletí mají víčko v barvě kůže
+    vicka = lambda q, oko: (vicko(q), np.vstack((vicko(q), hybe(q, "Mrk", plochy(q, "cerna")))), strom(oko))
     if A:
         cerna, duha, pusa = plochy(A, "cerna"), plochy(A, "oko"), plochy(A, "pusa", "jazyk")
         zorn = hybe(A, "Zornice", cerna)

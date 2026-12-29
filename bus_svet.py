@@ -1,87 +1,26 @@
 """
 Svět filmu „Ujíždí mi autobus!“: ulice na kraji Prahy brzo ráno, otočka autobusů a předsíň u Kuby.
 Osy: silnice vede podél Y, náš autobus jede k −Y (tam svítá a je vidět Praha) v pruhu x = −1.75; zastávka a Kubův dům na straně −X,
-pekárna s neony na straně +X, otočka kolem bodu OT. Domy, stromky a kužely světla jsou ze stavebnice taxi_ulice.
+pekárna s neony na straně +X, otočka kolem bodu OT. Domy, mlha a PBR povrchy jsou z bus_domy, stromky a kužely světla z taxi_ulice.
 """
-from bus_modely import *          # noqa: F403 – jadro3d, text, sklo
-import taxi_ulice as U
+from bus_domy import *            # noqa: F403 – jadro3d, stavebnice, mlha, povrchy a domy
 
 RR = random.Random(12)
-T = lambda *p: Matrix.Translation(p if len(p) == 3 else (*p, 0)[:3])
-R4 = lambda a, o="Z": Matrix.Rotation(rad(a), 4, o)
-SVIT_SMER = V((.10, -1, .035)).normalized()                    # kde svítá
 PRUH, OT, ROT = 1.75, V((0, -58, 0)), 8.7                      # osa pruhu, střed otočky, poloměr jízdy po otočce
 XZ, YZ = -5.35, 0.                                             # zastávka: lavička
 XD, YD = -8.8, 9.9                                             # dveře Kubova domu
 XP, YP = 7.7, 3.2                                              # pekárna: průčelí a střed
-SVET = {}                                                      # skupina → objekty
-
-
-# ============================================================================ 6 mlha: jeden společný uzel, teplá ke svítání, řidší do výšky
-def nova_mlha():
-    g = bpy.data.node_groups.new("Mlha", "ShaderNodeTree")
-    for io in ("INPUT", "OUTPUT"):
-        g.interface.new_socket("Shader", in_out=io, socket_type="NodeSocketShader")
-    N = lambda t, **kw: (lambda n: [setattr(n, a, v) for a, v in kw.items()] and n or n)(g.nodes.new("ShaderNode" + t))
-    gi, go, cd, ge, sx = g.nodes.new("NodeGroupInput"), g.nodes.new("NodeGroupOutput"), N("CameraData"), N("NewGeometry"), N("SeparateXYZ")
-    dv, po, ne, ex, om, vy = (N("Math", operation=o) for o in ("DIVIDE", "POWER", "MULTIPLY", "EXPONENT", "SUBTRACT", "MULTIPLY"))
-    dt, mr, mz, mx, em, ms = N("VectorMath", operation="DOT_PRODUCT"), N("MapRange", interpolation_type="SMOOTHSTEP"), N("MapRange"), N("Mix", data_type="RGBA"), N("Emission"), N("MixShader")
-    L_ = g.links.new
-    dv.name, mx.name, em.name = "dosah", "barva", "svit"
-    dv.inputs[1].default_value, po.inputs[1].default_value, ne.inputs[1].default_value, om.inputs[0].default_value = 58., 1.25, -1., 1.
-    L_(cd.outputs["View Distance"], dv.inputs[0]), L_(dv.outputs[0], po.inputs[0]), L_(po.outputs[0], ne.inputs[0]), L_(ne.outputs[0], ex.inputs[0]), L_(ex.outputs[0], om.inputs[1])
-    L_(ge.outputs["Position"], sx.inputs[0]), L_(sx.outputs["Z"], mz.inputs[0])
-    mz.inputs[1].default_value, mz.inputs[2].default_value, mz.inputs[3].default_value, mz.inputs[4].default_value = 1., 15., 1., .55
-    L_(om.outputs[0], vy.inputs[0]), L_(mz.outputs[0], vy.inputs[1])
-    dt.inputs[1].default_value = -SVIT_SMER
-    mr.inputs[1].default_value, mr.inputs[2].default_value = .25, 1.
-    mx.inputs[6].default_value, mx.inputs[7].default_value, em.inputs[1].default_value = srgb("#3F5B9C"), srgb("#D98274"), .95
-    L_(ge.outputs["Incoming"], dt.inputs[0]), L_(dt.outputs["Value"], mr.inputs[0]), L_(mr.outputs[0], mx.inputs[0]), L_(mx.outputs[2], em.inputs[0])
-    L_(vy.outputs[0], ms.inputs[0]), L_(gi.outputs[0], ms.inputs[1]), L_(em.outputs[0], ms.inputs[2]), L_(ms.outputs[0], go.inputs[0])
-    return g
-
-
-MLHA = nova_mlha()
-
-
-def mlz(m):
-    """Zapojí mlhu před výstup materiálu."""
-    nt = m.node_tree
-    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
-    if out.inputs[0].links and out.inputs[0].links[0].from_node.type != "GROUP":
-        g = nt.nodes.new("ShaderNodeGroup")
-        g.node_tree = MLHA
-        nt.links.new(out.inputs[0].links[0].from_socket, g.inputs[0]), nt.links.new(g.outputs[0], out.inputs[0])
-    return m
-
-
-def sm(jm, hexcol, rough=.85, metal=0., em=0., tex=None, mlh=True):
-    """2 barva, 3 textura (měřítko, barva, reliéf, drsnost od, do), 4 materiál, 6 mlha; malá světla svítí jen do oka."""
-    if jm in bpy.data.materials:
-        return bpy.data.materials[jm]
-    m = mat(jm, hexcol, rough, em, metal)
-    if tex:
-        povrch(m, tex[0], (1, 1, 1), tex[1], tex[2], tex[3:] or None)
-    if em:
-        m.cycles.emission_sampling = "NONE"
-    return mlz(m) if mlh else m
+SLUNCE = V((.055, -1, .165)).normalized()                      # odkud svítí ranní slunce (výška 9°)
+SVET, KOMINY = {}, []                                          # skupina → objekty; odkud se kouří
 
 
 # ============================================================================ 2–4 barvy a materiály
-for jm_, c_ in {"u_snih0": "#E6EDFC", "u_snih1": "#CFDAF1", "u_snih2": "#B7C5E6", "u_strecha": "#2A3352", "u_fasada0": "#B9604E", "u_fasada1": "#D49A55", "u_fasada2": "#4F7F88", "u_fasada3": "#CDB896", "u_fasada4": "#7E5C8C",
-                "u_fasada5": "#5F78AC", "u_okno_tma": "#1B2748", "u_jehlici": "#1F4F50", "u_jehlici2": "#2A625D", "u_kamen": "#5F6A86", "u_ram": "#C9D2E6"}.items():
-    bsdf(bpy.data.materials[jm_]).inputs["Base Color"].default_value = srgb(c_)
-for m_ in bpy.data.materials:                                  # stavebnice dostane místo své mlhy zdejší
-    if m_.name.startswith("u_"):
-        m_.node_tree.links.new(bsdf(m_).outputs[0], next(n for n in m_.node_tree.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
-        mlz(m_).cycles.emission_sampling = "NONE"
-SN, KOV, JEH2, KMEN, BAREV = U.SN, U.KOV, U.JEH2, U.KMEN, U.BAREV
-ASF = sm("b_asfalt", "#232B3F", .3, tex=(.55, .16, .10, .05, .46))
-OBR, CHO, CHO2 = sm("b_obrubnik", "#8D97B0", .8), sm("b_chodnik", "#76819D", .55, tex=(1.7, .12, .2)), sm("b_chodnik2", "#6A7592", .6)
+ASF, ASF2 = pbr("b_asfalt", "#3B4359", "asfalt", 2.4, 1.6, (.30, .66), .15, kaluze=(.42, .52, .60)), pbr("b_asfalt2", "#2A3042", "asfalt", 1.5, 1.2, (.42, .75), .1)
+OBR, CHO, BRE = pbr("b_obrubnik", "#A3ACC4", "beton", 1.3, 1.2, (.5, .9), .2), pbr("b_chodnik", "#8E97B2", "dlazba", 1.7, 1.4, (.28, .72), .25, kaluze=(.8, .60, .67)), pbr("b_brecka", "#A9B6D2", "snih", 1.1, 1.3, (.22, .6), .1, kon=.6)
 BIL, ZLU, CER = sm("b_cara", "#DDE4F2", .6), sm("b_zluta", "#F2B632", .6), sm("b_cerna", "#141826", .5)
-DRE, DRE2, PLO = sm("b_drevo", "#A8703F", .8, tex=(5, .14, .2)), sm("b_drevo2", "#8A5932", .8), sm("b_plot", "#E8E2D2", .8)
+DRE, DRE2, PLO = pbr("b_drevo", "#B07A48", "prkna", 1.0, 1., (.5, .9), .4), pbr("b_drevo2", "#8A5932", "prkna", 1.0, 1., (.5, .9), .4), sm("b_plot", "#E8E2D2", .8)
 KOV2, SKLO, MOD, CRV = sm("b_kov2", "#6E7C98", .35, .5), sklo("b_sklo", "#9CC4FF", .10, .06), sm("b_modra", "#1F5BC4", .5), sm("b_cervena", "#D43A34", .5)
-CIH, ZDP, ZDP2 = sm("b_cihla", "#8E4A3E", .85, tex=(3, .14, .3)), sm("b_zed", "#34466E", .85, tex=(2.2, .08, .2)), sm("b_zed2", "#25345A", .85)
+ZDP, ZDP2 = pbr("b_zed", "#41578A", "omitka", 2.6, 1.3, (.7, 1.), .1), pbr("b_zed2", "#31457A", "omitka", 2.6, 1.3, (.7, 1.), .1)
 TEP, TEP2, LAM, STU = sm("b_tepla", "#FFC67C", em=1.5), sm("b_tepla2", "#FFE1AC", em=2.2), sm("b_lampa", "#FFD9A0", em=14), sm("b_studena", "#DDF0FF", em=3.2)
 N_AZ, N_RU, N_OR, N_ZL, N_ZE = (sm("n_" + j, c, em=e) for j, c, e in (("azur", "#1FE4FF", 5), ("ruzova", "#FF3F9E", 5.5), ("oranz", "#FF7A2E", 6), ("zluta", "#FFD65A", 5), ("zelena", "#4DFFA0", 4.5)))
 CHL = [sm(f"b_chleba{i}", c, .7) for i, c in enumerate(("#C9813A", "#E3A857", "#9C5B2A"))]
@@ -92,7 +31,7 @@ def hot(sk, o, bevel=0, M=None, stin=True):
         o = o.done(bevel)
     if M is not None:
         o.data.transform(M)
-    o.visible_shadow = stin
+    uvm(o).visible_shadow = stin
     SVET.setdefault(sk, []).append(o)
     return o
 
@@ -111,6 +50,8 @@ def vyska(x, y):
     r_ = (V((x, y, 0)) - OT).length
     if y < -44.5 or a > 6.2:
         z = .17 + .07 * sum2(x * .8, y * .8) + kopec
+        if x < 0 and a < 9.5:                                  # rovná cestička ke Kubovým dveřím
+            z += (.12 - z) * max(0, min(1, (1.9 - abs(y - YD)) / .8))
         return z if r_ > 12.9 or y > -40 else -.08 + .25 * max(0, (r_ - 12.3) / .6) if r_ > 12.3 else -.08
     z = .13
     if 3.7 < a < 4.5:                                          # hrnutá závěj na kraji chodníku
@@ -129,7 +70,7 @@ def zeme():
                 q = [(sg * x, y, vyska(sg * x, y)) for x, y in ((X[j], Y[i]), (X[j + 1], Y[i]), (X[j + 1], Y[i + 1]), (X[j], Y[i + 1]))][::sg]
                 ym = (Y[i] + Y[i + 1]) / 2
                 cisto = ym > -45 and (X[j] == 4.55 or X[j] in (3.70, 3.9, 4.08, 4.28) and any(a < ym < b for a, b in MEZERY[sg]))
-                m = (OBR,) if j == 0 and ym > -45 else (CHO, CHO2, CHO) if cisto else SN
+                m = (OBR,) if j == 0 and ym > -45 else (CHO,) if cisto else SN
                 o.poly(q[:3], m[(i * 7 + j * 3) % len(m)]).poly([q[0], q[2], q[3]], m[(i * 5 + j * 3 + 1) % len(m)])
     for y0, y1 in ((-105, -44.5),):                            # pod otočkou a za ní
         for i in range(40):
@@ -148,8 +89,6 @@ def zeme():
         s.poly([kr(5.2, i, .003), kr(5.2, i + 1, .003), kr(5.05, i + 1, .16), kr(5.05, i, .16)], OBR)
         for r0, r1, z0, z1 in ((5.05, 3.6, .16, .34), (3.6, 1.9, .34, .52), (1.9, .01, .52, .60)):
             s.poly([kr(r0, i, z0), kr(r0, i + 1, z0), kr(r1, i + 1, z1), kr(r1, i, z1)], SN[(i * 3 + int(r0)) % 3])
-        if i % 2 == 0:
-            s.poly([kr(8.55, i, .007), kr(8.67, i, .007), kr(8.67, i + 1, .007), kr(8.55, i + 1, .007)], BIL) if False else None
     for i in range(34):                                        # dělicí čára
         y = -43 + 3.4 * i
         s.poly([(-.07, y, .004), (.07, y, .004), (.07, y + 1.7, .004), (-.07, y + 1.7, .004)], BIL)
@@ -159,11 +98,27 @@ def zeme():
     P = [(-3.3 if i % 2 else -2.35, -4.9 + 1.0 * i) for i in range(11)]         # žlutá cikcak čára zastávky
     for (a, b), (c, d) in zip(P, P[1:]):
         s.poly([(a, b - .07, .005), (c, d - .07, .005), (c, d + .07, .005), (a, b + .07, .005)], ZLU)
-    for i in range(150):                                       # rozježděný sníh u krajů a uprostřed
-        y, k_ = RR.uniform(-46, 60), RR.choice((-1, 1))
-        x = RR.choice((k_ * RR.uniform(3.05, 3.45), k_ * RR.uniform(3.05, 3.45), k_ * RR.uniform(1.55, 1.95), RR.uniform(-.25, .25)))
-        a, b, n = RR.uniform(.05, .16), RR.uniform(.25, 1.1), 7
-        s.poly([(x + a * RR.uniform(.7, 1.2) * math.cos(2 * math.pi * j / n), y + b * RR.uniform(.7, 1.2) * math.sin(2 * math.pi * j / n), .0045 + i * 2e-6) for j in range(n)], SN[i % 3])
+    for x0, sir, vyn in ((-3.40, .42, ((-7.2, 6.2),)), (3.40, .42, ())):      # rozježděná břečka u krajů
+        P, w = [], [.5, .5]
+        for i in range(250):
+            y = -45.5 + .43 * i
+            ven = max(0, min(1, min(abs(y + 7.9) - 1.7, *(max(a - y, y - b) for a, b in vyn), 1)))      # k přechodu a nápisům se zužuje
+            w = [max(.0, min(1., v + RR.uniform(-.30, .30))) for v in w]
+            P.append((y, x0 + .08 * sum2(y * .6, x0), *(sir * v * ven * (.45 + .55 * max(0, sum2(y * .33 + 3 * x0, k_))) for k_, v in enumerate(w)), .006 + .016 * ven * RR.random()))
+        for (y0, c0, a0, b0, h0), (y1, c1, a1, b1, h1) in zip(P, P[1:]):
+            for k_, u0, u1 in ((-1, a0, a1), (1, b0, b1)):
+                if u0 + u1 > .02:
+                    s.poly([(c0, y0, h0), (c0 + k_ * u0, y0, .0035), (c1 + k_ * u1, y1, .0035), (c1, y1, h1)][::-k_], BRE)
+    for x, y, a, b in ((-2.5, 11.5, 1.1, 2.6), (1.2, -14.5, 1.5, 1.9), (2.4, 5.4, .9, 3.1), (-1.0, -24., 1.6, 2.2), (1.9, -33., 1.2, 2.8), (-2.3, 24., 1.4, 2.0)):      # záplaty
+        s.poly([(x - a / 2, y - b / 2, .0025), (x + a / 2, y - b / 2, .0025), (x + a / 2, y + b / 2, .0025), (x - a / 2, y + b / 2, .0025)], ASF2)
+    for x, y in ((-.9, 7.6), (.95, -17.6), (-.85, -30.)):      # poklopy kanálů
+        s.cyl((x, y, -.02), (x, y, .006), .36, .36, KOV2, 14).cyl((x, y, .004), (x, y, .009), .29, .29, ASF2, 14)
+        for i in range(-2, 3):
+            s.box((x, y + .10 * i, .010), (.40, .035, .006), KOV2)
+    for x, y in ((-3.30, 8.8), (3.30, -1.8), (-3.30, -19.), (3.30, 16.)):      # mříže u obrubníku
+        s.box((x, y, .001), (.34, .50, .008), CER)
+        for i in range(5):
+            s.box((x, y - .19 + .095 * i, .006), (.32, .035, .012), KOV2)
     text(s, "BUS", 1.15, T(-2.83, -6.0, .006) @ R4(180), ZLU)
     hot("ulice", s)
 
@@ -247,26 +202,21 @@ def cedule(o, x, y, yaw, tvar, v=2.35):
         pl([(.10, .02), (.33, .02), (.215, .17)], BIL, .005)
 
 
-def dum_kuby(o):
-    """Otevřené dveře Kubova domu s teplým světlem, schod, schránka a číslo."""
-    o.box((XD + .02, YD, 1.22), (.10, 1.24, 2.32), U.RAM).box((XD + .05, YD, 1.16), (.08, 1.0, 2.06), TEP).box((XD + .45, YD + .50, 1.16), (.80, .06, 2.06), U.DVE[1])
-    o.box((XD + .47, YD + .46, 1.62), (.44, .03, .50), U.SVIT2).ball((XD + .78, YD + .45, 1.08), (.035,) * 3, U.LUC, 1)
-    o.box((XD + .45, YD, .20), (1.0, 1.7, .16), U.KAM).box((XD + .40, YD, 2.48), (.75, 1.6, .07), U.STR).box((XD + .41, YD, 2.56), (.78, 1.64, .10), SN[0]).ball((XD + .22, YD - .78, 1.98), (.07, .07, .09), LAM, 1)
-    for i in range(7):                                         # vyšlapaná cestička k brance
-        o.box((XD + 1.0 + i * .28, YD + .06 * math.sin(i * 2), .235 - .008 * i), (.24, 1.15 + .1 * math.sin(i * 3), .05), (CHO, CHO2)[i % 2])
-    o.box((-6.25, YD - 1.05, 1.05), (.24, .30, .34), CRV).box((-6.25, YD - 1.05, 1.25), (.28, .34, .07), SN[0]).cyl((-6.25, YD - 1.05, .1), (-6.25, YD - 1.05, .9), .03, .03, KOV2, 6)
-
-
 def domy():
-    naL, naP = R4(90) @ T(0, 0), R4(90)                        # stavebnice má ulici podél X
-    a, b = Obj("Domy_minus"), Obj("Domy_plus")
-    random.seed(4)
-    for y, w_, h, f, st, sm_, dv in ((-13.5, 7.2, 4.6, 1, True, 1.0, 1), (-22.6, 7.6, 5.2, 4, False, 1.1, 0), (-32., 7.0, 4.7, 0, True, 1.1, 2), (20., 7.6, 5.0, 2, False, 1.0, 1), (29.5, 7.0, 4.8, 4, True, 1.0, 0), (39, 7.4, 5.0, 1, False, 1., 1), (49, 7.0, 4.6, 5, True, 1., 1)):
-        U.dum(a, y, w_, 1, h, f, sm_, st, dv)
-    U.dum(a, 9.0, 7.6, 1, 3.4, 3, .95, True, -1, 1.)           # Kuba: všude se svítí, dveře má zvlášť
-    for y, w_, h, f, st, sm_, dv in ((-10.4, 7.0, 5.1, 5, True, 1.0, 1), (-19.4, 7.6, 4.7, 3, False, 1.0, 2), (-28.8, 7.4, 5.2, 2, True, 1.0, 0), (-38.2, 7.2, 4.6, 1, False, 1.1, 1), (14., 7.0, 5.0, 0, True, 1.05, 2), (23.4, 7.4, 5.2, 2, False, 1., 0), (33., 7.0, 4.8, 3, True, 1., 1), (42.6, 7.2, 5., 4, False, 1., 1)):
-        U.dum(b, y, w_, -1, h, f, sm_, st, dv)
-    hot("ulice", a, M=T(-1.9, 0, 0) @ naL), hot("ulice", b, M=T(3.2, 0, 0) @ naP)
+    """Domy po obou stranách; Kubův má otevřené dveře, cestičku a schránku."""
+    for x0, yaw, D in ((XD, -90, ((9.0, 7.6, 3.4, 1, 0, True, -.9, dict(otevreno=True, ozdoba=True, svitici=1.)), (-13.5, 7.2, 4.95, 0, 1, True, 0, dict(prkna=True)), (-22.6, 7.6, 3.4, 4, 2, False, 0., dict(vikyr=True, ozdoba=True, sokl=1, velke=True)), (-32., 7.0, 5.0, 3, 1, True, 2, {}),
+                                    (20., 7.6, 5.0, 2, 0, False, 2, dict(vikyr=True, ozdoba=True, velke=True)), (29.5, 7.0, 3.3, 5, 2, True, 0, dict(prkna=True, sokl=1)), (39., 7.4, 5.0, 1, 1, False, 2, {}), (49., 7.0, 3.4, 0, 0, True, 1, dict(ozdoba=True)))),
+                       (7.95, 90, ((-10.4, 7.0, 5.1, 5, 0, True, 1, dict(prkna=True, ozdoba=True)), (-19.4, 7.6, 3.4, 3, 1, False, 2, dict(vikyr=True)), (-28.8, 7.4, 5.0, 2, 2, True, 0, dict(sokl=1, ozdoba=True, velke=True)), (-38.2, 7.2, 3.4, 1, 0, False, 1, dict(vikyr=True, sokl=2)),
+                                    (14., 7.0, 5.0, 0, 1, True, 2, dict(prkna=True)), (23.4, 7.8, 3.4, 2, 2, False, 0., dict(vikyr=True, ozdoba=True, sokl=1, velke=True)), (33., 7.0, 5.0, 3, 2, True, 1, dict(sokl=1)), (42.6, 7.2, 3.4, 4, 1, False, 1, dict(vikyr=True))))):
+        for i, (y, w_, h, om, tas, stit, dv, kw) in enumerate(D):
+            o, M = dum(f"Dum_{x0 < 0:d}_{i}", w_, h, om, tas, i * 7 + (x0 > 0) * 3 + 2, stit, dv, **kw), T(x0, y, 0) @ R4(yaw)
+            KOMINY.append(M @ o.komin)
+            hot("ulice", o, M=M)
+    o = Obj("Kubovo")
+    for i in range(6):                                         # odmetená cestička k brance
+        o.box((XD + 1.15 + i * .30, YD + .05 * math.sin(i * 2), .135), (.26, 1.15 + .1 * math.sin(i * 3), .06), CHO)
+    o.box((-6.25, YD - 1.25, 1.05), (.24, .30, .34), CRV).box((-6.25, YD - 1.25, 1.25), (.28, .34, .07), SN[0]).cyl((-6.25, YD - 1.25, .1), (-6.25, YD - 1.25, .9), .03, .03, KOV2, 6)
+    hot("ulice", o)
 
 
 def zastavka():
@@ -338,7 +288,7 @@ def pekarna():
     B(0, -4.4, 1.9, 9.6, 5.6, 3.8, ZDP), B(0, -1.6, 3.35, 9.6, 3.2, .9, ZDP), B(0, -1.6, .25, 9.6, 3.2, .5, CIH)        # za výlohou je mělký krám
     for u, du in ((-4.55, .5), (1.35, .5), (4.05, 1.5)):
         B(u, -.8, 1.7, du, 1.6, 2.5, CIH)
-    B(0, -2.8, 3.86, 9.9, 6.2, .14, U.STR), B(0, -2.8, 4.0, 9.8, 6.1, .18, SN[0]), B(0, .05, 3.80, 9.8, .12, .26, U.RAM)
+    B(0, -2.8, 3.86, 9.9, 6.2, .14, TAS[1]), B(0, -2.8, 4.0, 9.8, 6.1, .18, SN[0]), B(0, .05, 3.80, 9.8, .12, .26, U.RAM)
     B(-1.6, -1.62, 1.75, 5.5, .04, 2.6, TEP), B(2.4, -1.62, 1.6, 1.7, .04, 2.4, TEP), B(0, -.8, 2.92, 9., 1.6, .06, TEP2)       # rozsvícený vnitřek
     for z in (1.18, 1.72, 2.26):                               # police s pečivem
         B(-1.6, -1.40, z, 5.2, .40, .05, DRE)
@@ -347,7 +297,7 @@ def pekarna():
             o.ball(F(u, -1.38, z + .10), (.10, .13 if i % 3 else .10, .075 if i % 3 else .10), CHL[(i + int(z * 7)) % 3], 1)
     B(-1.6, -.62, .78, 4.6, .55, .62, DRE2), B(-1.6, -.62, 1.12, 4.7, .62, .06, U.RAM)
     for i in range(9):                                         # koblihy na pultu
-        o.ball(F(-3.5 + i * .48, -.60, 1.20), (.11, .11, .07), BAREV[i % 5] if False else (CHL[1], sm("b_poleva", "#F7A6C4"), sm("b_cokol", "#5A3423"))[i % 3], 1)
+        o.ball(F(-3.5 + i * .48, -.60, 1.20), (.11, .11, .07), (CHL[1], sm("b_poleva", "#F7A6C4"), sm("b_cokol", "#5A3423"))[i % 3], 1)
     for u in (-4.32, -1.6, 1.12):
         B(u, .02, 1.6, .09, .10, 2.3, U.RAM)
     B(-1.6, .02, .50, 5.5, .12, .10, U.RAM), B(-1.6, .02, 2.72, 5.5, .12, .10, U.RAM)
@@ -365,9 +315,7 @@ def pekarna():
         o.cyl(F(u, .45, .13), F(u, .45, .48), .19, .24, CIH, 8)
         for a, b, r_ in ((.45, .95, .26), (.75, 1.25, .20), (1.05, 1.5, .13)):
             o.cyl(F(u, .45, a), F(u, .45, b), r_, .03, JEH2, 7)
-    for u in (-3.9, 4.0):                                      # nosiče neonového obrazu a trubka výduchu
-        pass
-    for u in (1.55, 3.45):
+    for u in (1.55, 3.45):                                     # nosiče neonového obrazu a trubka výduchu
         o.cyl(F(u, -.35, 3.9), F(u, -.35, 5.7), .035, .035, KOV2, 6), o.cyl(F(u, -.35, 5.0), F(u, -1.6, 4.0), .025, .025, KOV2, 5)
     B(2.5, -.28, 5.15, 2.9, .10, 2.15, CER), B(2.5, -.26, 6.26, 3.0, .20, .08, SN[0])
     o.cyl(F(-3.2, -2.5, 3.9), F(-3.2, -2.5, 4.9), .16, .16, KOV2, 8).cyl(F(-3.2, -2.5, 4.9), F(-3.2, -2.5, 5.02), .26, .10, SN[0], 8)
@@ -376,7 +324,7 @@ def pekarna():
     s.box(F(-1.6, 0, 1.62), (.012, 5.4, 2.12), SKLO), s.box(F(2.4, 0, 1.72), (.012, 1.16, 1.26), SKLO)
     hot("ulice", s, stin=False)
     ven = lambda u, v, z: T(*F(u, v, z)) @ R4(-90) @ R4(90, "X")
-    neon_text("ulice", "PEKÁRNA", .66, ven(-1.6, .10, 3.38), N_AZ, .021), neon_text("ulice", "U KOCOURA", .30, ven(-1.9, 1.10, 2.86) if False else ven(-1.6, .12, 4.02 + .28), N_RU, .015)
+    neon_text("ulice", "PEKÁRNA", .66, ven(-1.6, .10, 3.38), N_AZ, .021), neon_text("ulice", "U KOCOURA", .30, ven(-1.6, .12, 4.30), N_RU, .015)
     neon_text("ulice", "OTEVŘENO", .17, ven(2.4, .05, 2.13), N_ZE, .009)
     neon("ulice", [F(a, .09, z) for a, z in ((-4.55, 3.02), (-4.55, 3.76), (4.65, 3.76), (4.65, 3.02))], N_RU, .018)
     ram = [F(2.5 + a, -.20, 5.15 + z) for a, z in ((-1.36, -.98), (1.36, -.98), (1.36, .98), (-1.36, .98))]
@@ -396,6 +344,7 @@ def pekarna():
 
 def obraz(jm):
     """Který neonový obraz svítí (None = žádný)."""
+    obraz.ted = jm
     for n, oo in OBRAZ.items():
         for o in oo:
             o.hide_render = n != jm
@@ -521,7 +470,35 @@ def obloha():
     out = next(n for n in nt.nodes if n.type == "OUTPUT_WORLD")
     L_(lp.outputs["Is Camera Ray"], mx.inputs[0]), L_(bg2.outputs[0], mx.inputs[1]), L_(bg.outputs[0], mx.inputs[2]), L_(mx.outputs[0], out.inputs[0])
     W.light_settings.distance = 2.2
-    sv = lampa("Svitani", "SUN", (0, 0, 0), -V((.22, -1, .30)), 1.5, "#FF9A66", angle=.35)
+    sv = lampa("Svitani", "SUN", (0, 0, 0), -SLUNCE, 3.4, "#FF9C5E", angle=.045)      # nízké ranní slunce: dlouhé stíny přes silnici
+    sv.visible_glossy = False                                  # jinak se mokrá silnice přepálí
+    P = SLUNCE * 330
+    k_ = Obj("Kotouc").cyl(P, P - SLUNCE * .5, 7.4, 7.4, sm("b_slunce", "#FFD9A0", em=3.4, mlh=False), 28).done()
+    h1, h2 = (zare(f"Slunce_z{i}", c, e, 1.)[0] for i, c, e in ((1, "#FFB070", .85), (2, "#FF8A66", .34)))
+    for h, v in ((h1, 34), (h2, 105)):
+        nt = h.data.materials[0].node_tree                     # hladký přechod bez šumu
+        ma = next(n for n in nt.nodes if n.type == "TEX_GRADIENT").outputs[1].links[0].to_node
+        nt.links.remove(ma.inputs[1].links[0])
+        ma.inputs[1].default_value = .55
+        h.location, h.scale = P * (.985 if h is h1 else .95), (v, 1, v)      # ne v jedné rovině, jinak se střídavě ztrácejí
+    M1, M2 = sm("b_mrak1", "#E79A86", em=1., mlh=False), sm("b_mrak2", "#8C6FA8", em=1., mlh=False)
+    for m, sp, ho in ((M1, "#FFA27C", "#8A5590"), (M2, "#A06C9C", "#3E4588")):      # spodek osvětlený sluncem, vršek ve stínu
+        q = m.node_tree
+        ge, sx, mr, mi = (q.nodes.new("ShaderNode" + n) for n in ("NewGeometry", "SeparateXYZ", "MapRange", "Mix"))
+        mi.data_type = "RGBA"
+        mr.inputs[1].default_value, mr.inputs[2].default_value, mi.inputs[6].default_value, mi.inputs[7].default_value = -.75, .55, srgb(sp), srgb(ho)
+        q.links.new(ge.outputs["Normal"], sx.inputs[0]), q.links.new(sx.outputs["Z"], mr.inputs[0]), q.links.new(mr.outputs[0], mi.inputs[0])
+        bsdf(m).inputs["Base Color"].default_value = (0, 0, 0, 1)
+        q.links.new(mi.outputs[2], bsdf(m).inputs["Emission Color"])
+    rr, mr_ = random.Random(21), Obj("Mraky")
+    for i in range(17):                                        # protáhlé mraky nad obzorem, u slunce růžové
+        az, el, v = rr.uniform(-1.25, 1.25), rr.uniform(.20, .52), rr.uniform(.6, 1.25)
+        c = V((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * 330
+        for j in range(5):
+            mr_.ball(c + V((math.cos(az) * (j - 2) * 15 * v, 0, rr.uniform(-1.5, 1.5))), (rr.uniform(10, 17) * v * (1 - .16 * abs(j - 2)), 6 * v, rr.uniform(1.6, 3.4) * v), M1 if abs(az) < .7 else M2, 1)
+    for o in (k_, h1, h2, mr_.done()):
+        o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+        SVET["ulice"].append(o)
     m = mat("hvezda", "#EAF1FF", em=2.)
     m.cycles.emission_sampling = "NONE"
     rr = np.random.default_rng(5)
@@ -610,18 +587,17 @@ def predsin():
         for i in range(7):
             B(sg * 2.01, -.5 - .82 * i, .50, .04, .62, .60, LIS), B(sg * 2.0, -.5 - .82 * i, .50, .04, .52, .50, OBL)
     B(0, .02, .46, 4.2, .06, .92, OBL), B(0, -.01, .92, 4.2, .07, .06, LIS), B(0, -.01, .07, 4.2, .06, .14, LIS), B(0, -2.9, 2.72, 4.3, 6.1, .06, LIS)
-    x0, x1, H = -1.62, .02, 2.18                               # skříň s otevřenými dveřmi
-    B(x0, -.33, H / 2, .05, .62, H, SKR), B(x1, -.33, H / 2, .05, .62, H, SKR), B((x0 + x1) / 2, -.33, H, x1 - x0 + .10, .68, .07, SKR2), B((x0 + x1) / 2, -.33, .06, x1 - x0, .62, .12, SKR2), B((x0 + x1) / 2, -.03, H / 2, x1 - x0, .03, H, SKV)
-    for x, sg in ((x0, -1), (x1, 1)):
-        w_ = (x1 - x0) / 2
-        a = rad(112)
-        c = (x - sg * w_ / 2 * math.cos(a) * 1, -.65 - w_ / 2 * math.sin(a))
-        B(c[0], c[1], H / 2 + .06, w_, .04, H - .14, SKR2, rz=-sg * 112), B(c[0] - sg * .03 * math.sin(a), c[1], H / 2 + .06, w_ - .16, .03, H - .34, SKR, rz=-sg * 112)
-        o.ball((XH + x - sg * w_ * .9 * math.cos(a) - sg * .05, YH - .65 - w_ * .9 * math.sin(a), 1.05), (.028,) * 3, U.LUC2, 1)
+    x0, x1, H = -.72, .72, 2.12                                # skříň uprostřed, křídla dokořán
+    B(x0, -.33, H / 2, .05, .62, H, SKR), B(x1, -.33, H / 2, .05, .62, H, SKR), B(0, -.33, H, x1 - x0 + .10, .68, .07, SKR2), B(0, -.33, .06, x1 - x0, .62, .12, SKR2), B(0, -.03, H / 2, x1 - x0, .03, H, SKV)
+    for sg in (-1, 1):
+        w_, a = .70, rad(14)                                   # křídlo jde od závěsu ven a kousek dopředu
+        c = (sg * (.74 + w_ / 2 * math.cos(a)), -.66 - w_ / 2 * math.sin(a))
+        B(c[0], c[1], H / 2 + .06, w_, .04, H - .14, SKR2, rz=-sg * 14), B(c[0] - sg * .025 * math.sin(a), c[1] - .025, H / 2 + .06, w_ - .16, .03, H - .34, SKR, rz=-sg * 14)
+        o.ball((XH + sg * (.74 + w_ * .9 * math.cos(a)), YH - .70 - w_ * .9 * math.sin(a), 1.05), (.028,) * 3, U.LUC2, 1)
     o.cyl((XH + x0, YH - .30, 1.98), (XH + x1, YH - .30, 1.98), .016, .016, KOV2, 6)
     KAB = [h_(f"kabat{i}", c) for i, c in enumerate(("#3C5FA8", "#D8603C", "#F0C24B", "#6F9A5A", "#8A4A8C", "#D9D3C4"))]
-    for i in range(8):                                         # kabáty na ramínkách
-        x = x0 + .16 + .19 * i
+    for i in range(7):                                         # kabáty na ramínkách
+        x = x0 + .15 + .19 * i
         m = KAB[i % 6]
         o.cyl((XH + x, YH - .30, 1.98), (XH + x, YH - .30, 1.90), .006, .006, KOV2, 4)
         P = [(-.21, 1.80), (-.05, 1.90), (.05, 1.90), (.21, 1.80), (.20, 1.02 + .10 * (i % 3)), (-.20, 1.02 + .10 * (i % 3))]
@@ -631,31 +607,27 @@ def predsin():
             o.poly([(XH + x - .045, YH - .30 + a, z), (XH + x + .045, YH - .30 + a, z), (XH + x + .045, YH - .30 + b, y), (XH + x - .045, YH - .30 + b, y)], m)
     B((x0 + x1) / 2, -.33, .55, x1 - x0, .56, .03, SKR2)
     for i, c in enumerate((CRV, MOD, ZLU, CER, CRV, MOD)):      # boty dole, krabice nahoře
-        B(x0 + .20 + .25 * i, -.36, .17, .10, .26, .10, c)
-    for x, w_, h, c in ((-1.30, .42, .26, KAB[2]), (-.80, .46, .20, KAB[0]), (-.30, .40, .30, KAB[1])):
+        B(x0 + .12 + .24 * i, -.36, .165, .10, .26, .09, c), B(x0 + .12 + .24 * i, -.29, .28, .088, .11, .17, c), B(x0 + .12 + .24 * i, -.36, .125, .112, .275, .025, CER)
+    for x, w_, h, c in ((-.48, .40, .24, KAB[2]), (.0, .46, .18, KAB[0]), (.47, .38, .26, KAB[1])):
         B(x, -.33, H + .04 + h / 2, w_, .40, h, c), B(x, -.33, H + .04 + h * .8, w_ + .02, .42, h * .18, LIS)
-    B(1.05, -.03, 1.62, 1.40, .04, .16, SKR2)                  # věšák, kabáty a šála na zdi
-    for i in range(4):
-        x = .55 + .33 * i
-        o.cyl((XH + x, YH - .05, 1.60), (XH + x, YH - .14, 1.64), .012, .012, U.LUC2, 5)
-    for x, c, d in ((.55, KAB[4], .62), (1.21, KAB[3], .70)):
-        o.cyl((XH + x, YH - .10, 1.62 - d), (XH + x, YH - .10, 1.58), .16, .05, c, 7)
-    B(1.54, -.10, 1.30, .10, .05, .62, KAB[1]), B(.88, -.12, 1.50, .22, .16, .16, KAB[5])
-    B(1.05, -.03, 2.06, .62, .04, .46, U.LUC2), B(1.05, -.055, 2.06, .54, .02, .38, h_("obraz", "#9ED0D8"))        # rodinný portrét: táta, máma, Kuba a Arny
-    for x, z, w_, h, c in ((-.15, 2.03, .12, .26, "#2A2A30"), (.0, 2.02, .11, .24, "#F2EFE6"), (.13, 1.97, .09, .16, "#F59A1F")):
-        B(1.05 + x, -.068, z - .02, w_, .01, h * .62, h_("p" + c[1:], c)), o.ball((XH + 1.05 + x, YH - .072, z + h * .42), (.040, .006, .046), h_("pletka", "#E8B48E"), 1), B(1.05 + x, -.080, z + h * .42 + .034, .082, .008, .024, h_("pv" + str(int(x * 100)), {-15: "#4A2E1E", 0: "#5A3420", 13: "#DDB063"}[round(x * 100)]))
-    B(1.05 + .22, -.07, 1.93, .06, .01, .08, h_("pkocka", "#4B2F26"))
-    B(1.05, -.22, .42, 1.30, .36, .06, DRE), B(.50, -.22, .20, .06, .34, .40, DRE2), B(1.60, -.22, .20, .06, .34, .40, DRE2), B(1.05, -.22, .16, 1.06, .34, .03, DRE2)
-    for i, c in enumerate((CER, CRV, MOD, ZLU)):
-        B(.66 + .26 * i, -.24, .235, .10, .27, .11, c)
-    o.cyl((XH + 1.88, YH - .30, 0), (XH + 1.88, YH - .30, .52), .13, .15, MOD, 10)      # stojan na deštníky
+    B(1.72, -.03, 1.62, .60, .04, .16, SKR2)                   # věšák, kabáty a šála na zdi
+    for x, c, d in ((1.58, KAB[4], .62), (1.86, KAB[3], .70)):
+        o.cyl((XH + x, YH - .05, 1.60), (XH + x, YH - .14, 1.64), .012, .012, U.LUC2, 5).cyl((XH + x, YH - .10, 1.62 - d), (XH + x, YH - .10, 1.58), .14, .05, c, 7)
+    B(-1.70, -.03, 1.86, .56, .04, .46, U.LUC2), B(-1.70, -.055, 1.86, .48, .02, .38, h_("obraz", "#9ED0D8"))      # rodinný portrét: táta, máma, Kuba a Arny
+    for x, z, w_, h, c, v in ((-.15, 1.83, .12, .26, "#2A2A30", "#4A2E1E"), (.0, 1.82, .11, .24, "#F2EFE6", "#5A3420"), (.13, 1.77, .09, .16, "#F59A1F", "#DDB063")):
+        B(-1.70 + x, -.068, z - .02, w_, .01, h * .62, h_("p" + c[1:], c)), o.ball((XH - 1.70 + x, YH - .072, z + h * .42), (.040, .006, .046), h_("pletka", "#E8B48E"), 1), B(-1.70 + x, -.080, z + h * .42 + .034, .082, .008, .024, h_("pv" + v[1:], v))
+    B(-1.48, -.07, 1.73, .06, .01, .08, h_("pkocka", "#4B2F26"))
+    o.cyl((XH - 1.80, YH - .30, 0), (XH - 1.80, YH - .30, .52), .13, .15, MOD, 10)      # stojan na deštníky
     for a, c in ((-.05, CRV), (.05, KAB[2])):
-        o.cyl((XH + 1.88 + a, YH - .30 + a, .1), (XH + 1.88 + a * 2, YH - .32, .92), .030, .022, c, 7)
+        o.cyl((XH - 1.80 + a, YH - .30 + a, .1), (XH - 1.80 + a * 2, YH - .32, .92), .030, .022, c, 7)
     B(-.05, -2.3, .008, 1.5, 3.2, .016, KOB), B(-.05, -2.3, .013, 1.3, 3.0, .016, KOB2), B(-.05, -2.3, .018, 1.18, 2.88, .016, KOB)
-    o.cyl((XH - .05, YH - 1.9, 2.69), (XH - .05, YH - 1.9, 2.42), .012, .012, KOV, 4).cyl((XH - .05, YH - 1.9, 2.20), (XH - .05, YH - 1.9, 2.44), .30, .12, h_("stinidlo", "#FFB65A", em=1.4), 10).ball((XH - .05, YH - 1.9, 2.22), (.07,) * 3, h_("zar", "#FFF1CE", em=9), 1)
-    o.cyl((XH + .30, YH - .01, 2.32), (XH + .30, YH - .05, 2.32), .17, .17, LIS, 16).cyl((XH + .30, YH - .05, 2.32), (XH + .30, YH - .055, 2.32), .145, .145, h_("cifernik", "#FFFDF5"), 16)      # hodiny: 6:50
-    for a, l in ((205, .075), (300, .115)):
-        o.box((XH + .30 + l / 2 * math.sin(rad(a)), YH - .06, 2.32 + l / 2 * math.cos(rad(a))), (.012, .006, l), CER, ry=a)
+    o.cyl((XH, YH - 1.5, 2.69), (XH, YH - 1.5, 2.60), .012, .012, KOV, 4).cyl((XH, YH - 1.5, 2.46), (XH, YH - 1.5, 2.61), .19, .08, h_("stinidlo", "#FFB65A", em=1.4), 10).ball((XH, YH - 1.5, 2.47), (.05,) * 3, h_("zar", "#FFF1CE", em=9), 1)
+    hx, hz = .98, 2.38                                         # hodiny: 6:52
+    o.cyl((XH + hx, YH - .01, hz), (XH + hx, YH - .05, hz), .19, .19, LIS, 16).cyl((XH + hx, YH - .05, hz), (XH + hx, YH - .055, hz), .165, .165, h_("cifernik", "#F2E6CC"), 16)
+    for i in range(12):
+        o.box((XH + hx + .14 * math.sin(rad(30 * i)), YH - .058, hz + .14 * math.cos(rad(30 * i))), (.012, .006, .030), CER, ry=30 * i)
+    for a, l, w_ in ((206, .085, .024), (312, .125, .017)):
+        o.box((XH + hx + l / 2 * math.sin(rad(a)), YH - .064, hz + l / 2 * math.cos(rad(a))), (w_, .010, l), CER, ry=a)
     hot("predsin", o)
     k_ = lampa("Predsin_l", "AREA", (XH - .05, YH - 2.1, 2.15), (XH, YH - 1.2, 0), 62, "#FFC98C", size=1.1)
     f = lampa("Predsin_f", "AREA", (XH + .9, YH - 5.4, 1.7), (XH, YH, 1.0), 48, "#9FC4FF", size=1.8)
@@ -669,6 +641,12 @@ def misto(kde):
     for n, oo in SVET.items():
         for o in oo:
             o.hide_render = (n == "predsin") != (kde == "predsin")
+    obraz(obraz.ted)
+    if kde == "predsin":
+        obraz_ = obraz.ted
+        obraz(None)
+        obraz.ted = obraz_
+    SNEZI.roj.o.hide_render = kde == "predsin"
     if kde == "predsin":
         for o in (*SV["lampy"], *SV["neon"], SV["vyloha"], SV["zastavka"], SV["dvere"]):
             o.hide_render = True
@@ -692,10 +670,8 @@ def zare_kamery(prah=1.35, sila=.75, vel=.55):
 
 kam.data.clip_end = 900
 sc.cycles.transparent_max_bounces = 10
+sc.cycles.denoising_prefilter = "ACCURATE"                    # za sklem by jinak zůstalo zrní
 zeme(), domy(), zastavka(), pekarna(), otocka(), zahrady(), dalka(), predsin()
-o_ = Obj("Kubovo")
-dum_kuby(o_)
-hot("ulice", o_)
 NEBE, SV, SNEZI = obloha(), svetla_ulice(), Snezeni()
 obraz("kocour"), misto("ulice"), rozsvit((0, 0, 0))
 zare_kamery()
