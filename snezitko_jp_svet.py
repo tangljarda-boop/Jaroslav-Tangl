@@ -668,7 +668,7 @@ def obloha():
     L_(tc.outputs["Generated"], sx.inputs[0]), L_(sx.outputs["Z"], ra.inputs[0]), L_(tc.outputs["Generated"], dt.inputs[0]), L_(tc.outputs["Generated"], vo.inputs["Vector"])
     cr = ra.color_ramp
     for p, c in ((0., "#8A6FA8"), (.10, "#6466AE"), (.28, "#35459A"), (.55, "#1C2A72"), (1., "#0D1650")):
-        e = cr.elements[0] if p == 0 else cr.elements[1] if p == 1 else cr.elements.new(p)
+        e = cr.elements[0] if p == 0 else cr.elements[-1] if p == 1 else cr.elements.new(p)
         e.color = srgb(c)
     dt.inputs[1].default_value = MESIC_S
     m2.inputs[1].default_value, m2.inputs[2].default_value, m2.inputs[4].default_value = math.cos(rad(24)), math.cos(rad(3)), .55

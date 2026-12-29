@@ -552,12 +552,14 @@ def c7(t):
     dl = w(t, UDER[6] + .10, UDER[6] + .62, .16, .34)
     P = ((.0, .62, 1.02 - .52 * dl), (X * .6, Y, 1.10 - .62 * dl + .20 * w(t, 36.3, a=.6)), 50)
     mesto(t, (), P[0], zpet=True, na=(X, Y) if t > 35.75 else None, poza=(2 if t > 37.25 else 0) if t > 35.6 else None)
-    trenky(True)
+    pada = t > UDER[6] + .10                                   # do té chvíle má obyčejné kalhoty, ať trenky neprosvítají
+    trenky(pada)
     st = w(t, 35.80, a=.12)                                    # ztuhne, koleny k sobě
     zahraj(J, lambda t: {**stuj(J, X, Y, YW, L=smer((.13, -.25, 1.18), (.20, -.24, 1.00), st), Ld=smer((-.45, -.8, .2), (-.75, -.4, -.4), st), Lp=(-.6, .3, .6), R=smer((-.06, -.31, 1.43), (-.20, -.24, 1.02), st * w(t, 36.9, a=.2)), Rd=smer((.10, .50, .86), (.75, -.4, -.4), st * w(t, 36.9, a=.2)), Rp=(.3, .9, -.1), Rpole=(-.8, .2, -.6), pest=(20, 40), bend=4, hlava=(0, float(k(t, (35.5, -6.), (35.75, -6.), (35.95, 26., "o"), (36.75, 24.), (37.0, -4.)))), kolena=(0, -1, .1)),
                          **tvar(t, None, .1, Udiv=float(k(t, (35.5, 1.1), (35.8, 1.1), (36.0, .5))), OboNahoru=1., tvare=.8)}, t)
-    srdicka()
-    dej("kalhoty", T(X, Y, .035) @ R4(YW) @ Matrix.Diagonal((1 + .30 * (1 - pd), 1 + .30 * (1 - pd), .93 * pd, 1)))
+    if pada:
+        srdicka()
+    dej("kalhoty", T(X, Y, .035) @ R4(YW) @ Matrix.Diagonal((1.14 + .16 * (1 - pd), 1.14 + .16 * (1 - pd), .93 * pd, 1)), pada)
     if t < 36.9:
         kul(6, prsty(J, "R"))
     zahraj(K, lambda t: {**stuj(K, -.60, -2.72, 150, .03 * w(t, 36.6) * abs(sin(t, 11)), L=smer((.08, -.15, .74), (.26, -.18, .80), w(t, 36.5)), Ld=smer((-.3, -.85, .25), (.75, -.6, -.1), w(t, 36.5)), Lpole=(.6, .3, -.7), R=(-.08, -.15, .74), Rd=(.4, -.8, .2), pest=(60, 40), hlava=(20 * w(t, 36.2), -4), bend=4 + 6 * w(t, 36.0) * abs(sin(t, 11))), **tvar(t, None, 1., Udiv=.6 * w(t, 36.0), Mrk=.75 * w(t, 36.0), OboNahoru=.7, tvare=1.)}, t)
