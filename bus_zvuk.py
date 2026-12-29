@@ -8,7 +8,7 @@ import os
 import subprocess
 import sys
 
-from bus_cas import DEL, E, HLASY, KONEC, S, SLOVA, T_BATOH, T_DOSLO, T_KOM, T_LAJK, VETY, Z, ZABERY, ZAC, slovo
+from bus_cas import DEL, E, HLASY, KONEC, S, SLOVA, T_BATOH, T_DOSLO, T_KOM, T_LAJK, T_ZBLUNK, VETY, Z, ZABERY, ZAC, slovo
 from kocka_zvuk import brnk, hrac, noty, rana_orchestru, smich, smyc
 from zvuk_jadro import (SR, add, band, boing, bubinek, cas, cinkot, cvak, desky, dopad, efektivni, efekty, hlasek, hudba, latka, lup, mlask, neon, nota, np, obal, obrazek_na_zacatek, pizz, plesk, pokrik, rng, sbor,
                         skrinka, sklouz, sloz, sum_, svist, tympan, vrz, zest)
@@ -222,13 +222,13 @@ def zvuky():
     svist(15.98, .30, .16), boing(15.99, .10, 170), dopad(16.44, .34, 90, .14), dopad(16.80, .16, 170, .07), pst(17.20, .16)
     # C: batoh, batoh, kde je batoh?!
     galop(a["c1"], .145, a["c2"] - .04, .085, 2, od=0)
-    for h, d, kam_ in ((-.42, .62, 95), (-.16, .62, 105), (.14, .5, 0), (.50, .62, 120), (.84, .62, 78), (1.20, .5, 0), (1.52, .62, 130)):
+    for h, d, kam_ in ((-.42, .62, 95), (-.16, .62, 105), (.14, .5, 0), (.50, .62, 120), (1.84, .62, 78), (1.20, .5, 0), (1.52, .62, 130)):
         t = S(6) + h
         if t > a["c1"]:
             svist(t, .26, .13, 350, 3000), latka(t, .12, .08)
         if kam_ and t + d > a["c1"]:
             dopad(t + d, .18, kam_, .10), latka(t + d, .10, .06)
-    svist(S(6) + 1.84, .60, .14, 500, 2600), dopad(S(6) + 2.46, .22, 260, .08), lup(S(6) + 2.47, .16, 300, 900)      # pantofle v kafi: žbluňk
+    svist(T_ZBLUNK - .62, .60, .14, 500, 2600), dopad(T_ZBLUNK, .22, 260, .08), lup(T_ZBLUNK + .01, .16, 300, 900)      # pantofle v kafi: žbluňk
     add(efekty, S(6) + 2.48, sum_(.35, 900, 7500) * np.exp(-cas(.35) * 11), .15)
     desky(a["c2"] - .03, .24, .12)
     aha = E(7) - .06

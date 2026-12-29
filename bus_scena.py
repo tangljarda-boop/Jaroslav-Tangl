@@ -402,8 +402,8 @@ def b5(t):
 
 # ============================================================================ předsíň
 Vh = lambda *p: V((XH + p[0], YH + p[1], p[2]))
-HAZI = (("tricko", -.42, (-.55, -3.1, .10), (420, 80, 60)), ("trenky", -.16, (.62, -2.7, .08), (520, 60, 200)), ("mic", .14, (-.35, -5.4, 1.2), (400, 100, 0)), ("sala", .50, (.95, -3.3, .05), (300, 200, 90)), ("holinka", .84, (-.95, -2.9, .06), (500, 90, 60)),
-        ("mikina", 1.20, (.35, -5.6, 1.5), (460, 60, 100)), ("kulich", 1.52, (1.2, -2.4, .05), (380, 40, 120)), ("pantofel", 1.84, None, (560, 40, 0)))
+HAZI = (("tricko", -.42, (-.55, -3.1, .10), (420, 80, 60)), ("trenky", -.16, (.62, -2.7, .08), (520, 60, 200)), ("mic", .14, (-.35, -5.4, 1.2), (400, 100, 0)), ("sala", .50, (.95, -3.3, .05), (300, 200, 90)), ("holinka", 1.84, (-.95, -2.9, .06), (500, 90, 60)),
+        ("mikina", 1.20, (.35, -5.6, 1.5), (460, 60, 100)), ("kulich", 1.52, (1.2, -2.4, .05), (380, 40, 120)), ("pantofel", T_ZBLUNK - S(6) - .62, None, (560, 40, 0)))
 
 
 def batoh_na_hlave():
@@ -424,14 +424,13 @@ def c1(t):
     for jm, h, cil, ot in HAZI:
         a = Vh(.12 if ot[1] > 70 else -.12, -.80, 1.15)
         if jm == "pantofel":
-            zuch = t0 + h + .62
+            zuch = T_ZBLUNK
             if t0 + h <= t < zuch:
-                dej(jm, T(oblouk(t, t0 + h, zuch, a, hr + V((0, 0, .10)))) @ R4(560 * (t - t0 - h), "X"))
+                dej(jm, T(oblouk(t, t0 + h, zuch, a, hr + V((0, .026, .175)))) @ R4(450 * (t - t0 - h) / .62, "X"))
             elif t >= zuch:
-                dej(jm, T(hr + V((0, .0, .085 + .012 * dozniva(t, zuch)))) @ R4(158 + 10 * dozniva(t, zuch), "X"))
+                dej(jm, T(hr + V((0, 0, .085))) @ R4(dozniva(t, zuch, 18, 3.5, 4) - 5, "Y") @ T(0, .026, .09) @ R4(90, "X"))      # trčí špičkou v kávě a kývá se
         else:
             letici(t, t0 + h, t0 + h + (.62 if cil[2] < .5 else .5), a, Vh(*cil), ot, jm)
-    zuch = t0 + 1.84 + .62
     lek = w(t, zuch, 1e9, .10)
     hraj(J, stuj(J, XH - .75, YH - 1.59, 34, 0, L=(.30, -.06, .98), hlava=(float(k(x, (.0, -30.), (.7, -46.), (1.6, -36.), (2.4, -10.))) * (1 - lek) - 8 * lek, 2 + 20 * lek), R=(.02, -.34, 1.20), Rd=(.9, -.5, .1), Rp=(.2, -.9, 0), Rpole=(-.8, .3, -.5)),
          **tvar(t, None, .1, OboNahoru=.35 + .8 * lek, Udiv=.8 * lek, Mrk=max(.25 * (1 - lek), mrkani(t, 1.4))))
@@ -441,7 +440,8 @@ def c1(t):
         KAPKY.set([tuple(hr + V((math.cos(i * 2.4) * .55 * u * (1 + .3 * (i % 3)), math.sin(i * 2.4) * .5 * u, .10 + (1.5 + .22 * (i % 4)) * u - 4.9 * u * u))) for i in range(18)], [.013 - .003 * (i % 3) for i in range(18)])
     mama(lambda x_: stuj(M, XH + .80, YH - 1.42, -28, 0, hlava=(float(k(x_ - t0, (0, 20.), (.6, 34.), (1.6, 26.), (2.5, 40.))), 4), L=(.10, -.24, 1.16), Ld=(-.9, -.2, .1), R=(-.10, -.26, 1.12), Rd=(.9, -.2, .1), Lpole=(.8, .3, -.5), Rpole=(-.8, .3, -.5)), t, **tvar(t, None, -.3, Soustredeni=.5, OboNahoru=.4))
     arny(t, tuple(Vh(.40, -2.25, 0)), 150, krk=(float(20 * sin(x, 6)), float(-18 * hod), 0), Zornice=.8, mavni=(12, t * 5))
-    kamera(Vh(.06 - .04 * s, -5.05 + .28 * s, 1.30), Vh(.02, 0, 1.12), 53, 1.2 * sin(t, 2), .008, t)
+    ot_ = float(k(t, (zuch - .20, 0.), (zuch + .20, -.17)))     # kamera se stočí za pantoflí k tátovi
+    kamera(Vh(.06 - .04 * s + ot_, -5.05 + .22 * s, 1.30), Vh(.02 + ot_, 0, 1.12), 53, 1.2 * sin(t, 2), .008, t)
 
 
 def c2(t):

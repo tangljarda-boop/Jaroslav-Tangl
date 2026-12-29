@@ -703,7 +703,8 @@ def renderuj(nastav, part, parts):
     sc.cycles.samples = int(os.environ.get("SPP", sc.cycles.samples))
     st = os.environ.get("ST")
     cas = [float(x) for x in st.split(",")] if st else [f / FPS for f in range(int(KONEC * FPS))]
-    for i, t in list(enumerate(cas))[part::parts]:
+    jen = os.environ.get("JEN")                                # soubor s čísly chybějících snímků: práce se po přerušení rozdělí rovnoměrně
+    for i, t in ([(int(i), int(i) / FPS) for i in open(jen).read().split()] if jen else list(enumerate(cas)))[part::parts]:
         r.filepath = f"{out}/st_{t:06.2f}.png" if st else f"{out}/snimky/{i:04d}.png"
         if st or not os.path.exists(r.filepath):
             nastav(t)

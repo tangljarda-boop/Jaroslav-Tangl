@@ -32,6 +32,7 @@ def slovo(i, n):
 
 T_TAKHLE, T_DOSLO, T_BATOH, T_MUSEL = slovo(2, 4), slovo(3, 6), slovo(3, 13), slovo(12, 11)
 T_LAJK, T_KOM = slovo(17, 4), slovo(17, 6)
+T_ZBLUNK = S(6) + 1.46                                         # pantofle dopadne tátovi do kafe; do střihu zbývá vteřina na jeho výraz
 # ============================================================================ střihy: záběr, jeho začátek
 STRIHY = [("a1", 0.), ("a2", slovo(0, 3) - .02), ("a3", S(1) - .10), ("a4", S(2) - .16), ("a5", T_TAKHLE - .04),
           ("b1", S(3) - .26), ("b2", slovo(3, 3) - .10), ("b3", T_DOSLO - .06), ("b4", S(4) - .10), ("b5", E(4) + .12),
