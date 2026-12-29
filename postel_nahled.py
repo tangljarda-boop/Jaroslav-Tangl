@@ -41,12 +41,12 @@ def vyfot(proc, vz):
     lem = u < .035
     z = np_.where(lem, z - .07, np_.maximum(z, np_.where(x > -.72, TOP + .012 + .006 * np_.sin(x * 17 + y * 13), .06)))
     NOVE.set(np_.stack([x, y, z], 1))
-    for i, (dx, dy, dz) in enumerate(((-.16, -.30, .22), (.10, -.28, .30), (.24, -.22, .12))):      # krůpěje potu
+    for i, (dx, dy, dz) in enumerate(((-.10, .05, .36), (.16, .02, .40), (.30, -.02, .26))):      # krůpěje potu
         if i < len(kapky):
             kapky[i].hide_render = False
             kapky[i].location, kapky[i].scale = J.pos["head"] + V((dx, dy, dz)), (1.5,) * 3
     prisvit((.9, -2.2, 1.9), (-.3, -.2, 1.0), 46)
-    kamera((.98, -1.92, 1.22), (-.44, -.16, 1.10), 62, roll=-2)
+    kamera((.92, -1.84, 1.20), (-.50, -.16, 1.13), 62, roll=-2)
     sc.render.resolution_percentage, sc.cycles.samples = proc, vz
     sc.render.filepath = FOTO
     bpy.ops.render.render(write_still=True)
