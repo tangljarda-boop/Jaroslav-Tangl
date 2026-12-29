@@ -41,7 +41,8 @@ def sum2(x, y):
     return .5 * math.sin(x * 1.3 + y * .7) + .3 * math.sin(x * 2.9 - y * 1.9 + 1) + .2 * math.sin(x * 5.3 + y * 4.1 + 2)
 
 
-MEZERY = {-1: ((-7.5, 5.2), (8.4, 11.4), (-9.6, -6.0)), 1: ((-9.6, -6.0), (-1.6, 8.2))}      # kde je v závěji průchod
+from bus_provoz import PRECHODY            # noqa: E402
+MEZERY = {-1: ((-9.6, -6.0), (-7.5, 7.5), (8.4, 11.4)), 1: ((-12.8, -6.0), (-1.6, 8.2))}      # kde je v závěji průchod
 
 
 def vyska(x, y):
@@ -91,14 +92,20 @@ def zeme():
             s.poly([kr(r0, i, z0), kr(r0, i + 1, z0), kr(r1, i + 1, z1), kr(r1, i, z1)], SN[(i * 3 + int(r0)) % 3])
     for i in range(34):                                        # dělicí čára
         y = -43 + 3.4 * i
+        if any(y + 1.7 > a - 1.4 and y < b + 1.4 for a, b in PRECHODY):
+            continue
         s.poly([(-.07, y, .004), (.07, y, .004), (.07, y + 1.7, .004), (-.07, y + 1.7, .004)], BIL)
-    for i in range(7):                                         # přechod
-        x = -3.05 + 1.0 * i
-        s.poly([(x - .26, -9.3, .005), (x + .26, -9.3, .005), (x + .26, -6.4, .005), (x - .26, -6.4, .005)], BIL)
-    P = [(-3.3 if i % 2 else -2.35, -4.9 + 1.0 * i) for i in range(11)]         # žlutá cikcak čára zastávky
+    pruh = lambda x0, x1, y0, y1, m=BIL: s.poly([(x0, y0, .005), (x1, y0, .005), (x1, y1, .005), (x0, y1, .005)], m)
+    for a, b in PRECHODY:
+        for i in range(7):
+            pruh(-3.31 + i, -2.79 + i, a, b)
+        pruh(-3.35, -.12, b + .95, b + 1.25), pruh(.12, 3.35, a - 1.25, a - .95)      # čáry, před kterými auta zastaví
+        for y0, y1 in ((b + 1.25, b + 2.9), (a - 2.9, a - 1.25)):
+            pruh(-.07, .07, y0, y1)
+    P = [(-3.3 if i % 2 else -2.35, -3.4 + .93 * i) for i in range(9)]         # žlutá cikcak čára zastávky
     for (a, b), (c, d) in zip(P, P[1:]):
         s.poly([(a, b - .07, .005), (c, d - .07, .005), (c, d + .07, .005), (a, b + .07, .005)], ZLU)
-    for x0, sir, vyn in ((-3.40, .42, ((-7.2, 6.2),)), (3.40, .42, ())):      # rozježděná břečka u krajů
+    for x0, sir, vyn in ((-3.40, .42, ((-7.2, 8.0),)), (3.40, .42, ((4.6, 8.0), (-12.6, -6.2)))):      # rozježděná břečka u krajů
         P, w = [], [.5, .5]
         for i in range(250):
             y = -45.5 + .43 * i
@@ -111,7 +118,7 @@ def zeme():
                     s.poly([(c0, y0, h0), (c0 + k_ * u0, y0, .0035), (c1 + k_ * u1, y1, .0035), (c1, y1, h1)][::-k_], BRE)
     for x, y, a, b in ((-2.5, 11.5, 1.1, 2.6), (1.2, -14.5, 1.5, 1.9), (2.4, 5.4, .9, 3.1), (-1.0, -24., 1.6, 2.2), (1.9, -33., 1.2, 2.8), (-2.3, 24., 1.4, 2.0)):      # záplaty
         s.poly([(x - a / 2, y - b / 2, .0025), (x + a / 2, y - b / 2, .0025), (x + a / 2, y + b / 2, .0025), (x - a / 2, y + b / 2, .0025)], ASF2)
-    for x, y in ((-.9, 7.6), (.95, -17.6), (-.85, -30.)):      # poklopy kanálů
+    for x, y in ((-.9, 9.6), (.95, -17.6), (-.85, -30.)):      # poklopy kanálů
         s.cyl((x, y, -.02), (x, y, .006), .36, .36, KOV2, 14).cyl((x, y, .004), (x, y, .009), .29, .29, ASF2, 14)
         for i in range(-2, 3):
             s.box((x, y + .10 * i, .010), (.40, .035, .006), KOV2)
@@ -119,7 +126,7 @@ def zeme():
         s.box((x, y, .001), (.34, .50, .008), CER)
         for i in range(5):
             s.box((x, y - .19 + .095 * i, .006), (.32, .035, .012), KOV2)
-    text(s, "BUS", 1.15, T(-2.83, -6.0, .006) @ R4(180), ZLU)
+    text(s, "BUS", 1.05, T(-2.83, -4.1, .006) @ R4(180), ZLU)
     hot("ulice", s)
 
 
@@ -187,6 +194,13 @@ def cedule(o, x, y, yaw, tvar, v=2.35):
         for s in (-1, 1):
             pl([(s * .075 + a, -.10 + b) for a, b in ((-.025, -.02), (.025, -.02), (.025, .02), (-.025, .02))], BIL, .006)
         o.box((x, y, v - .52), (.50, .05, .30), BIL, rz=yaw), text(o, "123", .24, M @ T(0, -.012, -.52) @ R4(90, "X"), CER)
+    elif tvar == "prechod":                                    # přechod pro chodce
+        o.box((x, y, v), (.60, .05, .60), MOD, rz=yaw), pl([(-.25, -.22), (.25, -.22), (0, .24)], BIL, .004)
+        for a in (-.145, -.065, .015, .095):
+            pl([(a, -.205), (a + .045, -.205), (a + .055, -.150), (a + .012, -.150)], CER, .007)
+        pl([(-.022, -.045), (.030, -.045), (.040, .055), (-.030, .055)], CER, .007), pl([(.004 + .028 * math.cos(i), .092 + .030 * math.sin(i)) for i in range(6)], CER, .007)
+        for a, b in ((-.060, -.020), (.050, .012)):
+            pl([(a - .012, -.140), (a + .014, -.140), (b + .016, -.045), (b - .014, -.045)], CER, .007)
     elif tvar == "deti":                                       # pozor, děti
         pl([(-.40, -.30), (.40, -.30), (0, .40)], CRV), pl([(-.29, -.235), (.29, -.235), (0, .27)], BIL, .003)
         for a, h in ((-.075, .20), (.075, .25)):
@@ -200,6 +214,8 @@ def cedule(o, x, y, yaw, tvar, v=2.35):
         for (a, b), (c, d) in zip(P, P[1:]):
             pl([(a * .84, b * .84), (a * 1.16, b * 1.16), (c * 1.16, d * 1.16), (c * .84, d * .84)], BIL, .004)
         pl([(.10, .02), (.33, .02), (.215, .17)], BIL, .005)
+    a, b = dict(zastavka=(.25, .25), prechod=(.29, .29), praha=(.86, .25), otocka=(.35, .35)).get(tvar, (0, 0))
+    pl([(a, -b), (-a, -b), (-a, b), (a, b)] if a else [(.40, -.30), (-.40, -.30), (0, .40)], KOV2, -.068 if a else -.01)      # šedá záda
 
 
 def domy():
@@ -249,7 +265,9 @@ def zastavka():
     s.box((x0, (y0 + y1) / 2, 1.33), (.012, y1 - y0 - .08, 1.98), SKLO).box(((x0 + x1) / 2 + .05, y0, 1.33), (x1 - x0 - .05, .012, 1.98), SKLO)
     hot("ulice", s, stin=False)
     z = Obj("Znacky")
-    cedule(z, -3.92, -5.3, 0, "zastavka"), cedule(z, -4.0, 6.6, 180, "deti"), cedule(z, 4.0, -11.4, 0, "deti"), cedule(z, -4.7, -36.5, 180, "praha", 2.6), cedule(z, -4.3, -43.2, 180, "otocka")
+    cedule(z, -3.92, -4.9, 0, "zastavka"), cedule(z, -4.0, 13.4, 180, "deti"), cedule(z, 4.0, -18.4, 0, "deti"), cedule(z, -4.7, -36.5, 180, "praha", 2.6), cedule(z, -4.3, -43.2, 180, "otocka")
+    for (a, b), y in zip(PRECHODY, (-6.25, 5.10)):
+        cedule(z, -3.98, b + .30, 180, "prechod"), cedule(z, 3.98, y, 0, "prechod")
     hot("ulice", z)
 
 
@@ -670,6 +688,7 @@ def zare_kamery(prah=1.35, sila=.75, vel=.55):
 
 kam.data.clip_end = 900
 sc.cycles.transparent_max_bounces = 10
+sc.cycles.use_light_tree = False                             # strom světel při 4 vzorcích vynechával světlo na obličeje (a byl pomalejší)
 sc.cycles.denoising_prefilter = "ACCURATE"                    # za sklem by jinak zůstalo zrní
 zeme(), domy(), zastavka(), pekarna(), otocka(), zahrady(), dalka(), predsin()
 NEBE, SV, SNEZI = obloha(), svetla_ulice(), Snezeni()

@@ -103,18 +103,31 @@ def w(t, t0, t1=1e9, a=.22, b=.26):
 def tvar(t, c=None, usm=.5, **kw):
     """Obličej: pusa podle hlasu, úsměv ustupuje slabikám, oči mrkají; c = None mlčí."""
     u = usta(t, c) if c else 0.
-    d = dict(Usmev=usm * (1 - .45 * u), Udiv=.9 * u, OboNahoru=.2 + .35 * u, Mrk=mrkani(t, {"M": .9, "J": 1.4, None: 1.7}.get(c, 0)))
+    d = dict(Usmev=usm * (1 - .45 * u), Udiv=1.7 * u, OboNahoru=.2 + .35 * u, Mrk=mrkani(t, {"M": .9, "J": 1.4, None: 1.7}.get(c, 0)))
     d.update(kw)
     return d
 
 
-def hraj(q, d, M=None, **obl):
-    """Ukáže člověka a zapózuje ho ve světě, nebo v prostoru vozu (M)."""
+def ukazovak(q, kde):
+    """Na ruce kde ("L"/"R"/"") zůstane při sevřené pěsti natažený ukazovák."""
+    for s in "LR":
+        for i in (1, 2, 3):
+            if q is P:
+                if s in kde:
+                    q.prst(f"f_index.0{i}.{s}", 0)
+            else:
+                for c in q.P[f"ukazovak{i}.{s}"].constraints:
+                    c.mute = s in kde
+
+
+def hraj(q, d, M=None, ukaz="", **obl):
+    """Ukáže člověka a zapózuje ho ve světě, nebo v prostoru vozu (M); ukaz = "L"/"R": na té ruce zůstane natažený ukazovák."""
     for o in LIDE[q]:
         o.hide_render = o.hide_viewport = False
     q.arm.matrix_world = M or I4
     q.M = M or I4
     q.poza(**{**d, **obl})
+    ukazovak(q, ukaz)
 
 
 def prostor(x, y, yaw, z=0.):
@@ -277,7 +290,7 @@ class Kour:
 
 
 KOMINOVE = [Kour() for _ in KOMINY]
-PARA, OBL = U.Roj("Para", 90, KM[1], hruby=False), []
+PARA, OBL = U.Roj("Para", 90, KM[0], hruby=False), []
 
 
 def dech(t, kde, kam_, per=1.9, f=0., v=1.):
@@ -286,10 +299,17 @@ def dech(t, kde, kam_, per=1.9, f=0., v=1.):
     for i in range(4):
         u = a - i * .11
         if 0 < u < 1:
-            OBL.append((V(kde) + V(kam_).normalized() * (.04 + .30 * u ** .7) * v + V((.02 * math.sin(i * 2.1), .02 * math.cos(i * 3.3), .10 * u * u)), v * (.010 + .040 * u) * math.sin(math.pi * u) ** .6))
+            OBL.append((V(kde) + V(kam_).normalized() * (.10 + .34 * u ** .7) * v + V((.02 * math.sin(i * 2.1), .02 * math.cos(i * 3.3), .05 * u * u - .10 * u ** .5)), v * (.008 + .030 * u) * math.sin(math.pi * u) ** .6))
 
 
 # ============================================================================ vozidla
+for m_ in bpy.data.materials:                                  # brzdová světla: průhlednost barvy objektu 0 = svítí naplno
+    z_ = dict(auto_zadled=2.6, auto_zadodraz=26., auto_zadni=7., auto_zadni_svit=2.2).get(m_.name.split(".")[0])
+    if z_:
+        b_, n_ = bsdf(m_), m_.node_tree.nodes
+        e_, oi_, mr_ = b_.inputs["Emission Strength"].default_value, n_.new("ShaderNodeObjectInfo"), n_.new("ShaderNodeMapRange")
+        mr_.inputs[3].default_value, mr_.inputs[4].default_value = e_ * z_, e_
+        m_.node_tree.links.new(oi_.outputs["Alpha"], mr_.inputs[0]), m_.node_tree.links.new(mr_.outputs[0], b_.inputs["Emission Strength"])
 KUZEL = U.paprsky("Kuzel_auto", 4.6, .07, .72, "#FFE2AE", .16)
 KUZEL.hide_render = True
 VOZY = []
@@ -305,7 +325,9 @@ class Vuz:
             for o in vzor.dily:
                 c = o.copy()
                 sc.collection.objects.link(c)
+                inv = c.matrix_parent_inverse.copy()                # nový rodič by jinak vynuloval posun od kosti
                 c.parent = self.arm
+                c.matrix_parent_inverse = inv
                 if any(m and m.name.split(".")[0] in barvy for m in o.data.materials):
                     c.data = o.data.copy()
                     for i, m in enumerate(c.data.materials):
@@ -319,7 +341,7 @@ class Vuz:
         self.P, self.R = self.arm.pose.bones, self.arm["polomer"]
         self.L, (self.sx, self.sy, self.sz) = self.arm["delka"], self.arm["svetlo"]
         self.bus = N.startswith("Bus")
-        self.spot = lampa(f"Svetlo_{N}", "SPOT", (0, self.sy - .12, self.sz), (0, self.sy - 7, -.25), 520 if self.bus else 420, "#FFE6BE", spot_size=rad(74), spot_blend=.8, shadow_soft_size=.10)
+        self.spot = lampa(f"Svetlo_{N}", "SPOT", (0, self.sy - .12, self.sz), (0, self.sy - 7, -.25), 520 if self.bus else 420, "#FFE6BE", spot_size=rad(58), spot_blend=1., shadow_soft_size=.10)
         self.spot.parent = self.arm
         self.kuz = []
         for s in (-1, 1):
@@ -329,6 +351,7 @@ class Vuz:
             c.rotation_euler = V((s * .04, -1, -.07)).to_track_quat("-Z", "Y").to_euler()
             self.kuz.append(c)
         self.kour = Kour()
+        self.zad = [o for o in self.dily if any(m and m.name.startswith("auto_zad") for m in o.data.materials)]
         VOZY.append(self)
         self.videt(False)
 
@@ -345,9 +368,11 @@ class Vuz:
             self.P[j].rotation_mode = "QUATERNION"
             self.P[j].rotation_quaternion = (q.transposed() @ R_ @ q).to_quaternion()
 
-    def poza(self, x, y, yaw=0, ujeto=0., natoc=0., klop=0., naklon=0., hlava=0., volant=0., dvere=0., sviti=True, kour="jede", t=0., z=0.):
-        """Postaví vůz; klop > 0 = příď dolů při brzdění, dvere 0…1 přední, kour = varianta kouře nebo None. Vrací matici karoserie."""
+    def poza(self, x, y, yaw=0, ujeto=0., natoc=0., klop=0., naklon=0., hlava=0., volant=0., dvere=0., sviti=True, kour="jede", t=0., z=0., brzda=False):
+        """Postaví vůz; klop > 0 = příď dolů při brzdění, dvere 0…1 přední, kour = varianta kouře nebo None, brzda = svítí brzdová světla. Vrací matici karoserie."""
         self.videt(True, sviti)
+        for o in self.zad:
+            o.color = (1, 1, 1, 0. if brzda else 1.)
         M0 = T(x, y, z) @ R4(yaw)
         self.arm.matrix_world = M0
         for j in ("kolo_PL", "kolo_PP", "kolo_ZL", "kolo_ZP"):
@@ -380,7 +405,8 @@ for B_, n_ in zip(BUSY, ("octavia2", "octavia3", "octavia1")):      # řidiči o
 
 
 # ============================================================================ věci
-VEC = {}
+VEC = {"popruhy": [POPRUHY]}                                   # popruhy jsou vidět jen s batohem na zádech
+LIDE[K].remove(POPRUHY)
 
 
 def vec(jm, o, bevel=0, obr=.005):
@@ -482,13 +508,27 @@ def letici(t, t0, t1, a, b, ot, jm):
 
 
 # ============================================================================ světlo na tváře, uklizení scény, mlha na všechno načtené
-VYPLN = lampa("Vypln", "AREA", (0, 0, 3), (0, 0, 0), 0, "#FFE0C4", size=1.2)
-VYPLN.visible_camera = VYPLN.visible_glossy = False
+VYPLN = [lampa(f"Vypln{i}", "AREA", (0, 0, 3), (0, 0, 0), 0, "#FFE0C4", size=1.2) for i in range(2)]
+for o_ in VYPLN:
+    o_.visible_camera = o_.visible_glossy = False
 
 
-def vypln(kde, cil, e, barva="#FFE0C4", size=1.2):
-    VYPLN.location, VYPLN.data.energy, VYPLN.data.size, VYPLN.data.color = kde, e, size, srgb(barva)[:3]
-    VYPLN.rotation_euler = (V(cil) - V(kde)).to_track_quat("-Z", "Y").to_euler()
+JEN_DETI = bpy.data.collections.new("Jen_deti")
+for q_ in DETI:
+    for o_ in LIDE[q_]:
+        JEN_DETI.objects.link(o_)
+
+
+def na_deti(kde, cil, e):
+    """Druhé výplňové světlo jen pro spolužáky za sklem, ať nepřepálí autobus."""
+    vypln(kde, cil, e, i=1)
+    VYPLN[1].light_linking.receiver_collection = JEN_DETI
+
+
+def vypln(kde, cil, e, barva="#FFE0C4", size=1.2, i=0):
+    o = VYPLN[i]
+    o.location, o.data.energy, o.data.size, o.data.color = kde, e, size, srgb(barva)[:3]
+    o.rotation_euler = (V(cil) - V(kde)).to_track_quat("-Z", "Y").to_euler()
 
 
 for m_ in bpy.data.materials:
@@ -514,7 +554,9 @@ def uklid(kde="ulice", kolem=(0, 0, 0), mlha=58., svetla=("neon", "vyloha", "zas
     if kde == "ulice":
         rozsvit(kolem, svetla), obraz(obr)
     MLHA.nodes["dosah"].inputs[1].default_value = mlha
-    VYPLN.data.energy = 0
+    for o in VYPLN:
+        o.data.energy = 0
+    VYPLN[1].light_linking.receiver_collection = None
     KAPKY.set([], []), OBL.clear()
     kam.data.clip_start = .03
 
@@ -527,7 +569,7 @@ def konec_snimku(t, sneh=None, bez=None, vel=1., D=22.):
         if uvnitr or (p - V(kam.location)).length > 75:
             o.o.hide_render = True
         else:
-            o.set(T(p) @ R4(20 + 9 * i) @ R4(-58 + 4 * (i % 3), "Y"), "jede", t * .55 + i * .37, 3.6)
+            o.set(T(p) @ R4(20 + 9 * i) @ R4(-82 + 5 * (i % 3), "Y"), "stoji", t * .5 + i * .37, 6.)
     if not uvnitr:
         SNEZI.set(t if sneh is None else sneh, kam.location, kam.matrix_world.to_3x3() @ V((0, 0, -1)), bez, D, vel)
 
