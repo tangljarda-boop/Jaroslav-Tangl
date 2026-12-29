@@ -54,19 +54,6 @@ def _oko(q):
 OKO_KDE = {q: _oko(q) for q in (MD, J)}
 
 
-def dopad_(q, x, y, yaw, t, t0, dop, z0=0., **kw):
-    """Pád shora: přiletí s rukama nahoře, ve sněhu podklesne a zvedne se."""
-    u = t - t0
-    z, v = max(0, dop - u) * 8.5, RODINA[q.druh][0] / .942
-    s = kk(u - dop, (-.01, 0.), (.07, 1.), (.42, 0.))
-    d = stuj(q, x, y, yaw, z + z0, boky=(0, .06 * s, -.27 * s * v), **{**dict(bend=6 + 30 * s, kolena=(0, -1, .1)), **kw})
-    if z > 0 or s > .02:
-        n = 1 if z > 0 else s
-        b, _ = prostor(x, y, yaw, z + z0)
-        d["L"], d["R"] = smer(d["L"], b(.46 * v, -.12 * v, 1.35 * v), n), smer(d["R"], b(-.46 * v, -.12 * v, 1.35 * v), n)
-    return d
-
-
 def ctyri(q, x, y, yaw, t, z=ZP, bezi=1., tempo=15., f=0., utira=0., **kw):
     """Na čtyřech jako děti v japonské škole: dlaně na hadru, zadek nahoru, nohy běží."""
     v, a = RODINA[q.druh][0] / .942, t * tempo + f
@@ -166,26 +153,6 @@ def a3(t):
 
 
 KOC_A4 = V((.115, 2.385, KOMODA))                              # Arny sedí vedle sněžítka
-
-
-def slurp(q, t, vst, t0, odkud, C, dol=.46, f=0.):
-    """Vcucnutí do skla: připlave shora, převrátí se hlavou napřed a natáhne se jako nudle."""
-    u = (t - t0) / dol
-    if t < vst or u >= 1:
-        return
-    s, p_ = max(0, u) ** 1.9, kk(t, (vst, 0.), (vst + .30, 1., "o"))
-    A_ = V(odkud) + V((.020 * sin(t, 5, f), 0, .48 * (1 - p_) + .015 * sin(t, 7, f)))
-    M_ = A_.lerp(C, .45) + V((.05 if odkud[0] > .42 else -.05, -.08, .10))
-    P = lambda x: A_.lerp(M_, x).lerp(M_.lerp(C, x), x) + V((.030 * math.sin(9 * x + f) * x, 0, 0)) * (1 - x)
-    d = (P(min(1, s + .03)) - P(s - .001)).normalized()
-    yy = (V((0, 1, 0)) - d * d.y).normalized()                 # obličejem ke kameře
-    cil = Matrix((yy.cross(d), yy, d)).transposed().to_quaternion()
-    o = R4(26 * sin(t, 4, f), 0, 16 * sin(t, 6, f)).to_quaternion().slerp(cil, kk(u, (-.30, 0.), (.25, 1.)))
-    v, st = RODINA[q.druh][0], 1 + 1.5 * min(1, max(0, u) * 1.7)
-    n = .225 * (1 - s) ** .5 + .004
-    X = T(*P(s)) @ o.to_matrix().to_4x4() @ Matrix.Diagonal((n / st ** .4, n / st ** .4, n * st, 1)) @ T(0, 0, -v * (.6 + .5 * min(1, max(0, u) * 2)))
-    r = min(1, max(0, u + .3) * 1.5)
-    zahraj(q, lambda t: {**leti(q, t * 1.5, f), **({} if r < .1 else dict(L=(.12, -.12, 1.95 * v / .942 * r + 1.1 * (1 - r)), R=(-.12, -.12, 1.95 * v / .942 * r + 1.1 * (1 - r)), Ld=(0, 0, 1), Rd=(0, 0, 1))), **tvar(t, None, .2, Udiv=1.4, OboNahoru=1.)}, t, X)
 
 
 def a4(t):
