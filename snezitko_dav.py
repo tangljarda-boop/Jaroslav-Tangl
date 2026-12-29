@@ -1,8 +1,9 @@
 """
 Dav pro filmy „Silvestr ve světě“ zapečený do lehkých sítí ve třech pózách. Uloží postavy/dav_<díl>/dav_<díl>.blend.
 es: sousedi a děti z dřívějších filmů (0 kouká na hodiny s kornoutkem kuliček, 1 jí, 2 jásá), část s párty čepičkou;
-jp: tiché rodiny v kimonech (0 nese lucerničku, 1 má sepjaté ruce, 2 dělá „pšššt!“).
-Spuštění:  DIL=es|jp blender -b --factory-startup -P snezitko_dav.py
+jp: tiché rodiny v kimonech (0 nese lucerničku, 1 má sepjaté ruce, 2 dělá „pšššt!“);
+sk: průvod v kiltech (0–2 tři fáze kroku s pochodní, 3 jásá s pochodní nad hlavou, 4 točí ohnivou koulí), dudák a Viking; mesh["plamen"] = kde hoří.
+Spuštění:  DIL=es|jp|sk blender -b --factory-startup -P snezitko_dav.py
 """
 import os
 import sys
@@ -24,6 +25,19 @@ if DIL == "jp":
     LID = [(n, None if n == "Kubmod_jp" else (.892, .12, .90, .30) if n == "Marmodl_jp" else (.942, .12, .94, .31), None) for n, _ in LV]
     VARIANTY = [v for _, v in LV]
     LAM_, TYC = mat("dav_lampion", "#FF9A4A", .8, 1.7), mat("dav_tycka", "#3A2620", .7)
+TARTANY = {}
+if DIL == "sk":
+    import snezitko_sk_tvary as TV         # noqa: E402 – tartan, pochodeň, dudy, přilba, štít
+    for jm, nit in (("fia", TV.T_FIA), ("zlu", TV.T_ZLU), ("ora", (("#E8702A", 8), ("#17415A", 4), ("#E8702A", 2), ("#F6EFE0", 1), ("#17415A", 4))),
+                    ("tyr", (("#1E9C96", 8), ("#14284F", 4), ("#1E9C96", 2), ("#F3C13A", 1), ("#14284F", 4))), ("cer", TV.T_CER), ("zel", TV.T_ZEL), ("mod", TV.T_MOD), ("sed", (("#8E96AC", 8), ("#2B3350", 5), ("#8E96AC", 2), ("#D01A22", 2), ("#2B3350", 3)))):
+        TARTANY[jm] = TV.tartan("dav_tartan_" + jm, nit)
+    ZRZ, CRN_, SED_, BLO = (("vlasy", "#C2551E"), ("vlasy2", "#D9692A"), ("vlasy_sv", "#E88A3E"), ("vousy", "#B84C1A"), ("oboci", "#8E3A14")), (("vlasy", "#1E1714"), ("vlasy_sv", "#33271F"), ("vousy", "#1E1714"), ("oboci", "#120E0C")), (("vlasy", "#CDCFD6"), ("vousy", "#DADBE0"), ("oboci", "#9A9CA6")), (("vlasy", "#E3BE6A"), ("vousy", "#DDB35A"), ("oboci", "#B58A3A"))
+    LV = [("Jarpos_sk", (("tartan", "cer"), ("svetr", "#1F2233"), ("baret", "#1C1C26"), *CRN_)), ("Marmodl_sk", (("tartan", "fia"), ("vesta", "#3E2463"), ("baret", "#8A4FC4"), *ZRZ)), ("Jarpos_sk", (("tartan", "zel"), ("svetr", "#7A4A2C"), ("baret", "#1C7A4E"), *SED_)), ("Kubmod_sk", (("tartan", "ora"), *ZRZ)),
+          ("Marmodl_sk", (("tartan", "tyr"), ("vesta", "#12465A"), ("baret", "#1E9C96"), *BLO)), ("Jarpos_sk", (("tartan", "zlu"), ("svetr", "#2B2B36"), ("baret", "#F2B62A"), *ZRZ)), ("Jarpos_sk", (("tartan", "sed"), ("svetr", "#5A4632"), *BLO)), ("Kubmod_sk", (("tartan", "zlu"), *CRN_)), ("Marmodl_sk", (("tartan", "cer"), ("vesta", "#6A1420"), ("baret", "#D01A22"), *SED_)),
+          ("Jarpos_sk", (("tartan", "mod"), ("svetr", "#2A3F7A"), ("baret", "#2C66C9"), *BLO))]
+    LID = [(n, None if n == "Kubmod_sk" else (.892, .12, .90, .30) if n == "Marmodl_sk" else (.942, .12, .94, .31), None) for n, _ in LV]
+    VARIANTY = [v for _, v in LV]
+    DUDAK, VIKING = 0, 6
 PB = [mat(f"dav_p{i}", c, .5) for i, c in enumerate(("#D81E3A", "#F2BE45", "#2D6BE0", "#22C7B8", "#FF5C93", "#8E4DE0"))]
 BI, HR = mat("dav_bila", "#FBF8F0", .6), mat("dav_hrozen", "#A8CC48", .2, .1)
 
@@ -60,6 +74,20 @@ def poza_jp(q, p, spol, v, zp):
             c.mute = p == 2
 
 
+def poza_sk(q, p, m, s, v, zp, i):
+    """0–2 krok s pochodní, 3 jásot, 4 ruka nad hlavou s řetězem; dudák má ruce na píšťale."""
+    kr = (.17, 0, -.17)[p] * v if p < 3 else 0
+    spol = dict(hip=(0, 0, m[0] - .012 * (kr != 0)), fL=(s, -kr, m[1] + (.10 * v if p == 1 else 0), 6, 0 if p != 1 else 24), fR=(-s, kr, m[1], -6, 0))
+    if i == DUDAK:
+        return q.poza(**spol, hlava=(0, -2), L=(.055, -.285, 1.215), R=(-.010, -.315, 1.075), Ld=(-.7, -.7, 0), Rd=(.7, -.7, 0), Lp=(-.5, .5, .2), Rp=(.5, .5, .2), pest=(58, 58), Usmev=.1, Udiv=.12, Lpole=(1, .2, -.2), Rpole=(-1, .1, -.5))
+    dr = dict(R=(-.20 * v, -.30 * v, zp * .84), L=(.29 * v, -.10 * v + kr, zp * .58), Rd=(.05, -1, .10), Rp=(1, 0, 0), Ld=(.1, -.2, -1), pest=(20, 84))
+    if p == 3:
+        dr = dict(R=(-.30 * v, -.16 * v, zp * 1.22), L=(.30 * v, -.16 * v, zp * 1.12), Rd=(-.05, -.95, .3), Rp=(1, 0, 0), Ld=(.3, -.1, 1), pest=(70, 84), Lpole=(.9, .1, -.4), Rpole=(-.9, .1, -.4))
+    if p == 4:
+        dr = dict(R=(-.13 * v, -.10 * v, zp * 1.36), L=(.36 * v, -.20 * v, zp * .74), Rd=(0, -.3, 1), Rp=(1, -.3, 0), Ld=(.5, -.6, 0), pest=(20, 88), Rpole=(-.9, .1, -.4), Lpole=(.9, .4, -.4))
+    q.poza(**spol, hlava=(0, -4 - 8 * (p >= 3)), Usmev=.9, Udiv=(.25, .15, .25, .75, .35)[p], OboNahoru=.4, **dr)
+
+
 DAV = []
 for i, (N, m, cep) in enumerate(LID):
     if N not in bpy.data.collections:
@@ -71,9 +99,11 @@ for i, (N, m, cep) in enumerate(LID):
     PREB = {}                                                  # stejný kroj v jiných barvách
     s, v = (.085, .60) if det else (.105, 1.)
     zp = dict(Jarpos_smokink=1.60, Soused_deda=1.53, Sousedka_babicka=1.40).get(N, .985 if det else 1.545)      # výška pusy
-    for p in range(3):
+    for p in range(5 if DIL == "sk" else 3):
         spol = dict(hip=(0, 0, m[0]), fL=(s, 0, m[1], 8, 0), fR=(-s, 0, m[1], -8, 0))
-        if DIL == "jp":
+        if DIL == "sk":
+            poza_sk(q, p, m, s, v, zp, i)
+        elif DIL == "jp":
             poza_jp(q, p, spol, v, zp)
         elif p == 0:
             q.poza(**spol, hlava=(0, -20), L=(.10 * v, -.24 * v, zp * .74), R=(-.12 * v, -.20 * v, zp * .70), Ld=(-.5, -.7, .3), Rd=(.6, -.6, .2), Lp=(-.6, .4, .5), pest=(50, 40), Usmev=.8, Udiv=.35, OboNahoru=.5)
@@ -84,13 +114,28 @@ for i, (N, m, cep) in enumerate(LID):
         bpy.context.view_layer.update()
         dg, L = bpy.context.evaluated_depsgraph_get(), []
         for o in casti:
+            if DIL == "sk" and i == VIKING and "_klobouk" in o.name:
+                continue
             e = o.evaluated_get(dg)
             me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=False, depsgraph=dg)
             me.transform(o.matrix_world)
             n = bpy.data.objects.new("cast", me)
             sc.collection.objects.link(n)
             L.append(n)
-        d = Obj("doplnky")
+        d, plamen = Obj("doplnky"), None
+        if DIL == "sk":
+            if i == DUDAK:
+                TV.dudy(d, TARTANY["cer"])
+            elif p == 4:
+                plamen = V(q.dlan(".R")) + V((0, 0, .03))
+            else:
+                c = V(q.dlan(".R"))
+                plamen = TV.pochoden(d, c - V((0, 0, .24 * v)), c + V((0, -.03, .46 * v)), v)
+            if i == VIKING:
+                H = Matrix.Translation(q.pos["head"]) @ q.G["head"].to_4x4() @ Matrix.Translation(-q.hd["head"])
+                TV.prilba(d, H @ Matrix.Translation((0, .012, 1.795)), 1., False)
+                TV.stit(d, V(q.dlan(".L")) + V((.02, -.07, .06)))
+                TV.kozich(d)
         if cep:
             M = T_(q.pos["head"]) @ q.G["head"].to_4x4() @ T_(-q.hd["head"]) if False else Matrix.Translation(q.pos["head"]) @ q.G["head"].to_4x4() @ Matrix.Translation(-q.hd["head"])
             top = max(v.co.z for o in casti for v in o.data.vertices)
@@ -113,9 +158,16 @@ for i, (N, m, cep) in enumerate(LID):
         bpy.ops.object.join()
         a = bpy.context.view_layer.objects.active
         a.name = a.data.name = f"dav_{i}_{p}"
+        if plamen:
+            a.data["plamen"] = tuple(plamen)
         for sl in a.material_slots:
             nm = sl.material.name.split(".")[0] if sl.material else ""
             for c, h in VARIANTY[i]:
+                if c == "tartan":
+                    if nm.endswith("_tartan"):
+                        sl.material = TARTANY[h]
+                        break
+                    continue
                 if nm.endswith("_" + c) or nm.startswith(c + "_"):
                     if sl.material not in PREB:
                         PREB[sl.material] = sl.material.copy()
@@ -133,15 +185,16 @@ if "--" in sys.argv:                                           # zkušební řad
     for c in [x for x in bpy.data.collections if x.name in [l[0] for l in LID]]:
         for o in c.objects:
             o.hide_render = True
+    P_ = 5 if DIL == "sk" else 3
     for j, o in enumerate(DAV):
-        o.location = ((j // 3 - 4.5) * .82, 0, 2 * 1.0 - (j % 3) * 2.35)
+        o.location = ((j // P_ - 4.5) * (1.05 if DIL == "sk" else .82), 0, (2 if P_ == 3 else 4.6) - (j % P_) * 2.35)
     W = bpy.data.worlds.new("w")
     sc.world, W.use_nodes = W, True
     bg = next(n for n in W.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs[0].default_value, bg.inputs[1].default_value = srgb("#C9D3E6"), .9
     lampa("S", "SUN", (0, 0, 0), (-.5, .8, -.8), 2.4, "#FFE2C0", angle=.1)
     r.resolution_x, r.resolution_y, r.resolution_percentage, sc.cycles.samples = 1300, 1130, 100, 8
-    kam.data.type, kam.data.ortho_scale = "ORTHO", 7.6
+    kam.data.type, kam.data.ortho_scale = "ORTHO", 7.6 if DIL != "sk" else 12.4
     kam.location, kam.rotation_euler = (0, -9, .75), (rad(90), 0, 0)
     r.filepath = sys.argv[-1]
     bpy.ops.render.render(write_still=True)

@@ -60,7 +60,7 @@ def hlasy(c, D, vysky, velka={}, upravy={}):
         for j, (a_, b_, s) in enumerate(v["slova"]):
             y = next(vysky[n] for n, od, do in c.ZABERY if od <= z + a_ < do)
             fs = f"\\fs{velka[i, j]}" if (i, j) in velka else ""
-            r.append([a_, b_, f"{{\\pos(540,{y}){fs}{BARVY[c.VETY[i][0]]}}}{c.pravopis(s)}"])
+            r.append([a_, b_, f"{{\\pos(540,{y}){fs}{BARVY[c.VETY[i][0]]}}}{getattr(c, 'pravopis', str)(s)}"])
         slova.append(r)
     json.dump(slova, open(os.path.join(ven, "slova.json"), "w"))
     return ven, zisky
