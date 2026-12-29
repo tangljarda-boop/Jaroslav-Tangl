@@ -321,10 +321,16 @@ def a1(t):
     f["OboNahoru"] += .5 * leknuti
     vlasy(lambda t: {**p(t), **f}, t)
     i = 0 if t < .42 else 1 if t < 1.42 else 2                  # tlapka: na skleničku, dotlačit, zpátky
-    dot = [k(t, (-.6, 0.), (-.30, 0.), (T_[0], 1., "i"), (.10, 1.), (.40, 0.)), k(t, (.42, -1.), (.66, 0.), (.74, 0.), (T_[1], 1., "i"), (1.12, 1.), (1.40, -1.)), k(t, (1.42, -1.), (1.62, 0.), (1.72, 0.), (T_[2], 1.), (2.6, 1.))][i]
-    x = X[i] - (-1.68)
+    dot = [k(t, (-.6, 0.), (-.30, 0.), (T_[0], 1., "i"), (.10, 1.), (.40, -1.)), k(t, (.42, -1.), (.66, 0.), (.74, 0.), (T_[1], 1., "i"), (1.12, 1.), (1.40, -1.)), k(t, (1.42, -1.), (1.62, 0.), (1.72, 0.), (T_[2], 1.), (2.6, 1.))][i]
     zd = max(0, -dot)
-    tl = {"P.R" if i < 2 else "P.L": (x, -.155 - .085 * max(0, dot) + .03 * zd, .055 + .05 * zd, -12)}
+    sah = V(((float(k(t, (.24, X[0]), (.58, X[1]))) if i < 2 else X[2]) + 1.68, -.155 - .085 * max(0, dot) + .03 * zd, .055 + .05 * zd))
+    if i < 2:
+        tl = {"P.R": (*sah, -12)}
+    else:                                                       # pravou položí, levou zvedne
+        vym = float(k(t, (1.42, 0.), (1.60, 1.)))
+        tl = {"P.L": (*V((.05, -.11, 0)).lerp(sah, vym), -12 * vym)}
+        if vym < 1:
+            tl["P.R"] = (*V((X[1] + 1.68, -.125, .105)).lerp(V((-.05, -.11, 0)), vym), 12 * (vym - 1))
     arny(t, (-1.68, YA, DES), 0, tlapky=tl, krk=(0, 2, 0), hl=(float(k(t, (.0, 0.), (.45, 0.), (.6, -10.), (.8, 0.), (1.45, 0.), (1.58, 9.), (1.75, 0.))), 0, 4 * math.sin(t * 2)), Privrene=.42, Usmev=.25, Zornice=.35, Mrk=puls(t, 1.52, .09, .05, .12), mavni=(11, t * 3.2))
     for j, n in enumerate(("sklenice0", "sklenice1", "vaza")):
         if t < T_[j]:
@@ -385,22 +391,22 @@ def a2(t):
     scena((J, K, A), ("micek",), ("stolek", "lampy"))
     X = 2.14
     vybeh = k(u, (1.05, 0.), (1.55, 1., "i"))
-    vrat = k(u, (1.72, 0.), (2.08, 1., "o"))
+    vrat = k(u, (1.66, 0.), (2.08, 1., "o"))
     def stoji(u):
         hod, cekani, dr = k(u, (-.1, .15), (.12, 1., "o")), w(t, S(1) + .55), k(u, (.88, 0.), (1.05, 1., "i"))
         d = stuj(J, X, .28, -34, bend=14 + 10 * hod + 6 * cekani + 46 * dr, twist=-24 + 44 * hod, hlava=(-6, 10 - 40 * dr), R=smer((-.16 - .10 * hod, .10 - .72 * hod, 1.62 - .30 * hod - .10 * cekani), (-.22, -.62, .30), dr), Rd=(.1, -.8, .4 - .5 * hod - .4 * dr), L=smer((.30, .02, 1.02), (.22, -.62, .30), dr), Lpole=(.9, .4, -.3), pest=(20, 40 - 30 * hod), kolena=(0, -1, .1))
         boky(d, -.16 - .24 * dr)
-        hraj(J, {**d, **tvar(t, None, .8, Udiv=.45 * (1 - cekani), OboNahoru=.7)})
+        return {**d, **tvar(t, None, .8, Udiv=.45 * (1 - cekani), OboNahoru=.7)}
+    def v_dlani(d):
+        hraj(J, d)
         return V(ruka(J, "R")) + V((0, -.03, .04))
-    A0 = stoji(.12)                                            # odkud míček vyletí
-    if u < 1.05 or vybeh < .02:
-        dlan_ = stoji(u)
-    elif u < 1.72:
-        hraj(J, {**ctyri(J, X - 2.4 * vybeh, .30 - .15 * vybeh, -90, u * 24), "hlava": (0, -50), **tvar(t, None, .9)})
+    A0 = v_dlani(stoji(.12))                                   # odkud míček vyletí
+    if u < 1.66:                                               # z podřepu plynule přepadne na všechny čtyři a vyběhne
+        dlan_ = v_dlani(smes(stoji(u), {**ctyri(J, X - 2.4 * vybeh, .30 - .15 * vybeh, -90, u * 24), "hlava": (0, -50), **tvar(t, None, .9)}, float(k(u, (.98, 0.), (1.24, 1.)))))
     else:
         mava = math.sin(t * 15) * (u > 2.05)
         po, s = float(k(u, (2.02, 0.), (2.36, 1.))), math.sin(min(u, 2.08) * 22)      # psí poklona: hruď ke koberci, zadek nahoře
-        d = ctyri(J, .82 + .36 * vrat, .10, 26, hlava=(12 + 4 * mava * (1 - po), -56 - 44 * po), twist=3 * mava, side=3 * mava, tilt=-10 * vrat, pitch=66 + 59 * po, pest=(14, 14),
+        d = ctyri(J, .45 + .73 * vrat, .10, 26, hlava=(12 + 4 * mava * (1 - po), -56 - 44 * po), twist=3 * mava, side=3 * mava, tilt=-10 * vrat, pitch=66 + 59 * po, pest=(14, 14),
                   L=(.20 - .18 * po, -(.56 + .10 * s) * (1 - po) - .74 * po, .07 + .06 * max(0, s) * (1 - po)), R=(-.20 - .06 * po, -(.56 - .10 * s) * (1 - po) - .72 * po, .07 + .06 * max(0, -s) * (1 - po)),
                   Lpole=(.5 - .1 * po, .8, -.3 * po), Rpole=(-.5 - .3 * po, .8 - .4 * po, 0))
         d["hip"] = (*d["hip"][:2], .50 - .04 * po)
@@ -408,7 +414,7 @@ def a2(t):
     hraj(K, {**sed_gauc(K, 1.30, t, L=(1.36, 1.05, SED + .20), R=(1.24, 1.05, SED + .20), Ld=(-.9, -.3, .1), Rd=(.9, -.3, .1)), **smich(t)})
     if u < .12:
         VECI["micek"].matrix_world = T(dlan_)
-    elif u < 1.72:
+    elif u < 1.66:
         VECI["micek"].matrix_world = T(oblouk(u, .12, .66, A0, (-.1, -.95, .06)) if u < .66 else V((-.4, -1, .06)))
     else:
         VECI["micek"].matrix_world = T(J.bod("head", (0, -.17, 1.58)))
