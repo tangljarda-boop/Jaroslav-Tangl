@@ -399,7 +399,11 @@ def a2(t):
         hraj(J, {**ctyri(J, X - 2.4 * vybeh, .30 - .15 * vybeh, -90, u * 24), "hlava": (0, -50), **tvar(t, None, .9)})
     else:
         mava = math.sin(t * 15) * (u > 2.05)
-        d = ctyri(J, .82 + .36 * vrat, .10, 26, u * 22 * (vrat < 1), hlava=(12 + 4 * mava, -56), twist=3 * mava, side=3 * mava, tilt=-10 * vrat)
+        po, s = float(k(u, (2.02, 0.), (2.34, 1., "o"))), math.sin(min(u, 2.08) * 22)      # psí poklona: hruď ke koberci, zadek nahoře
+        d = ctyri(J, .82 + .36 * vrat, .10, 26, hlava=(12 + 4 * mava * (1 - po), -56 - 44 * po), twist=3 * mava, side=3 * mava, tilt=-10 * vrat, pitch=66 + 59 * po, pest=(14, 14),
+                  L=(.20 - .18 * po, -(.56 + .10 * s) * (1 - po) - .74 * po, .07 + .06 * max(0, s) * (1 - po)), R=(-.20 - .06 * po, -(.56 - .10 * s) * (1 - po) - .72 * po, .07 + .06 * max(0, -s) * (1 - po)),
+                  Lpole=(.5 - .1 * po, .8, -.3 * po), Rpole=(-.5 - .3 * po, .8 - .4 * po, 0))
+        d["hip"] = (*d["hip"][:2], .50 - .04 * po)
         hraj(J, {**d, **tvar(t, None, 1., Udiv=.75, OboNahoru=.8, PohledL=.6)})
     hraj(K, {**sed_gauc(K, 1.30, t, L=(1.36, 1.05, SED + .20), R=(1.24, 1.05, SED + .20), Ld=(-.9, -.3, .1), Rd=(.9, -.3, .1)), **smich(t)})
     if u < .12:
@@ -408,12 +412,14 @@ def a2(t):
         VECI["micek"].matrix_world = T(oblouk(u, .12, .66, A0, (-.1, -.95, .06)) if u < .66 else V((-.4, -1, .06)))
     else:
         VECI["micek"].matrix_world = T(J.bod("head", (0, -.17, 1.58)))
-    y_ = float(k(u, (-.1, 24.), (.12, 22.), (.52, -40.), (.80, -40.), (1.0, 0.), (1.32, 0.), (1.45, 14.), (1.62, -30.), (1.95, -34.)))
-    pac = k(u, (2.08, 0.), (2.24, 1.), (2.9, 1.))
-    klep = abs(math.sin((u - 2.24) * 13)) * (u > 2.24)
+    y_ = float(k(u, (-.1, 24.), (.12, 22.), (.52, -40.), (.80, -40.), (1.0, 0.), (1.32, 0.), (1.45, 14.), (1.62, -30.), (1.95, -34.), (3.0, -34.), (3.2, 0.)))        # nakonec spiklenecky na diváka
+    pac = float(k(u, (2.26, 0.), (2.46, 1.)))
+    klep = abs(math.sin((u - 2.46) * 11)) * (u > 2.46)
+    hlad = V((-.05, -.11, 0)).lerp(J.bod("head", (.075, -.07, 1.87)) - V((XR, YR, .012)), pac) + V((0, 0, .06 * math.sin(math.pi * pac) + .05 * klep))
     arny(t, (XR, YR, .012), 0, krk=(y_ * .45, -4 - 8 * w(u, 1.72), 0), hl=(y_ * .55, 0, 0), PohledP=max(0, -y_ / 40) * .8, PohledL=max(0, y_ / 40) * .8, Privrene=.38, Usmev=.15 + .5 * pac, Mrk=puls(u, 1.08, .10, .07, .14), Zornice=.3,
-         tlapky={"P.R": (-.05 - .20 * pac, -.11 - .10 * pac, .50 * pac - .05 * klep * pac, -20 * pac)} if pac > .01 else None)
-    kamera((XR - .13, -2.62 + .05 * u, .66), (XR - .11, 0, .56), 45, roll=k(u, (0, 0.), (3, 1.)))
+         tlapky={"P.R": (*hlad, -20 * pac)} if pac > .01 else None)
+    bl = float(k(u, (2.1, 0.), (3.9, 1., "o")))                  # pomalý nájezd na „hodného pejska“
+    kamera((XR - .13 - .08 * bl, -2.62 + .05 * u + .40 * bl, .66 - .06 * bl), (XR - .11 - .08 * bl, 0, .56 - .12 * bl), 45, roll=k(u, (0, 0.), (3, 1.)))
     svetla(1.2, 1.1)
 
 
