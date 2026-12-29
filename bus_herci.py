@@ -57,6 +57,8 @@ class Pepa(_Pepa):
         sesij(self.body)
         self.casti = [self.body, O["Pepamodl_obrys"]]
         O["Pepamodl_bunda"].hide_render = O["Pepamodl_bunda"].hide_viewport = True
+        ruce = self.body.material_slots["pepa_rukavice"]       # řidič má holé ruce, oranžové rukavice nechal na letišti
+        ruce.material = self.body.material_slots["kuze"].material
         self.priprav(self.body)
 
 
@@ -557,6 +559,7 @@ def uklid(kde="ulice", kolem=(0, 0, 0), mlha=58., svetla=("neon", "vyloha", "zas
     for o in VYPLN:
         o.data.energy = 0
     VYPLN[1].light_linking.receiver_collection = None
+    bpy.data.objects["Svitani"].hide_render = False
     KAPKY.set([], []), OBL.clear()
     kam.data.clip_start = .03
 

@@ -330,7 +330,8 @@ ARNY_S = (.525, RADA(3.42) - .17)
 
 def uvnitr(t, M_):
     """Rozsvícený vnitřek autobusu: měkké světlo ze zářivek."""
-    vypln(M_ @ V((.0, -1.9, 2.55)), M_ @ V((.6, -.6, 1.6)), 20, "#FFF0D8", 1.1)
+    vypln(M_ @ V((.0, -1.9, 2.30)), M_ @ V((.6, -.6, 1.7)), 30, "#FFF0D8", 1.1)
+    bpy.data.objects["Svitani"].hide_render = True             # nízké slunce by oknem pálilo jen na půlku obličeje
 
 
 def b3(t):
