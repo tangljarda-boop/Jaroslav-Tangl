@@ -586,10 +586,10 @@ def c2(t):
         ot = k(u, (.75, 0.), (1.15, 1.))
         h = .5 + .5 * math.sin(u * 7.5)
         hx, hz = .54 - .010 - .05 * h, ZSK + .575 - .020 * h
-        d = stuj(M, .03, 1.56, 62, bend=5, hlava=(4 - 74 * ot, 6 - 8 * ot), tilt=-6 + 12 * ot, pest=(14, 10))
+        d = stuj(M, .03, 1.56, 62, bend=5, hlava=(-33 - 37 * ot, 6 - 8 * ot), tilt=-6 + 12 * ot, pest=(14, 10))
         d["L"], d["Ld"], d["Lp"], d["Lpole"] = (hx - .13, 1.80, hz + .055), (.9, .15, -.28), (.1, -.1, -1), (-.2, .4, -.8)
         return d
-    f = tvar(t, usm=.8, PohledL=.3 * (1 - w(u, .9)))
+    f = tvar(t, usm=.8, PohledL=.9 * (1 - w(u, .85)))              # na kocoura kouká hlavně očima, z profilu by čouhalo obočí
     vlasy(lambda t: {**p(t), **f}, t)
     h = .5 + .5 * math.sin(u * 7.5)
     arny(t, (XSK, YSK, ZSK), 0, krk=(-3, -4 + 3 * h * (1 - zlo), 0), hl=(0, 2 - 5 * zlo, 4 - 4 * zlo), Mrk=1. - zlo, Usmev=.95, Privrene=.75 * zlo, Zornice=.1, usi=8 * h * (1 - zlo) + 10 * zlo, OboNahoru=0, mavni=(5, t * 2))
