@@ -177,7 +177,7 @@ def kotata(t, kdo=(0, 1, 2, 3), y=.40, z=.345, pohled=None, posun=0.):
         vlast(K, snih=0, snura=0, odstin=q["odstin"], zornice=.85)
         mr = 1. if (t * .55 + i * .27) % 1 > .95 else 0.
         K.poza((q["x"] + posun * (1 if q["x"] > 0 else -1), y + .03 * (i % 2), z), -8 * (1 if q["x"] > 0 else -1), mer=q["mer"], hlava_mer=1.28,
-               **{**SED, "hl": (10 * sin(t * .9 + f), -4 + 5 * sin(t * 1.3 + f), 9 * sin(t * .7 + f)), **({"look": pohled} if pohled else {}), "ocas_b": (55, 24 + 6 * sin(t * 2 + f)), "usi": (6 + 5 * sin(t * 2.2 + f), 2)}, vicka=mr, tlama=.30 * max(0, sin(t * 1.9 + f) - .55))
+               **{**SED, "hl": (10 * sin(t * .9 + f), -4 + 5 * sin(t * 1.3 + f), 9 * sin(t * .7 + f)), **({"look": pohled(i) if callable(pohled) else pohled} if pohled else {}), "ocas_b": (55, 24 + 6 * sin(t * 2 + f)), "usi": (6 + 5 * sin(t * 2.2 + f), 2)}, vicka=mr, tlama=.30 * max(0, sin(t * 1.9 + f) - .55))
 
 
 def malicky(t, x=0., y=.36, z=.345, mer=.52, **kw):
@@ -282,7 +282,14 @@ def z_rada2(t, u, d):
     nalada("slunce")
     stin(-.9)
     ot = ease(min(1, max(0, u - .25) / .45))                   # Arny to pozná první, muži se ohlédnou po něm
-    rada(.72 * 2.9, look=lambda i: (.2 + .5 * i, -4.0 + 1.2 * i, 1.6) if ot < .5 else (3.2, 9 + 3 * i, 5.0), Udiv=.9 * ot)
+
+    def hlavy(i):                                              # plynule přes rameno, jeden po druhém
+        x, y = RADA_XY[i][0], RADA_XY[i][1] - .72 * 2.9
+        o = ease(min(1, max(0, u - .20 - .04 * i) / .36))
+        a, b = V((.2 + .5 * i - x, -4.0 + 1.2 * i - y)), V((3.2 - x, 9 + 3 * i - y))
+        w, r_ = math.atan2(a.x, -a.y) * (1 - o) + rad(84) * o, a.length * (1 - o) + b.length * o
+        return x + r_ * math.sin(w), y - r_ * math.cos(w), 1.6 + 3.4 * o
+    rada(.72 * 2.9, look=hlavy, Udiv=.9 * ot)
     A.poza((-.40, .10, zem_s(-.40, .10)), 168 - 8 * sin(u * 3), mer=AM, **{**STOJI, "look": (1.2, 38, 13), "usi": (-4, -6), "ocas": (50 + 5 * sin(t * 9), 20), "tlama": .35})
     vlast(A, snih=.10)
     svit("doplnek", (-.9, -3.6, .7), (.5, 3, 1.5), 170, "#FFE8CC", 1.4)
@@ -353,7 +360,7 @@ def z_tma2(t, u, d):
     rez_scena(t, u, .10)
     A.poza(videt=False), OD.set()
     sv = ease(max(0, min(1, (u - 1.15) / .7)))
-    tma(t, 1.7 + 4.9 * sv, "#7FB2FF" if sv < .05 else "#CFE3FF")
+    tma(t, 1.7 + 4.9 * sv, "#%02X%02X%02X" % tuple(round(a + (b - a) * min(1, 3 * sv)) for a, b in ((127, 207), (178, 227), (255, 255))))
     k_ = ease(min(1, u / .75))
     pan_v_rezu(t, klob=(-.13 + .10 * k_, .13 + .05 * k_, -.49 - .05 * k_), osa=(-.30 + .75 * k_, -.10, .95), L=(.17 - .02 * k_, .03 - .05 * k_, -.49 - .33 * k_), Ld=(-.55, .10, .62 - 1.0 * k_), pohled=(6, 8 * k_), Smutek=.9, Pusa=.10, Koutky=.5,
                Mrk=min(1, max(0, (u - .30) / .75)) * (1 - .75 * sv), tilt=-10 - 10 * k_)
@@ -616,17 +623,22 @@ def z_socha(t, u, d):
 
 # ============================================================================ konec: ten nejmenší
 def z_stodola2(t, u, d):
+    """Pán si prohlédne velká koťata a pak zvedne to nejmenší."""
     zapni("stodola")
     stodola_svetla()
     v = ease(min(1, max(0, u - .85) / .30))                    # ruce sjedou, chytí a zvednou
     w = ease(min(1, max(0, u - 1.18) / .62))
     z = .345 + .40 * w
-    kotata(t, (0, 1, 2, 3), pohled=None if u < .85 else (0, -.5, .75 + .5 * w), posun=-.02)
+    kotata(t, (0, 1, 2, 3), pohled=lambda i: k(u, (.62, (.5 * sin(t * 1.1 + i * 1.7), -2.6, .80 + .12 * sin(t * 1.5 + i))), (1.05, (0, -.5, .75 + .5 * w))), posun=-.02)
     malicky(t, z=z, look=(.04 * sin(t * 2), -2, .9 + .5 * w), tlama=.15 + .3 * w, **({} if w < .02 else dict(nohy={"P.L": (.060, -.150, -.03, 40), "P.R": (-.060, -.150, -.03, 40), "Z.L": (.060, -.020, -.10, 50), "Z.R": (-.060, -.020, -.10, 50)}, ocas=(-60, 6))))
-    if u > .82:
-        for_ = .125 + .20 * (1 - v)
-        PAN.poza(hip=(.0, 1.12, .60 + .06 * w), yaw=0, bend=30 - 16 * w, look=(0, .30, z + .1), L=(for_ + .03, .47, z + .15), R=(-for_ - .03, .47, z + .15), Ld=(-.45, -.85, .05), Rd=(.45, -.85, .05), Lp=(-.9, .2, .0), Rp=(.9, .2, .0), pest=(22, 22), fL=(.14, 1.5, .1, 0, 0), fR=(-.14, 1.5, .1, 0, 0), cepice=False, snih=0, Usmev=.9)
-    kamera((.03 * sin(u), -1.62 + .02 * u, .82 + .12 * w), (.0, .36, .62 + .20 * w), 33 + 3 * w)
+    leva, prava = (-.32, .30, .62), (.32, .30, .62)
+    ruce = {}
+    for j, sg in (("L", 1), ("R", -1)):
+        ruce[j] = k(v, (0., (sg * .30, .84, .62)), (.5, (sg * .24, .66, .66)), (1., (sg * .155, .47, z + .15)))
+        ruce[j + "d"] = k(v, (0., (-sg * .2, -.9, -.2)), (1., (-sg * .45, -.85, .05)))
+        ruce[j + "p"] = k(v, (0., (0., -.1, -1.)), (1., (-sg * .9, .2, .0)))
+    PAN.poza(hip=(.0, 1.12, .60 + .06 * w), yaw=0, bend=26 + 4 * v - 16 * w, look=k(u, (.10, leva), (.34, prava), (.52, prava), (.76, (0, .30, z + .1))), tilt=k(u, (.10, 7.), (.34, -7.), (.52, -7.), (.76, 0.)), **ruce, pest=(22, 22), fL=(.14, 1.5, .1, 0, 0), fR=(-.14, 1.5, .1, 0, 0), cepice=False, snih=0, Usmev=.9)
+    kamera((.03 * sin(u), -1.62 + .02 * u, .82 + .12 * w), (.0, .36, .66 + .16 * w), 38 - 2 * w)
 
 
 def z_smich(t, u, d):
