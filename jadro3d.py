@@ -18,8 +18,9 @@ def nacti(N):
     with bpy.data.libraries.load(f"{HERE}/postavy/{N.lower()}/{N.lower()}.blend") as (a, b):
         b.collections = [N]
     sc.collection.children.link(bpy.data.collections[N])
-    if bpy.data.objects[N].type == "MESH":                         # vozidla mají v čele prázdný objekt
-        sesij(bpy.data.objects[N])
+    o = bpy.data.objects.get(N)
+    if o and o.type == "MESH":                                     # vozidla mají v čele prázdný objekt, holub žádný
+        sesij(o)
 
 
 def sesij(o):

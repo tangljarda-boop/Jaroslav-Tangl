@@ -83,7 +83,7 @@ def Marmodl_es():
     for w in (-.5, 2.4):
         d = A * math.cos(w) + B * math.sin(w)
         s.prsten([[c, c + d * .07 + X * .008, c + d * .115, c + d * .07 - X * .012]], LI, "head", c + d * .06)
-    H_ = lambda r_, w, y: V((r_ * math.sin(w), y + .10 * (r_ * math.cos(w)), 1.775 + r_ * 1.06 * math.cos(w)))      # peineta: zlatý hřeben za temenem
+    H_ = lambda r_, w, y: V((r_ * math.sin(w), y + .10 * (r_ * math.cos(w)), 1.732 + r_ * 1.06 * math.cos(w)))      # peineta: zlatý hřeben za temenem
     plat(s, [H_(.150 if i % 2 else .166, math.radians(-82 + 164 * i / 16), .078) for i in range(17)][::-1], ZL, "head", .014)
     for i in range(6):
         w = math.radians(-65 + 26 * i)

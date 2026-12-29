@@ -514,11 +514,11 @@ class Dav:
             sc.collection.objects.link(o)
             self.L.append((mest("dav", o, mini=False), V((x, y, 0)), j, 180 + q.uniform(-14, 14), q.random(), 1.))
 
-    def set(self, t, jen=None, M_=I4, zpet=False):
-        """jen(x, y) = koho ukázat; zpet = i lidé hned za rodinou; M_ = naklonění světa."""
+    def set(self, t, jen=None, M_=I4, zpet=False, na=None, let=0., poza=None, kam=None):
+        """jen(x, y) = koho ukázat; zpet = i lidé hned za rodinou; na = všichni koukají na bod; kam = kamera (kdo by stál těsně u ní, není); let = beztíže; poza = všem stejná; M_ = naklonění světa."""
         uder = [t - z for z in UDER if 0 <= t - z < 3.]
         for i, (o, p, j, yaw, f, v) in enumerate(self.L):
-            if jen and not jen(p.x, p.y) or i >= self.n and not zpet:
+            if jen and not jen(p.x, p.y) or i >= self.n and not zpet or kam and math.hypot(p.x - kam[0], p.y - kam[1]) < 1.9:
                 o.hide_render = True
                 continue
             if t < UDER[0]:
@@ -528,10 +528,14 @@ class Dav:
                 poz, z = (1, .035 * math.sin(math.pi * min(1, max(0, u) / .3))) if .02 < u < .75 + .5 * f else (0, .02 * abs(math.sin(t * 4 + f * 9)))
             else:
                 poz, z = 2, .26 * abs(math.sin(t * 5.2 + f * 6))
+            if poza is not None:
+                poz, z = poza, z * (poza == 2)
+            if na:
+                yaw = math.degrees(math.atan2(na[0] - p.x, p.y - na[1]))
             me = DAV_M[j, poz]
             if o.data != me:
                 o.data = me
-            o.matrix_world = M_ @ T(p.x, p.y, z) @ R4(yaw + 5 * math.sin(t * 1.3 + f * 9)) @ Z4(v)
+            o.matrix_world = M_ @ T(p.x, p.y, z + let * (.5 + 4.5 * f)) @ R4(yaw + 5 * math.sin(t * 1.3 + f * 9), 70 * let * math.sin(f * 30 + t * .8), 70 * let * math.cos(f * 23 + t * .7)) @ Z4(v)
 
 
 DAV = Dav() if DAV_M else None
@@ -559,23 +563,27 @@ x_.inputs[0].default_value = .16
 nt_.links.new(t_.outputs[0], x_.inputs[1]), nt_.links.new(b_.outputs[0], x_.inputs[2]), nt_.links.new(x_.outputs[0], o_.inputs[0])
 
 
+OTOC = None                                                    # uzel, kterým se pokoj za sklem točí (když sněžítko padá)
+
+
 def obloha():
     """Nad městem je vidět rozmazaný obrovský pokoj, nahoře půlnoční modř."""
+    global OTOC
     w_ = bpy.data.worlds.new("Svet_mesto")
     w_.use_nodes = True
     nt = w_.node_tree
     bg, out = next(n for n in nt.nodes if n.type == "BACKGROUND"), next(n for n in nt.nodes if n.type == "OUTPUT_WORLD")
     N = lambda t: nt.nodes.new("ShaderNode" + t)
     tc, mp, im, mx, lp, b2, ms, hs = N("TexCoord"), N("Mapping"), N("TexEnvironment"), N("Mix"), N("LightPath"), N("Background"), N("MixShader"), N("HueSaturation")
-    mp.inputs["Rotation"].default_value = (0, 0, rad(-50))
-    mx.data_type, mx.inputs[0].default_value = "RGBA", .52
+    OTOC = mp
+    mx.data_type, mx.inputs[0].default_value = "RGBA", .62
     im.image = bpy.data.images.load(PANO, check_existing=True)
     mx.inputs[7].default_value = srgb("#16297A")
     hs.inputs["Saturation"].default_value = 1.15
     L_ = nt.links.new
     L_(tc.outputs["Generated"], mp.inputs[0]), L_(mp.outputs[0], im.inputs[0]), L_(im.outputs[0], hs.inputs["Color"]), L_(hs.outputs[0], mx.inputs[6]), L_(mx.outputs[2], bg.inputs[0])
-    bg.inputs[1].default_value = 1.0
-    b2.inputs[0].default_value, b2.inputs[1].default_value = srgb("#4E5FA8"), .55      # rozptýlené světlo scény
+    bg.inputs[1].default_value = 1.25
+    b2.inputs[0].default_value, b2.inputs[1].default_value = srgb("#5E6FBC"), .85      # rozptýlené světlo scény
     L_(lp.outputs["Is Camera Ray"], ms.inputs[0]), L_(b2.outputs[0], ms.inputs[1]), L_(bg.outputs[0], ms.inputs[2]), L_(ms.outputs[0], out.inputs[0])
     w_.light_settings.distance = 2.5
     return w_
@@ -600,7 +608,7 @@ class Snih:
         a = 2 * np.pi * B[:, 0] + (.05 + .9 * vir) * t * (.5 + B[:, 3])
         r_ = 15 * np.sqrt(B[:, 1])
         P = np.stack([r_ * np.cos(a) + .3 * np.sin(t * .9 + B[:, 3] * 40), r_ * np.sin(a) + .3 * np.sin(t * .8 + B[:, 4] * 40), (B[:, 2] * 17 - (.8 - nahoru) * t * (.7 + .5 * B[:, 5])) % 17], 1)
-        s = (.018 + .022 * B[:, 5]) * (np.linalg.norm(P - c, axis=1) > 2.0) * (P[:, 0] ** 2 + P[:, 1] ** 2 + (P[:, 2] - Z_KUP) ** 2 < 16.6 ** 2)
+        s = (.018 + .022 * B[:, 5]) * np.clip(np.linalg.norm(P - c, axis=1) / 5 - .24, 0, 1) * (P[:, 0] ** 2 + P[:, 1] ** 2 + (P[:, 2] - Z_KUP) ** 2 < 16.6 ** 2)
         self.v.set(P, s)
 
 
@@ -609,9 +617,11 @@ SNIH_M = Snih()
 SV = lambda jm, druh, kde, cil, e, c, **kw: (lambda o: SV_MESTA.update({o: e}) or o)(lampa(jm, druh, kde, cil, 0, c, **kw))
 for s_ in (-1, 1):                                             # zlaté nasvícení průčelí zdola a věže
     SV(f"Es_fas{s_}", "AREA", (s_ * 5.6, 3.6, .5), (s_ * 4.2, 8.3, 5.0), 620, "#FFB45E", size=1.6)
-SV("Es_vez", "SPOT", (0, 2.2, 7.2), (0, 9.3, 12.4), 900, "#FFC67E", spot_size=rad(56), spot_blend=.5, shadow_soft_size=.4)
+SV("Es_vez", "SPOT", (0, 2.2, 7.2), (0, 9.3, 12.4), 1400, "#FFC67E", spot_size=rad(56), spot_blend=.5, shadow_soft_size=.4)
 SV("Es_mesic", "SUN", (0, 0, 20), (3.5, 5.5, 0), .55, "#7F9BFF", angle=.25)
 SV("Es_kruh", "AREA", (0, -1.5, 7.2), (0, -1.5, 0), 420, "#FFCB8A", size=6.5)
+SV("Es_celo", "AREA", (0, 6.6, 5.6), (0, -5, .8), 900, "#FFBE74", size=5.)      # záře průčelí na tváře davu
+SV("Es_jih", "AREA", (0, -9.5, 5.2), (0, -6.5, 0), 260, "#FFC98C", size=5.)
 for i_, (x_, y_) in enumerate(SVETLA_LUC[2:4]):
     SV(f"Es_luc{i_}", "POINT", (x_, y_, 3.9), (0, 0, 0), 120, "#FFC27A", shadow_soft_size=.3)
 for o_ in SV_MESTA:
@@ -620,7 +630,7 @@ for o_ in SV_MESTA:
 
 for m_ in {m for o in LIDE[A] for m in o.data.materials if m}:      # obří kocour za sklem je v oparu
     D.mlz(m_)
-VLNA = mest("vlna", rot(Obj("Vlna"), [(.93, 0), (1., .03), (1., -.03), (.93, 0)], D.sm("es_vlna", "#DDF0FF", em=2.2, mlh=False), 40), stin=False, mini=False)
+VLNA = mest("vlna", rot(Obj("Vlna"), [(.965, 0), (1., .02), (1., -.02), (.965, 0)], D.sm("es_vlna", "#A9CCFF", em=1.0, mlh=False), 40), stin=False, mini=False)
 
 
 def obri(t, kde=(-9., -40., -24.), yaw=172, vel=112, **kw):
@@ -637,13 +647,14 @@ def vlna(t, t0, kde, dl=.8, R=5.):
         VLNA.matrix_world = T(V((0, 0, Z_KUP)) + n * (R_KUP - .15)) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Z4(.4 + R * u ** .6)
 
 
-def mesto(t, bez=(), kde=(0, -6, 1.5), jen=None, zpet=False):
+def mesto(t, bez=(), kde=(0, -6, 1.5), jen=None, zpet=False, vir=0., nahoru=0., **dav):
     """Zapne město v čase t; kde = kamera (kvůli vločkám), jen = výběr davu."""
     scena("mesto", bez)
-    hodiny(t), SNIH_M.set(t, kde)
+    hodiny(t), SNIH_M.set(t, kde, vir, nahoru)
+    OTOC.inputs["Rotation"].default_value = (0, 0, rad(-50))
     VLNA.hide_render = True
     if DAV and "dav" not in bez:
-        DAV.set(t, jen, zpet=zpet)
+        DAV.set(t, jen, zpet=zpet, kam=kde, **dav)
 
 
 if __name__ == "__main__" and "--" in sys.argv:

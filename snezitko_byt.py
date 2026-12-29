@@ -17,7 +17,8 @@ import mimika          # noqa: E402
 DIL = os.environ.get("DIL", "es")
 CAS = importlib.import_module(f"snezitko_{DIL}_cas")
 globals().update({n_: getattr(CAS, n_) for n_ in dir(CAS) if n_[0] != "_"})
-T, R4 = D.T, D.R4
+T = D.T
+R4 = lambda a, b="Z", c=0.: D.R4(a, b) if isinstance(b, str) else D.R4(a) @ D.R4(b, "X") @ D.R4(c, "Y")      # kolem jedné osy, nebo yaw, pitch, roll
 O, FPS = bpy.data.objects, 24
 I4 = Matrix.Identity(4)
 Z4 = lambda m: Matrix.Diagonal((m, m, m, 1))
@@ -126,13 +127,19 @@ def ukazovak(q, kde):
                 c.mute = s in kde
 
 
+def pusa(d):
+    """Otevřená pusa bez šířky (úsměv ≤ 0) by zmizela v obličeji, hodně záporný úsměv by ji sevřel v čárku."""
+    o, u = min(1., max(0., d.get("Udiv", 0.)) / .6), d.get("Usmev", 0.)
+    return {**d, "Usmev": (1 - o) * max(u, -.5) + o * max(u, .34)}
+
+
 def hraj(q, d, M=None, ukaz="", **obl):
     """Ukáže člověka a zapózuje ho ve světě, nebo v prostoru M (i zmenšeném); ukaz = ruka s nataženým ukazovákem."""
     for o in LIDE[q]:
         o.hide_render = o.hide_viewport = False
     q.arm.matrix_world = M or I4
     q.M = M or I4
-    d = {**d, **obl}
+    d = pusa({**d, **obl})
     for kb in q.tvare:
         kb.value = d.get("tvare", 0.)
     d.pop("tvare", None)
@@ -143,7 +150,7 @@ def hraj(q, d, M=None, ukaz="", **obl):
 def vlasy(q, p, t, M=None, **obl):
     """Marmodl s vlajícími vlasy: p(t) → póza."""
     hraj(q, p(t), M, **obl)
-    z = dict(q=q, p=lambda t: {n: v for n, v in {**p(t), **obl}.items() if n != "tvare"}, t=t)
+    z = dict(q=q, p=lambda t: {n: v for n, v in pusa({**p(t), **obl}).items() if n != "tvare"}, t=t)
     mimika.vlasy(**z)
 
 

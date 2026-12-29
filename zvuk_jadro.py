@@ -365,6 +365,72 @@ def boing(t, gain, f=120):                                       # napružené k
     add(efekty, t, np.sin(2 * np.pi * np.cumsum(f * (1 + .55 * np.sin(2 * np.pi * 15 * x) * np.exp(-x * 5))) / SR) * np.exp(-x * 6) + .5 * sum_(.6, 300, 2500) * np.exp(-x * 45), gain)
 
 
+# ---------------------------------------------------------------------------- kapela a ohňostroj
+def trubka(f, d):
+    """Žesť: vyšší harmonické se s náběhem teprve rozsvítí."""
+    x = cas(d)
+    j = np.clip(x / .045, 0, 1) * (.75 + .25 * np.exp(-x * 9))
+    ph = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5.4 * x) * np.clip(x * 4 - .5, 0, 1))) / SR
+    return sum(np.sin(ph * h) * j ** (1 + .35 * h) / h ** .75 for h in range(1, 10)) * obal(d, .015, min(.10, d * .4)) * .32
+
+
+def hrej(t, doba, noty, gain, nastroj, az=99, posun=0):
+    for n, d in noty:
+        if n and t < az - .03:
+            add(hudba, t, nastroj(nota(n + posun), min(max(d * doba * 1.02, .06), az - t)), gain)
+        t += d * doba
+
+
+def pod(n):                                                     # o tercii níž v C dur: druhý hlas
+    st = (0, 2, 4, 5, 7, 9, 11)
+    i = st.index(n % 12) - 2
+    return n // 12 * 12 + st[i % 7] - (12 if i < 0 else 0)
+
+
+def drnk(t0, t1, doba, akordy, gain, vz=(1, 0, 1, 1, 0, 1, 1, 1), dob=8, d=.45):
+    """Drnkání akordů podle vzoru: 1 = úder dolů, na lehkých dobách nahoru a slaběji."""
+    for i in range(int((t1 - t0) / doba + .5)):
+        t = t0 + i * doba
+        if vz[i % len(vz)] and t < t1 - .03:
+            ak = akordy[i // dob % len(akordy)]
+            for j, n in enumerate(ak if i % 2 == 0 else ak[::-1]):
+                add(hudba, t + j * .010, struna(nota(n), min(d, t1 - t + .05)), gain * (1 if i % 2 == 0 else .55))
+
+
+def buben(t, gain, f=52, d=.24):
+    x = cas(d)
+    add(hudba, t, np.sin(2 * np.pi * np.cumsum(f + 90 * np.exp(-x * 45)) / SR) * np.exp(-x * 15) * np.minimum(1, x * 900), gain)
+
+
+def sust(t, gain, d=.05):                                       # činel, rumbakoule
+    add(hudba, t, sum_(d, 4500, 12000) * np.exp(-cas(d) * 62), gain)
+
+
+def pruzina(t, gain, f=150):                                    # matrace: bóing
+    x = cas(.42)
+    add(efekty, t, np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * np.exp(-x * 5) * np.sin(2 * np.pi * 17 * x)) + 90 * x) / SR) * np.exp(-x * 8), gain), dopad(t, gain * .7, 90, .14)
+
+
+def vybuch(t, gain, daleko=False, prska=0):
+    """Ohňostroj: hluboká rána, šum a praskání."""
+    x = cas(1.3)
+    s = np.sin(2 * np.pi * np.cumsum(38 + 50 * np.exp(-x * 14)) / SR) * np.exp(-x * 7) + .8 * sum_(1.3, 40, 1400 if daleko else 4200) * np.exp(-x * (5.5 if daleko else 9))
+    add(efekty, t, s * np.minimum(1, x * 900), gain)
+    for u in np.sort(rng.uniform(.18, 1.1, prska)):
+        cvak(t + u, gain * .22 * (1.25 - u), rng.uniform(1800, 4200))
+
+
+def raketka(t, gain, d=.55):                                    # hvízdavý start rakety
+    x = cas(d)
+    add(efekty, t, (np.sin(2 * np.pi * np.cumsum(700 + 1500 * (x / d) ** .7) / SR) * .35 + sum_(d, 900, 4000) * .5) * obal(d, .08, .12), gain)
+
+
+def frkacka(t, d, gain, f=415):                                 # papírová frkačka
+    x = cas(d)
+    ph = 2 * np.pi * np.cumsum(f * (1 + .05 * np.minimum(1, x * 12) - .05 * (x / d) ** 3 + .012 * np.sin(2 * np.pi * 24 * x))) / SR
+    add(efekty, t, np.tanh(2.2 * (np.sin(ph) + .6 * np.sin(2 * ph) + .5 * np.sin(3 * ph))) * obal(d, .03, .06) * .6, gain)
+
+
 # ---------------------------------------------------------------------------- složení
 def efektivni(x):
     return np.sqrt(np.mean(x[np.abs(x) > 1e-3] ** 2)) if np.any(np.abs(x) > 1e-3) else 1
