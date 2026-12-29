@@ -517,12 +517,9 @@ def z_shora(t, u, d):
     OD.set(t, (.12, .15, .05), (.1, .9, .7), 1.8, zem=0, rozptyl=.6)
     PAN.poza(**hrabani_rukama(-.80, -.25, 66, t, zem_l(-.8, -.3)), snih=.4, cepice=True)
     M2.poza(**hrabani_rukama(.80, -.50, -58, t + .2, zem_l(.8, -.5)), snih=.4)
-    if u < .95:
-        w = u / .95
-        q = jdi("H", 1.9 * w, lambda e: (1.62 - .52 * e, 2.9 - .86 * e, -31), delka=1.5, zdvih=.14, mach=.28)
-        M3.poza(**{**na_zemi(q, zem_l), "bend": 16}, snih=.4)
-    else:
-        M3.poza(**hrabani_rukama(.66, 1.28, -44, t + .35, zem_l(.6, 1.3)), snih=.4)
+    q = {**na_zemi(jdi("H", 1.9 * min(1, u / .95), lambda e: (1.62 - .52 * e, 2.9 - .86 * e, -31), delka=1.5, zdvih=.14, mach=.28), zem_l), "bend": 16}
+    kl, w = hrabani_rukama(.66, 1.28, -44, t + .35, zem_l(.6, 1.3)), ease(min(1, max(0, (u - .74) / .42)))
+    M3.poza(**{j: k(w, (0., q.get(j, kl.get(j)), "l"), (1., kl.get(j, q.get(j)), "l")) for j in {**q, **kl}}, snih=.4)        # dojde a plynule si klekne
     OD2.set(t, (-.35, -.15, .05), (-.5, .6, .7), 1.4, zem=0, rozptyl=.6)
     kamera((.0, -1.9, 6.6 - .25 * u), (.0, .22, .2), 37, -3 + 3 * u)
     snezi(t, (0, 0, 3.4), (4, 4, 4), 260, vitr=(-.3, .1, -.8), vel=1.)
