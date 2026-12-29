@@ -34,6 +34,12 @@ def tuk(t, gain):
     add(efekty, t, sum(a * np.sin(2 * np.pi * f * x) * np.exp(-x * r) for f, a, r in ((612, 1, 4.5), (1630, .5, 6), (2914, .3, 8))) + .6 * sum_(1.1, 60, 420) * np.exp(-x * 9), gain * .6)
 
 
+def dudy(f, d):
+    """Skotské dudy: ostrá píšťala plná harmonických; bručák = stejný nástroj o dvě oktávy níž."""
+    x = cas(d)
+    return sum(np.sin(2 * np.pi * f * h * x * (1 + .0012 * q) + q) * a for h, a in ((1, .55), (2, .8), (3, 1), (4, .7), (5, .5), (6, .35), (7, .22), (8, .12)) for q in (-1, 1)) * obal(d, .015, .03) * .16
+
+
 def hlasy(c, D, vysky, velka={}, upravy={}):
     """Zisky, které srovnají všechny věty na stejnou hlasitost, a titulky. c = časování filmu, upravy = {věta: filtr ffmpeg}."""
     ven = os.path.join(D, "hlas")

@@ -455,6 +455,9 @@ OBRYS_J = [(-.10, 1.93), (-.16, 1.78), (-.12, 1.62), (-.22, 1.56), (-.46, 1.80),
            (.08, .72), (.27, .32), (.44, .06), (.62, .14), (.50, .30), (.33, .62), (.25, 1.00), (.30, 1.34), (.52, 1.58), (.70, 1.78), (.62, 1.90), (.46, 1.80), (.22, 1.56), (.12, 1.62), (.16, 1.78), (.10, 1.93)]      # táta s rozhozenými pažemi
 
 
+OBRYS_A = [(-0.55, 0.72), (-0.64, 0.82), (-0.665, 1.0), (-0.645, 1.04), (-0.62, 0.9), (-0.56, 0.84), (-0.56, 0.98), (-0.59, 1.1), (-0.56, 1.25), (-0.5, 1.14), (-0.42, 1.14), (-0.36, 1.25), (-0.33, 1.1), (-0.36, 0.98), (-0.36, 0.72)]      # a kocour s ocasem
+
+
 def v_obrysu(u, z, O_):
     c = False
     for (a, b), (d, e) in zip(O_, O_[1:] + O_[:1]):
@@ -469,8 +472,8 @@ def stena_s_dirou(g, x, yc, z0, w_, h):
     O_ = [(u * m_, z * m_ + .02) for u, z in OBRYS_J]
     b = lambda u, z, d=0.: V((x + d, yc + u, z0 + z))
     r_ = [(-w_ / 2, 0), (w_ / 2, 0), (w_ / 2, h), (-w_ / 2, h)]
-    tri = tessellate_polygon([[V((u, z, 0)) for u, z in r_], [V((u, z, 0)) for u, z in O_]])
-    VS = r_ + O_
+    tri = tessellate_polygon([[V((u, z, 0)) for u, z in o] for o in (r_, O_, OBRYS_A)])
+    VS = r_ + O_ + OBRYS_A
     for f in tri:
         g.poly([b(*VS[i]) for i in f], PAP2), g.poly([b(*VS[i], .006) for i in f][::-1], PAP2)
     q = random.Random(3)
@@ -490,7 +493,7 @@ def stena_s_dirou(g, x, yc, z0, w_, h):
             zac = None
             for j in range(k_ + 1):
                 e = j / k_ * d1 - (0 if svisle else w_ / 2)
-                ven = j < k_ and not v_obrysu(*((c, e + d1 / k_ / 2) if svisle else (e + d1 / k_ / 2, c)), O_)
+                ven = j < k_ and not any(v_obrysu(*((c, e + d1 / k_ / 2) if svisle else (e + d1 / k_ / 2, c)), o) for o in (O_, OBRYS_A))
                 if ven and zac is None:
                     zac = e
                 if not ven and zac is not None:
@@ -581,7 +584,10 @@ def dum():
     j_ = lambda P: g.poly([(XR1 - 1.35 + x, yb - .004, 1.62 + z) for x, z in P], BIL_)      # letící jeřáb
     j_([(-.30, .02), (.02, -.04), (.30, .06), (.02, .06)]), j_([(-.02, .05), (.10, .05), (-.10, .42)]), j_([(-.06, 0), (.06, 0), (.18, -.30)])
     g.poly([(XR1 - 1.67, yb - .005, 1.63), (XR1 - 1.62, yb - .005, 1.66), (XR1 - 1.62, yb - .005, 1.61)], SLU)
-    g.box((XS, (YS + YB) / 2 + .1, 2.62), (.50, .50, .36), PAP).box((XS, (YS + YB) / 2 + .1, 2.82), (.54, .54, .03), DRE2).box((XS, (YS + YB) / 2 + .1, 2.42), (.54, .54, .03), DRE2)      # papírové svítidlo
+    g.box((XS, (YS + YB) / 2 + .1, 2.62), (.50, .50, .36), D.sm("jp_svitidlo", "#F2B56A", .8, em=.24)).box((XS, (YS + YB) / 2 + .1, 2.82), (.54, .54, .03), DRE2).box((XS, (YS + YB) / 2 + .1, 2.42), (.54, .54, .03), DRE2)      # papírové svítidlo
+    for dx in (-.255, -.085, .085, .255):                      # dřevěná mřížka svítidla
+        for sg in (-1, 1):
+            g.box((XS + dx, (YS + YB) / 2 + .1 + sg * .255, 2.62), (.018, .012, .38), DRE2).box((XS + sg * .255, (YS + YB) / 2 + .1 + dx, 2.62), (.012, .018, .38), DRE2)
     mest("pokoj", g)
 
 
@@ -713,15 +719,21 @@ class Rodiny:
             sc.collection.objects.link(o)
             self.L.append((mest("dav", o), V((x, y, hrb(x, y))), j, q.random(), q.uniform(.95, 1.04)))
 
-    def set(self, t, jen=None, poza=None, na=(XZ, YZ), kam=None):
-        """jen(x, y) = koho ukázat; na = kam koukají; kam = kamera, u které nikdo nestojí."""
+    def set(self, t, jen=None, poza=None, na=(XZ, YZ), kam=None, mista=None, hop=1e9):
+        """jen(x, y) = koho ukázat; na = kam koukají; kam = kamera, u které nikdo nestojí; mista = jiné rozestavení; hop = kdy všichni nadskočí."""
         for i, (o, p, j, f, v) in enumerate(self.L):
+            o.hide_render = bool(mista and i >= len(mista))
+            if o.hide_render:
+                continue
+            if mista:
+                p = V((*mista[i], hrb(*mista[i])))
             o.hide_render = bool(jen and not jen(p.x, p.y) or kam and math.hypot(p.x - kam[0], p.y - kam[1]) < 1.6)
+            z_ = .10 * max(0, 1 - ((t - hop - .09 - .05 * f) / .09) ** 2)
             po_ = poza if poza is not None else int(f > .55)
             if o.data != DAV_M[j, po_]:
                 o.data = DAV_M[j, po_]
             yaw = math.degrees(math.atan2(na[0] - p.x, p.y - na[1]))
-            o.matrix_world = T(*p) @ R4(yaw + (8 * f - 4) + 2 * math.sin(t * .8 + f * 9), 1.5 * math.sin(t * 1.1 + f * 20) * (po_ == 1)) @ Z4(v)
+            o.matrix_world = T(p.x, p.y, p.z + z_) @ R4(yaw + (8 * f - 4) + 2 * math.sin(t * .8 + f * 9), 1.5 * math.sin(t * 1.1 + f * 20) * (po_ == 1)) @ Z4(v)
 
 
 RODINY = Rodiny() if DAV_M else None
