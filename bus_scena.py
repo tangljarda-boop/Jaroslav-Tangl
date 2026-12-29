@@ -242,6 +242,8 @@ def a3(t):
     s, y = od("a3", t), yk(t) + 1.30
     uklid(kolem=(-3, y + 2, 0), mlha=66)
     honicka(t, t, {}, {}, dict(R=(-.30, -.46, 1.40), L=(.26, -.40, 1.24)), arn=dict(krk=(k(t, (S(1) - .1, 0.), (S(1) + .15, -14.)), 2, 0), Usmev=.5), bus=0)
+    for o in LIDE[M]:                                          # z mámy by do rohu trčel jen rukáv
+        o.hide_render = True
     AUTA["octavia1"].poza(-1.75, y + 11.5 - 6.2 * s, 0, 9.8 * s, t=t, hlava=-30)
     kamera((XK - .48, y - 1.04, .61 + .006 * sin(t, 40)), (XK + .10, y + .15, .54), 47, 2 * sin(t, 2.2), .008, t)
     vypln((XK - .7, y - 1.0, 1.3), (XK, y, .5), 8, size=.8)
