@@ -6,7 +6,16 @@ import os
 KONEC = 60.
 HLASY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snezitko_hlas", "sk")
 SLOVA = json.load(open(f"{HLASY}/slova.json"))["1"]
-VETY = [(v["kdo"], v["text"]) for v in SLOVA]
+PRAVOPIS = {"Hogmanej": "Hogmanay", "Stounhejvenu": "Stonehavenu", "blek": "black", "ban": "bun", "viski": "whisky"}      # do titulků; hlas čte podle výslovnosti
+
+
+def pravopis(s):
+    for a, b in PRAVOPIS.items():
+        s = s.replace(a, b)
+    return s
+
+
+VETY = [(v["kdo"], pravopis(v["text"])) for v in SLOVA]
 DEL = [v["dl"] for v in SLOVA]
 ZAC = [.10, 2.15, 2.70, 5.12, 6.02, 7.18, 9.98, 11.45, 13.55, 16.12, 17.05, 19.72, 20.92, 21.70, 24.45, 26.25, 27.05, 28.62,
        30.00, 32.55, 34.72, 35.62, 36.52, 38.45, 39.72, 45.48, 46.10, 49.95, 51.75, 53.95, 56.78, 58.62]

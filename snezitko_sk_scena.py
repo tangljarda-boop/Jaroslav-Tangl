@@ -130,13 +130,14 @@ def a2(t):
         return {**stuj(MD, X, Y, 16 - 34 * w(t, T_BUM + .05), L=(.40, -.20, .80 + .02 * sin(t, 8) * w(t, S(2))), Ld=(.6, -.6, .1), Lp=(0, 0, 1), R=smer((-.26, -.06, .82), (-.20, -.32, 1.40), ro), Rd=smer((0, 0, -1), (0, -.15, 1), ro), Rp=(1, 0, 0), pest=(12, 20 + 70 * ro), bend=5,
                        hlava=(26 * w(t, S(1), S(2) + .3) - 12 * w(t, T_BUM + .05), -4)), **tvar(t, "M", .55, OboNahoru=.4 + .5 * w(t, T_BUM, T_BUM + .5))}
     zahraj(MD, p, t, ukaz="R" if ro > .4 else "")
-    hraj(JD, {**stuj(JD, DX, DY, 12, L=smer((.30, -.12, .92), (.52, -.24, 1.12 + .06 * sin(t, 16)), lek), R=smer((-.34, -.24, 1.26 + .05 * sin(t, 7)), (-.46, -.24, 1.10 - .06 * sin(t, 16)), lek), Ld=smer((0, -.3, -1), (.8, -.3, .2), lek), Rd=smer((-.2, -.3, 1), (-.8, -.3, .2), lek), pest=(8, 8),
+    hraj(JD, {**stuj(JD, DX, DY, 12, L=smer((.30, -.12, .92), (.27 + .05 * sin(t, 9), -.56, 1.20 + .05 * sin(t, 16)), lek), R=smer((-.34, -.24, 1.26 + .05 * sin(t, 7)), (-.27 + .05 * sin(t, 9), -.56, 1.16 - .05 * sin(t, 16)), lek), Ld=smer((0, -.3, -1), (.1, -1, .3), lek), Rd=smer((-.2, -.3, 1), (-.1, -1, .3), lek), pest=(8, 8),
                      boky=(.04 * sin(t, 9) * lek, 0, -.05 * otr(t, T_BUM, 1.)), bend=3, tilt=5 * sin(t, 6) * lek, hlava=(8, 0)), **tvar(t, None, .8 - 1.3 * lek, Udiv=.55 * lek, OboNahoru=.6)})
     stinidlo(t, T_BUM, (DX, DY + .0))
     if t > T_BUM:
         JISK.vybuch(t, T_BUM, (DX, DY - .1, 1.95), (0, -.3, 1), 1.8, 1., 0, 2.6)
     arny(t, KOC_SK, -12 - 14 * w(t, T_BUM + .15), hl=(-34 * w(t, T_BUM + .12), 0, 0), Privrene=.35), polozit("sk", T(*G_SK) @ R4(-8))
-    kamera((XP - .10 + otr(t, T_BUM, .02), -2.70 + .22 * dol(t, *Z["a2"]), 1.26 + otr(t, T_BUM, .02)), (XP - .10, 1.2, 1.12), 63), svetla(1.6, 1.3)
+    P = kam_(((XP - .10, -2.70, 1.26), (XP - .10, 1.2, 1.12), 63), ((XP - .44, -1.72, 1.40), (XP - .44, 1.2, 1.38), 63), kk(t, (S(2) - .1, 0.), (T_BUM, 1.)))
+    kamera((P[0][0] + otr(t, T_BUM, .02), P[0][1], P[0][2] + otr(t, T_BUM, .025)), *P[1:]), svetla(1.6, 1.3)
 
 
 def a3(t):
@@ -226,7 +227,7 @@ def b2(t):
              **tvar(t, None, .2 - .7 * g, .5 * g, OboNahoru=.6 + .9 * g, Udiv=.75 * g)})
     zahraj(M, lambda t: {**stuj(M, -.80, -3.10, 20, L=smer((.36, -.30, 1.16), (.30, -.30, 1.30), g), Ld=(.7, -.5, .1), Lp=(0, .2, 1), R=(-.20, -.26, 1.02), Rd=(.2, -.8, .1), pest=(8, 20), hlava=(24 * (1 - .8 * w(t, slovo(7, 3))), -3), bend=3), **tvar(t, "M", 1., OboNahoru=.7)}, t)
     hraj(K, {**stuj(K, 1.10, -3.40, -16, L=smer((.14, -.24, .76), (.05, -.235, 1.06), g), R=smer((-.14, -.24, .76), (-.09, -.235, 1.05), g), Ld=(-.5, -.3, .8), Rd=(.5, -.3, .8), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(6, 6), hlava=(-14, -2), boky=(0, 0, .02 * abs(sin(t, 13)) * g)), **tvar(t, None, 1.2, Udiv=.7 * g, OboNahoru=1.)})
-    arny(t, (-.36, -4.02, 0), 16, hl=(28 * (1 - g), -14, 0), Privrene=.25 + .5 * g), kroj_a()
+    arny(t, (-.60, -4.12, 0), 16, hl=(28 * (1 - g), -14, 0), Privrene=.25 + .5 * g), kroj_a()
     if g > .02:
         PRACH.vybuch(t, T_VITR - .05, (.05, -3.1, .10), (.1, .2, 1), 3.4, .7, 0, 1.2)
     kamera(*P), svetla(1.9, 1.5)
@@ -247,7 +248,7 @@ def b3(t):
         v = t - z
         if v < .7:
             o = max(0, v)
-            dej(jm, M_ @ T(0, y, 0) @ T(-1.5 * o - .8 * o * o, -1.5 * o, 1.0 * o - .5 * o * o) @ R4(-60 * o, -150 * o * (1 + o), -90 * o))
+            dej(jm, M_ @ T(0, y, 0) @ T(-1.9 * o - .8 * o * o, -1.2 * o, .15 * o - .7 * o * o) @ R4(-60 * o, -150 * o * (1 + o), -90 * o))
     po = lambda s: tb(.24, -3.76, 0)(*(M_ @ V((s * .25, -.012, -.02))))
     hraj(K, {**stuj(K, .24, -3.76, 0, L=po(1), R=po(-1), Ld=(-.3, -.5, .7), Rd=(.3, -.5, .7), Lp=(-.6, .4, -.3), Rp=(.6, .4, -.3), pest=(55, 55), hlava=(-12 * w(t, S(8), S(9)), -4), boky=(0, 0, .03 * abs(sin(t, 11)) * w(t, T_L1))), **tvar(t, None, 1.1, Udiv=.6 * w(t, T_L1), OboNahoru=.9)})
     zahraj(M, lambda t: {**stuj(M, -.58, -3.55, 22, L=smer((.40, -.36, 1.02), (.42, -.40, .92), w(t, T_L1)), Ld=(.8, -.5, -.1), Lp=(0, 0, 1), R=(-.24, -.24, .98), Rd=(0, -.8, .2), pest=(60 * .4, 20), hlava=(-14, -2), bend=4), **tvar(t, "M", .95, OboNahoru=.6)}, t, ukaz="L")
@@ -306,7 +307,7 @@ def c2(t):
     dej("parek", T(*A_) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ R4(40 * t) @ Matrix.Diagonal((1, 1, d.length / .545, 1)))
     PLAM.set(t, [*LIDI.ohne, pl, *BRANA_OHNE])
     JISK.padani(t, B_ + V((0, 0, .12)), (.18, .14, .34), -.45, 0)
-    zare_ohne(t, (-.05, -4.3, 1.9), (.1, -3.7, 1.0), 26)
+    zare_ohne(t, (.14, -4.45, 1.62), (.26, -3.7, .92), 34)
     kamera(*P), svetla(1.5, 1.3)
 
 
@@ -327,7 +328,7 @@ VRHACI_1 = [(2.30, -8.70, 30), (4.90, -7.40, 14), (3.00, -5.70, 20), (1.10, -6.9
 
 def nabrezi(t, kde, noc=.55, hod_=False, kdo=VRHACI, **q):
     """Přístav s vrhači; vrátí plameny a dráhy koulí."""
-    vrh = [(6 if i == 0 else 1 + (3 * i) % 9, x, y, yw, 4, 0, 0) for i, (x, y, yw) in enumerate(kdo)]
+    vrh = [((6, 4, 5, 9)[i], x, y, yw, 4, 0, 0) for i, (x, y, yw) in enumerate(kdo)]      # koulemi točí jen dospělí
     skot(t, (), kde, noc=noc, lide=[*vrh, *divaci(t, NABREZI, (2.5, -8.5), lambda i: 3 if i % 2 else 0, 1., .5)], **q)
     PL_, ST_ = list(LIDI.ohne), []
     for i in range(4):
@@ -415,7 +416,7 @@ def d4(t):
     """Koule letí do moře a táta za nimi na kiltu jako na padáku."""
     t0 = Z["d4"][0]
     P = kam_(((2.65, -10.6, 1.62), (8.2, -8.4, 1.75), 60), ((3.15, -10.35, 1.50), (8.1, -8.6, 1.20), 56), kk(t, (t0, 0.), (T_ZBLUNK - .2, 1.)))
-    PL_, ST_ = nabrezi(t, P[0], hod_=True, zbl=(VODA.x, VODA.y, T_ZBLUNK) if t > T_ZBLUNK else None)
+    PL_, ST_ = nabrezi(t, P[0], hod_=True, kdo=[*VRHACI[:2], (3.7, -6.9, -24), VRHACI[3]], zbl=(VODA.x, VODA.y, T_ZBLUNK) if t > T_ZBLUNK else None)
     for i in range(4):                                         # koule zasyčí
         z = T_HOD[i] + .72
         if 0 < t - z < .6 and i == int(max(0, min(3, (t - T_HOD[0] - .72) / .12))):
@@ -438,7 +439,6 @@ def d4(t):
         dej("cakanec", T(*VODA) @ Matrix.Diagonal((.7 + 1.5 * o, .7 + 1.5 * o, max(.02, math.sin(min(math.pi, 5.2 * o + .5))) * 1.7, 1)))
     kou = w(t, S(17) - .08)
     hraj(K, {**stuj(K, 5.10, -10.05, 104 + 150 * kou, L=smer((.13, -.24, .80), (.36, -.12, 1.04), kou), Ld=smer((-.4, -.4, .7), (.8, .4, .4), kou), R=(-.13, -.24, .80), Rd=(.4, -.4, .7), pest=(10, 15), hlava=(-10 * (1 - kou) + 20 * kou, -12 + 2 * kou)), **tvar(t, "K", .5, OboNahoru=1.2)})
-    zahraj(M, lambda t: {**stuj(M, 4.55, -8.72, 40, R=(-.12, -.28, 1.05), L=(.40, -.30, 1.30), Ld=(.7, .3, .5), Rd=(.4, -.5, .5), pest=(12, 20), hlava=(-26, -4)), **tvar(t, "M", .9, OboNahoru=.7)}, t)
     dej("nessie", T(11.6, -8.0, Z_MORE + .05 + .05 * sin(t, 2.)) @ R4(-70 + 40 * w(t, T_ZBLUNK - .1)) @ Z4(.92))
     ohne(t, PL_, ST_), zare_ohne(t, (5.4, -10.4, 3.2), (6.4, -8.8, .4), 260)
     kamera(*P), svetla(1.7, 1.4)
@@ -473,7 +473,7 @@ def e1(t):
     SV_ = V((-9.36, -7.62, 1.24))
 
     def p(t):
-        L = smer(smer((.26, -.12, .96), (.40, .30, 1.20), dv), tb(X, Y, 6)(SV_.x - .02, SV_.y - .03, SV_.z + .50), sv)
+        L = smer(smer((.26, -.12, .96), (.40, .30, 1.20), dv), tb(X, Y, 6)(SV_.x - .06, SV_.y + .07, SV_.z + .50), sv)
         return {**stuj(M, X, Y, 6, L=L, Ld=smer((.5, .5, .4), (.3, -.5, .7), sv), Lp=smer((0, -.5, .5), (0, .8, 0), sv), R=smer((-.22, -.28, 1.12 + .03 * sin(t, 7)), (-.16, -.32, 1.20), sv), Rd=(.2, -.6, .6), Rp=(.5, 0, .7), pest=(14 + 60 * sv, 14), hlava=(16 * dv + 12 * sv, -3), bend=3), **tvar(t, "M", .9, OboNahoru=.6)}
     zahraj(M, p, t)
     if sv > .01:
@@ -515,7 +515,7 @@ def e3(t):
     P = ((-10.30, -9.12, 1.06), (-10.24, -7.4, 1.04), 44)
     chalupa_(t, P)
     hraj(K, {**stuj(K, -10.24, -7.62, 4, R=(-.16, -.26, .92 + .02 * sin(t, 15)), Rd=(.6, .3, .7), Rp=(0, 1, 0), L=(.32, -.22, .84), Ld=(.6, -.4, .4), Lp=(0, 0, 1), pest=(88 * .8, 10), hlava=(4 * sin(t, 6.), -6), tilt=5), **tvar(t, "K", .1, OboNahoru=1.35)}, ukaz="R")
-    zahraj(M, lambda t: {**stuj(M, -9.70, -7.25, -20, hlava=(-22, 12), R=(-.18, -.26, 1.05), L=(.2, -.2, 1.0), Rd=(.3, -.7, .2)), **tvar(t, None, .5, OboNahoru=.9)}, t)
+    zahraj(M, lambda t: {**stuj(M, -9.20, -7.25, -20, hlava=(-22, 12), R=(-.18, -.26, 1.05), L=(.2, -.2, 1.0), Rd=(.3, -.7, .2)), **tvar(t, None, .5, OboNahoru=.9)}, t)
     palba(t, FIRE(t, T_PULNOC, 16), (XD - .3, -9.8, 4.6), 90, (XD, YD, 1.))
     kamera(*P), svetla(1.9, 1.5)
 
@@ -714,8 +714,7 @@ def kocour_kral(t, hl=(0, 0, 0), **q):
 
 def g2(t):
     """Blonďák nosí konzervy. To je štěstí."""
-    n = dol(t, *Z["g2"])
-    P = kam_(((-9.54, -5.34, 1.02), (-9.62, -3.4, .86), 56), ((-9.60, -5.12, .98), (-9.65, -3.4, .86), 55), n)
+    P = kam_(((-9.52, -5.36, 1.02), (-9.60, -3.4, .86), 56), ((-9.72, -4.62, 1.00), (-9.86, -3.3, .86), 52), kk(t, (S(29) + .35, 0.), (S(29) + 1.35, 1.)))
     trun(t, P)
     ne = w(t, S(29) + .30)
     kleka(t, -9.31, -3.78, -98, kk(t, (Z["g2"][0], .2), (Z["g2"][0] + .4, 1., "o")))

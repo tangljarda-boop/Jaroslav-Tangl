@@ -265,10 +265,10 @@ def navic():
     q = {n: v[0] for n, v in Z.items()}
     r = jmeno(slovo(7, 3) - .10, q["b3"] - .06, "HOGMANAY", "skotský silvestr") + jmeno(T_OHEN + .20, S(12) - .10, "EDINBURGH", "průvod s pochodněmi") + jmeno(q["d1"] + .10, q["d2"] - .08, "STONEHAVEN", "ohnivé koule")
     r += jmeno(S(18) + 1.10, S(19) - .32, "FIRST-FOOTING", "první návštěva po půlnoci")
-    r += radek(T_VITR + .22, T_VITR + .92, "KVÁK!", 1230, 120, "FFD23F", 800, VSKOK + "\\frz-8") + radek(T_PULNOC + .10, T_PULNOC + .62, "MÉÉÉ!", 250, 170, nav=VSKOK) + radek(T_ZBLUNK + .02, T_ZBLUNK + .42, "ŽBLUŇK!", 300, 190, "8FE3FF", nav=VSKOK + "\\frz7") + radek(T_SPUNT, T_SPUNT + .62, "ŠPUNT!", 300, 190, "FFD23F", nav=VSKOK + "\\frz-6")
+    r += radek(T_VITR + .22, T_VITR + .92, "KVÁK!", 1230, 120, "FFD23F", 800, VSKOK + "\\frz-8") + radek(T_PULNOC + .10, T_PULNOC + .62, "MÉÉÉ!", 560, 170, nav=VSKOK) + radek(T_ZBLUNK + .02, T_ZBLUNK + .42, "ŽBLUŇK!", 300, 190, "8FE3FF", nav=VSKOK + "\\frz7") + radek(T_SPUNT, T_SPUNT + .62, "ŠPUNT!", 1180, 190, "FFD23F", nav=VSKOK + "\\frz-6")
     casy = [*[t - .02 for t in DARY], T_KON, q["f2"] - .05]
     for i, (a, b) in enumerate(zip(casy, casy[1:])):
-        r += deska(a, b, 300, 178, 480, 150, "0A2A5E", "26") + radek(a, b, f"DARY {i + 1} / 5", 196, 100, "FFD23F" if i < 5 else "FF8A5C", nav=VSKOK)
+        r += deska(a, b, 300, 136, 480, 150, "0A2A5E", "26") + radek(a, b, f"DARY {i + 1} / 5", 154, 100, "FFD23F" if i < 5 else "FF8A5C", nav=VSKOK)
     return r
 
 
