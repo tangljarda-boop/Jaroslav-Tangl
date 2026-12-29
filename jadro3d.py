@@ -18,6 +18,28 @@ def nacti(N):
     with bpy.data.libraries.load(f"{HERE}/postavy/{N.lower()}/{N.lower()}.blend") as (a, b):
         b.collections = [N]
     sc.collection.children.link(bpy.data.collections[N])
+    sesij(bpy.data.objects[N])
+
+
+def sesij(o):
+    """Dva díly trupu, které na sobě sedí víčky, spojí v jeden plášť – jinak jim obrys kreslí tečkovanou čáru přes oblečení."""
+    bm, mista = bmesh.new(), {}
+    bm.from_mesh(o.data)
+    vahy, misto = bm.verts.layers.deform.verify(), lambda v: tuple(round(c, 4) for c in v.co)
+    for f in bm.faces:
+        mista.setdefault(frozenset(map(misto, f.verts)), []).append(f)
+    vicka, sev = [d for d in mista.values() if len(d) == 2 and abs(d[0].calc_center_median().x) < .01], {}
+    for f, g in vicka:
+        proti = {misto(v): v for v in g.verts}
+        for v in f.verts:                                          # společný okraj jde napůl s oběma kostmi
+            z = proti[misto(v)]
+            for i in {*v[vahy].keys(), *z[vahy].keys()}:
+                v[vahy][i] = (v[vahy].get(i, 0) + z[vahy].get(i, 0)) / 2
+            sev[z] = v
+    bmesh.ops.delete(bm, geom=[f for d in vicka for f in d], context="FACES_ONLY")
+    bmesh.ops.weld_verts(bm, targetmap=sev)
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 rad = math.radians

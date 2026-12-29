@@ -399,7 +399,7 @@ def a2(t):
         hraj(J, {**ctyri(J, X - 2.4 * vybeh, .30 - .15 * vybeh, -90, u * 24), "hlava": (0, -50), **tvar(t, None, .9)})
     else:
         mava = math.sin(t * 15) * (u > 2.05)
-        po, s = float(k(u, (2.02, 0.), (2.34, 1., "o"))), math.sin(min(u, 2.08) * 22)      # psí poklona: hruď ke koberci, zadek nahoře
+        po, s = float(k(u, (2.02, 0.), (2.36, 1.))), math.sin(min(u, 2.08) * 22)      # psí poklona: hruď ke koberci, zadek nahoře
         d = ctyri(J, .82 + .36 * vrat, .10, 26, hlava=(12 + 4 * mava * (1 - po), -56 - 44 * po), twist=3 * mava, side=3 * mava, tilt=-10 * vrat, pitch=66 + 59 * po, pest=(14, 14),
                   L=(.20 - .18 * po, -(.56 + .10 * s) * (1 - po) - .74 * po, .07 + .06 * max(0, s) * (1 - po)), R=(-.20 - .06 * po, -(.56 - .10 * s) * (1 - po) - .72 * po, .07 + .06 * max(0, -s) * (1 - po)),
                   Lpole=(.5 - .1 * po, .8, -.3 * po), Rpole=(-.5 - .3 * po, .8 - .4 * po, 0))
@@ -419,7 +419,7 @@ def a2(t):
     arny(t, (XR, YR, .012), 0, krk=(y_ * .45, -4 - 8 * w(u, 1.72), 0), hl=(y_ * .55, 0, 0), PohledP=max(0, -y_ / 40) * .8, PohledL=max(0, y_ / 40) * .8, Privrene=.38, Usmev=.15 + .5 * pac, Mrk=puls(u, 1.08, .10, .07, .14), Zornice=.3,
          tlapky={"P.R": (*hlad, -20 * pac)} if pac > .01 else None)
     bl = float(k(u, (2.1, 0.), (3.9, 1., "o")))                  # pomalý nájezd na „hodného pejska“
-    kamera((XR - .13 - .08 * bl, -2.62 + .05 * u + .40 * bl, .66 - .06 * bl), (XR - .11 - .08 * bl, 0, .56 - .12 * bl), 45, roll=k(u, (0, 0.), (3, 1.)))
+    kamera((XR - .13 - .08 * bl, -2.62 + .05 * u + .40 * bl, .66 - .06 * bl), (XR - .11 - .08 * bl, 0, .56 - .34 * bl), 45, roll=k(u, (0, 0.), (3, 1.)))
     svetla(1.2, 1.1)
 
 
@@ -439,7 +439,7 @@ def a3(t):
     ot = k(u, (-.08, 0.), (.55, 0.), (.75, 1.))
     arny(t, (XR, YR, .012), k(u, (-.1, 6.), (.2, 0., "o")), krk=(0, -6 + 4 * ot, 0), hl=(0, -2, k(u, (.0, 0.), (.12, 7., "o"), (.5, 5.))), Udiv=max(.5 * w(u, .02, .5), .8 * usta(t, "A")), Zornice=1. - .7 * ot, Privrene=.55 * ot, usi=26 * ot, Usmev=0, Mrk=puls(u, .62, .06, .03, .08))
     usate(t, dozniva(t, S(2) - .1, 34, 3.4, 4.2) + 10 * usta(t, "A"))
-    kamera((XR + .02, k(u, (-.1, -1.72), (.14, -1.46, "o"), (1.2, -1.40, "l")), .40), (XR, YR, .375), 37, roll=k(u, (-.1, -4.), (.14, 0., "o")))
+    kamera((XR + .02, k(u, (-.1, -1.72), (.14, -1.46, "o"), (1.2, -1.40, "l")), .40), (XR, YR, .328), 37, roll=k(u, (-.1, -4.), (.14, 0., "o")))
     svetla(1.35, 1.2)
 
 
@@ -559,7 +559,7 @@ def c1(t):
         arny(t, (kx, .30, 0), -90, akce=("Walk", 1 + (t * 30) % 24), krk=(0, 8, 0), Zornice=1.)
     else:
         zadni(t, kx, .30, -90, zada=(34 * w(u, .62, a=.28), 0), telo=(0, 0, .045 * w(u, .62, a=.28), 0), Mnau=1.1 * w(u, 1.18, a=.12), krk=(0, 26 - 34 * w(u, 1.18, a=.15), 0), ocas=(-46 * w(u, .62), 0))
-    BATERKA.data.energy = (150 + 16 * math.sin(t * 31)) * (0 if (u > .98 and u < 1.02) or (u > 1.07 and u < 1.10) else 1)
+    BATERKA.data.energy = (150 + 16 * math.sin(t * 31)) * (.06 if .97 < u < 1.055 or 1.14 < u < 1.225 else 1)        # baterka dvakrát problikne, pokaždé na dva snímky
     BATERKA.location = c + (cil - c).normalized() * .07
     BATERKA.rotation_euler = (cil - c).to_track_quat("-Z", "Y").to_euler()
     kamera((XC - .02, -2.78 + .10 * u, .80), (XC + .02, 1.5, 1.05), 50, roll=k(u, (0, -2.), (2.4, 2.)))
@@ -1091,7 +1091,7 @@ def i1(t):
     arny(t, q, yaw, akce=("Walk", 1 + (t * 62) % 24), telo=(0, 0, -.015, 0), krk=(-12, 4, 0), Privrene=.35, Usmev=.8, Zornice=.8, usi=18, mavni=(8, t * 12), ocas=(-20, 0))
     tl = tlama_bod()
     NIT.set([kon.lerp(tl, i / 12) + V((0, 0, -.10 * math.sin(math.pi * i / 12))) for i in range(13)])
-    kamera((XK + .10 * math.sin(u), -2.78 + .10 * u, 1.18), (XK, .4, .97), 44)
+    kamera((XK + .10 * math.sin(u), -2.78 + .10 * u, 1.18), (XK, .4, .81), 44)
     svetla(1.25, 1.2)
 
 

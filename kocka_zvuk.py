@@ -146,8 +146,9 @@ def zvuky():
     svist(a + .02, .30, .22, 400, 3600), dopad(a + .66, .16, 210, .09), dopad(a + .80, .08, 230, .07)
     cvak(a + .70, .06, 1700), cvak(a + .86, .06, 1400)
     noty(a + .94, .072, TELL + TELL, .10, lambda f, d: zest(f, max(.07, d * .9)), S(2) - .30), beh(a + 1.05, a + 1.55, .085, .20, 95), beh(a + 1.72, a + 2.06, .085, .20, 95), svist(a + 1.66, .30, .12, 300, 2600)
-    for i in range(3):                                          # „hodný“ – poplácání po hlavě
-        dopad(a + 2.36 + .242 * i, .15, 165, .08), latka(a + 2.36 + .242 * i, .07, .06)
+    latka(a + 2.04, .30, .10, 300, 3000), dopad(a + 2.33, .14, 92, .14)      # psí poklona
+    for t in np.arange(a + 2.46, S(2) - .12, np.pi / 11):     # „hodný“ – poplácání po hlavě
+        dopad(t, .15, 165, .08), latka(t, .07, .06)
     for t in np.arange(a + 2.10, S(2) - .18, .20):              # psí funění
         add(efekty, t, sum_(.11, 700, 3200) * obal(.11, .03, .06), .09)
     smich(a + .02, a + .80, .050), smich(a + 1.55, S(2) - .10, .050)
@@ -175,7 +176,7 @@ def zvuky():
             if c + u < T_SV - .05:
                 add(hudba, c + u, varhany(nota(n + o), min(d, T_SV - c - u)), .075)
     add(efekty, c, sum_(T_SV - c, 70, 380) * obal(T_SV - c, .1, .05), .07)
-    beh(c + .06, c + .68, .155, .34, 46), cvak(c + 1.04, .10, 900), cvak(c + 1.13, .10, 1000)
+    beh(c + .06, c + .68, .155, .34, 46), cvak(c + 1.03, .10, 900), cvak(c + 1.20, .10, 1000)
     x = cas(.75)
     add(efekty, c + 1.20, sum_(.75, 2600, 9500) * np.minimum(1, x / .06) * np.exp(-x * 2.2), .16), kocka(c + 1.22, (420, 520, 470, 380), .62, .10, .9)
     # C2: světlo, svatozář, hlazení – a za zády rohy
@@ -312,8 +313,8 @@ def zvuky():
 
 
 # ---------------------------------------------------------------------------- titulky: kde nepřekážejí vtipu, Arny mluví zlatě, zákazy křičí
-VYSKY = dict(a1=1330, a2=1650, a3=1660, b1=1480, b2=1560, c1=1560, c2=1500, c3=1500, d1a=1500, d1b=1660, d1c=1560, d2=1560, d3=1560, e1=1480, e2=1480, e3=1560, f1=1600, f2=1500, f3=1600, g1=1560, g2=1660, g3=1660,
-             h1=1560, h2=1150, i1=1660, i2=1560, i3=1660, i4=1600, i5=1660)
+VYSKY = dict(a1=1330, a2=1530, a3=1490, b1=1440, b2=1450, c1=1505, c2=1440, c3=1450, d1a=1450, d1b=1530, d1c=1545, d2=1450, d3=1450, e1=1440, e2=1440, e3=1470, f1=1580, f2=1470, f3=1490, g1=1450, g2=1470, g3=1470,
+             h1=1550, h2=1150, i1=1560, i2=1430, i3=1600, i4=1590, i5=1660)        # co nejvýš: spodek telefonu zakrývá popisek YouTube
 ZLATA = "\\c&H45C3FF&"
 ZVETSI = {(10, 5): "\\fs190\\c&H2B2BE6&", (15, 4): "\\c&H2B2BE6&", (15, 5): "\\c&H2B2BE6&", (15, 6): "\\fs130\\c&H2B2BE6&"}
 FILTR = ("split[a][b];[b]scale=270:480:flags=area,curves=all='0/0 0.74/0 1/1',gblur=sigma=6.5,eq=saturation=1.3,scale=1080:1920:flags=bicubic,format=gbrp[c];[a]format=gbrp[d];[d][c]blend=all_mode=screen:all_opacity=0.36,"
@@ -347,6 +348,7 @@ def vyrovnat():
     efekty[:] = np.tanh(efekty / .22) * .22
     q = np.cumsum(np.concatenate(([0.], np.pad(hudba, SR // 2) ** 2)))[:len(hudba) + SR]
     hudba[:] *= np.clip((.10 / np.sqrt((q[SR:] - q[:-SR]) / SR + 1e-9)) ** .5, .5, 2.2) * 1.5
+    hudba[:] *= np.interp(np.arange(len(hudba)) / SR, (S(2) - .3, S(2)), (.70, 1))        # úvodní dvě věty musí být slyšet nejvíc
 
 
 if __name__ == "__main__":
