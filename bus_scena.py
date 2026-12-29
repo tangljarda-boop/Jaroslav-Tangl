@@ -322,7 +322,7 @@ def b2(t):
     return dict(bez=mimo_vuz(M_))
 
 
-KUBA_S = (.955, RADA(3.42) - .13)                               # Kubovo sedadlo
+KUBA_S = (.925, RADA(3.42) - .13)                               # Kubovo sedadlo
 ARNY_S = (.525, RADA(3.42) - .17)
 
 
@@ -339,7 +339,7 @@ def b3(t):
     sah, des = k(t, (T_DOSLO + .5, 0.), (T_DOSLO + .85, 1.)), k(t, (T_BATOH - .10, 0.), (T_BATOH + .08, 1., "o"))
     trida(t, M_, hlava=lambda i: (float(-20 * des * (1 if i in (0, 1) else -.6)), 0))
     maka = .03 * sin(t, 13) * sah * (1 - des)
-    hraj(K, sedi_bus(K, *KUBA_S, -26, hlava=(float(k(t, (T_DOSLO + .1, 30.), (T_DOSLO + .5, 0.), (T_DOSLO + 1.1, -26.), (T_DOSLO + 1.7, 24.), (T_BATOH - .1, 0.))), 0), twist=10 * sah * sin(t, 4) * (1 - des), pitch=-6 + 8 * des, bend=12 - 8 * des,
+    hraj(K, sedi_bus(K, *KUBA_S, -26, hlava=(float(k(t, (T_DOSLO + .1, 30.), (T_DOSLO + .5, 0.), (T_DOSLO + 1.1, -26.), (T_DOSLO + 1.7, 2.), (T_BATOH - .1, -8.))), 0), twist=10 * sah * sin(t, 4) * (1 - des), pitch=-6 + 8 * des, bend=12 - 8 * des,
                        R=smer(smer((-.14, -.20, .15), (-.20 + maka, .10, .42), sah), (-.14, -.15, .50), des), Rd=smer(smer((.2, -1, -.2), (.6, .8, .1), sah), (.1, -.1, 1), des), Rp=smer((0, 0, -1), (1, 0, 0), des), Rpole=(-.9, .2, -.2),
                        L=smer(smer((.14, -.20, .15), (.19 - maka, .08, .40), sah), (.14, -.15, .50), des), Ld=smer(smer((-.2, -1, -.2), (-.6, .8, .1), sah), (-.1, -.1, 1), des), Lp=smer((0, 0, -1), (-1, 0, 0), des), Lpole=(.9, .2, -.2)), M_,
          **{**tvar(t, "K", .4 * (1 - sah) - .35 * des, OboNahoru=max(.2, .5 * sah, 1.1 * des)), **(dict(Udiv=.35 + 1.3 * usta(t, "K")) if des > .3 else {})})
@@ -377,16 +377,19 @@ def b5(t):
     q = w(s, .45)
     kr = V((.04 + .07 * math.cos(a), -2.70 + .03 * math.sin(a), 1.98 + .07 * math.sin(a)))
     hraj(P, {**ridi(t), **dict(yaw=-16, twist=-18, hlava=(-44 + 6 * sin(s, 3), 2), R=tuple(V((.40, -3.45, 1.70)).lerp(kr, q)), Rd=(-.2, -.1, 1), Rp=(-.8, -.6, 0), Rpole=(-.6, .5, -.5), pest=(58, 60))}, M_, "R", **pepa_tvar(t, .5, prekvapeni=.5 * w(s, .7)))
-    if s < .62:
-        hraj(K, skok(K, s, .10, .56, (-2.55, -3.20, .85), (-4.35, -3.0, .13), -84, L=(.30, -.10, .86), R=(-.30, -.10, .86), Ld=(.7, -.3, .6), Rd=(-.7, -.3, .6)), **tvar(t, "K", .5))
+    if s < .84:
+        p = skok(K, s, .10, .56, (-2.55, -3.20, .85), (-4.35, -3.0, .13), -84, L=(.30, -.10, .86), R=(-.30, -.10, .86), Ld=(.7, -.3, .6), Rd=(-.7, -.3, .6))
+        if s > .60:
+            p = prolni(p, beh(K, 2.3 * (s - .60), DOMU, 1.5, .13), (s - .60) / .24)
     else:
-        hraj(K, beh(K, 4.6 * (s - .62), DOMU, .95, .13), **tvar(t, "K", .5))
+        p = beh(K, .55 + 4.4 * (s - .84), DOMU, 1.5, .13)
+    hraj(K, p, **tvar(t, "K", .5))
     if s < 1.02:
-        p = oblouk(min(max(s, .42), .92), .42, .92, (-2.5, -3.2, .85), (-4.5, -3.3, .13))
+        p = oblouk(min(max(s, .42), .92), .42, .92, (-2.5, -3.2, .85), (-4.35, -3.0, .13))
         arny(t, tuple(p), -80, akce=("Walk", 6 + 12 * k(s, (.42, 0.), (.92, 1., "l"))), Zornice=.7, ocas=(-26, 0), pitch=-10 * math.sin(math.pi * min(1, max(0, (s - .42) / .5))))
     else:
         x, y, yaw = DOMU(4.9 * (s - 1.02))
-        arny(t, (x, y, .13), yaw, akce=("Walk", 1 + (t * 62) % 24), ocas=(-24, 0), usi=14)
+        arny(t, (x, y, .13), -80 + ((yaw + 80 + 180) % 360 - 180) * min(1, (s - 1.02) / .25), akce=("Walk", 1 + (t * 62) % 24), ocas=(-24, 0), usi=14)
     e = k(s, (.80, 0.), (1.60, 1., "s"))                       # nakonec se kamera zadívá na Pepu
     kamera(V((-6.05, -4.85, 1.02 + .10 * s)).lerp(V((-5.0, -3.85, 1.62)), e), V((-2.75, -2.52, 1.32)).lerp(V((-1.6, -2.90, 1.82)), e), 60 - 18 * e, (-4 + 3 * s) * (1 - e), .012, t)
     vypln(M_ @ V((-.1, -3.3, 2.7)), M_ @ V((.5, -3.0, 1.6)), 26, "#FFE2B4", .8)
@@ -465,10 +468,10 @@ def c3(t):
     """Vyběhne z domu, u obrubníku ho zastaví E92, která objíždí stojící autobus."""
     s = od("c3", t)
     uklid(kolem=(-5, 9, 0))
-    d = k(s, (-.1, 0.), (1.02, 5.25, "o"))
+    d = k(s, (-.1, 0.), (.74, 4.40, "l"), (1.06, 5.25, "o"))
     brz = w(s, .92, 1.25, .12, .2)
     x, y, yaw = K_SILNICI(d)
-    p = beh(K, d, K_SILNICI, 1.1, 0, teren=prah)
+    p = beh(K, d, K_SILNICI, 1.7, 0, teren=prah)
     if s > .92:
         p = prolni(p, stuj(K, x, y, 90 - 40 * k(s, (1.25, 0.), (1.5, 1.)), .13, bend=-10 * brz + 6, pitch=-8 * brz, L=(.34, -.16, .80), R=(-.34, -.16, .80), Ld=(.8, -.3, .4), Rd=(-.8, -.3, .4), hlava=(float(k(s, (1.25, 0.), (1.5, -40.))), 0)), (s - .92) / .14)
     hraj(K, p, **tvar(t, "K", .3 - .5 * w(s, .95), OboNahoru=.4 + .6 * w(s, .95)))
@@ -505,8 +508,6 @@ def c4(t):
     return dict(bez=mimo_vuz(M_))
 
 
-D1 = trasa(((-4.10, 9.75), (-4.42, 9.0), (-4.74, 7.9), (-4.80, 6.4), (-4.80, 3.5), (-4.80, 1.0)))
-D1M = trasa(((-8.0, 9.9), (-6.4, 9.95), (-5.5, 9.7), (-5.05, 8.6), (-4.95, 7.0), (-4.95, 4.0)))
 
 
 D1 = trasa(((-4.10, 9.75), (-4.42, 9.0), (-4.72, 7.9), (-4.70, 6.4), (-4.45, 4.8), (-4.12, 3.2), (-4.0, 1.0)))
@@ -566,14 +567,14 @@ def d2(t):
     c = c * (1 - k(s, (.9, 0.), (1.4, 1.))) + 14 * k(s, (.9, 0.), (1.4, 1.))
     skate(T(a, b, .13) @ R4(c), da), arny(t, tuple(V((a, b, .22)) + Rz(c) @ V((0, .03, 0))), c, Privrene=.3, Zornice=.7, krk=(float(k(s, (1.0, 0.), (1.35, 34.), (2.2, 34.), (2.5, -30.))), 0, 0))
     tk = S(10) + .62                                            # „Na silnici se neběhá!“
-    dm = lambda x: M2.delka - 4.6 * (1 - float(k(x - Z["d2"][0], (0, 0.), (1.10, 1., "s"))))
+    dm = lambda x: M2.delka - 3.7 * (1 - float(k(x - Z["d2"][0], (0, 0.), (1.12, 1., "s"))))
 
     def zena(x):
         sx = x - Z["d2"][0]
         kyv = .055 * math.sin(max(0, x - tk) * 11) * w(x, tk, E(10), .2, .3)
         q = stuj(M, *M2(M2.delka)[:2], -12, 0, hlava=(-30, 12), pitch=4, bend=8, twist=-6, tilt=4 * sin(x, 5),
                  L=(.52, .10, 1.44), Ld=(.12, .1, 1), Lp=(0, 1, 0), Lpole=(.7, .3, -.7), R=(-.38 + kyv, -.36, 1.30), Rd=(kyv * 6, -.25, 1), Rp=(1, .1, 0), Rpole=(-.9, .2, -.5), pest=(4, 60))
-        return prolni(jde(M, dm(x), M2, zem, zem_telo, rychle=1., L=(.26, -.30, 1.20), R=(-.26, -.30, 1.20)), q, float(k(sx, (.92, 0.), (1.28, 1.))))
+        return prolni(jde(M, dm(x), M2, zem, zem_telo, 2.1, 1., L=(.26, -.30, 1.20), R=(-.26, -.30, 1.20)), q, float(k(sx, (.92, 0.), (1.28, 1.))))
     mama(zena, t, ukaz="R" if s > 1.1 else "", **tvar(t, "M", -.5, **ZLOST))
     kamera((-3.98 + .06 * s, -12.10 + .16 * s, 1.30), (-3.74, -7.4, 1.14), 56, 0, .012, t)
     vypln((-3.2, -11.9, 2.3), (-3.8, -8.2, 1.1), 36)
@@ -810,7 +811,7 @@ def f4(t):
     s = od("f4", t)
     uklid(kolem=(-3, 0, 0))
     od_ = E(16) - .42                                          # odchod
-    jd = k(t, (od_, 0.), (Z["f4"][1] + .1, 2.7, "i"))
+    jd = k(t, (od_, 0.), (Z["f4"][1] + .1, 1.75, "i"))
     prst = w(t, S(16) + .55, od_ + .1)
     kyv = .04 * sin(t, 8) * prst
     ot, xk, yk_ = k(s, (.20, 0.), (.72, 1.)), -4.40, -.62
@@ -819,9 +820,9 @@ def f4(t):
                  R=smer((-.10, -.42, .74), (-.24 + kyv, -.24, .98), ot), Rd=smer((0, -1, 0), (kyv * 5, -.2, 1), ot), Rp=smer((1, 0, 0), (.9, -.3, 0), ot), Rpole=(-.9, .1, -.4), L=smer((.10, -.42, .74), (.20, -.08, .62), ot), Ld=smer((0, -1, 0), (0, -.2, -1), ot), pest=(20, float(56 * ot + 14)))
         hod = w(t, od_ - .16, 1e9, .16)
         if hod > 0:
-            p = prolni(p, jde(K, 0, F4), hod)
+            p = prolni(p, beh(K, 0, F4, 1.3, teren=zem), hod)
     else:
-        p = jde(K, jd, F4, hlava=(6, 0))
+        p = beh(K, jd, F4, 1.3, teren=zem)
     hraj(K, p, None, "R" if ot > .5 and t < od_ - .1 else "", **tvar(t, "K", .7, OboNahoru=.4 + .4 * prst))
     pol = k(s, (-.1, 0.), (.26, 1., "o"))
     dej("batoh", T(BATOH_L.translation + V((.10, -.06, .16)) * (1 - pol)) @ BATOH_L.to_quaternion().to_matrix().to_4x4())
@@ -879,7 +880,7 @@ def g2(t):
     M_ = BUS.poza(1.95, yb, 180, yb, t=t, naklon=.5 * sin(t, 5))
     hraj(P, ridi(t), M_)
     bu = .025 * abs(sin(t, 9))
-    hraj(K, u_okna(K, .16, 4.03, 180, 1.53 + bu, hlava=(0, 2), tilt=4 * sin(t, 9), L=(.17, -.20, .30 + .03 * sin(t, 18)), R=(-.17, -.20, .30 - .03 * sin(t, 18))), M_, **tvar(t, "K", -.5, **STRACH, Udiv=.25 + 1.5 * usta(t, "K")))
+    hraj(K, u_okna(K, .16, 4.02, 180, 1.53 + bu, hlava=(0, 2), tilt=4 * sin(t, 9), L=(.17, -.20, .30 + .03 * sin(t, 18)), R=(-.17, -.20, .30 - .03 * sin(t, 18))), M_, **tvar(t, "K", -.5, **STRACH, Udiv=.25 + 1.5 * usta(t, "K")))
     pl = .5 - .5 * math.cos(max(0, t - S(18) - .35) * 9)
     hrbe(t, M_, (-.38, 4.02, 1.88), 98, hl=(56, 0, 0), krk=(28, 0, 0), Privrene=.6, Usmev=.8, tlapky={"P.R": (-.06, .02, .20 + .06 * pl, -30)})
     hraj(DETI[3], u_okna(DETI[3], .66, 4.03, 180, 1.47, tilt=-8), M_, **tvar(t, None, 1.))
@@ -901,18 +902,18 @@ def g3(t):
     M_ = zapomenuty(t, 16.2 + 2.6 * u * u, s > .85)
     vzadu(t, M_, ((3, -.5), (1, .1)))
     kolona(PROV3, t)
-    d = G3.delka - 7.2 * (1 - k(s, (-.06, 0.), (1.02, 1., "l")))
+    d = G3.delka - 6.0 * (1 - k(s, (-.06, 0.), (.80, .84, "l"), (1.06, 1., "o")))
     vzal = w(s, 1.04, 1e9, .20)
     x, y, yaw = G3(d)
     ohl = w(s, 1.42, 1e9, .14)                                 # ohlédne se za autobusem, obličej zůstane vidět
-    p = beh(K, d, G3, 1.25, 0, teren=zem)
+    p = beh(K, d, G3, 1.75, 0, teren=zem)
     if s > .94:
-        p = prolni(p, stuj(K, x, y, float(-40 + 44 * vzal), .13, bend=float(22 * (1 - vzal) + 4 - 6 * vzal), twist=float(10 * ohl), hlava=(float(24 * ohl + 6 * (1 - ohl)), 0), L=smer((.10, -.40, .74), (.07, -.25, .66), vzal), R=smer((-.10, -.40, .74), (-.07, -.25, .57), vzal), Ld=smer((0, -1, 0), (-1, -.3, 0), vzal), Rd=smer((0, -1, 0), (1, -.3, 0), vzal), Lpole=(.9, .3, -.4), Rpole=(-.9, .3, -.4)), (s - .94) / .12)
-    hraj(K, p, **tvar(t, None, float(.1 + .8 * vzal * (1 - w(s, 1.42))), OboNahoru=float(.8 + .4 * w(s, 1.42)), Udiv=float(.4 * (1 - vzal) + 1.8 * w(s, 1.50, 1e9, .12)), Mrk=float(.9 * w(s, 1.14, 1.32, .08, .1))))
+        p = prolni(p, stuj(K, x, y, float(-40 + 26 * vzal), .13, bend=float(22 * (1 - vzal) + 4 - 6 * vzal), twist=float(8 * ohl), hlava=(float(18 * ohl - 4 * (1 - ohl)), 0), L=smer((.10, -.40, .74), (.07, -.25, .66), vzal), R=smer((-.10, -.40, .74), (-.07, -.25, .57), vzal), Ld=smer((0, -1, 0), (-1, -.3, 0), vzal), Rd=smer((0, -1, 0), (1, -.3, 0), vzal), Lpole=(.9, .3, -.4), Rpole=(-.9, .3, -.4)), (s - .94) / .12)
+    hraj(K, p, **tvar(t, None, float(.1 + .8 * vzal * (1 - w(s, 1.42))), OboNahoru=float(.8 + .4 * w(s, 1.42)), Udiv=float(.4 * (1 - vzal) + 1.8 * w(s, 1.50, 1e9, .12)), PohledL=float(1.1 * ohl), Mrk=float(.9 * w(s, 1.14, 1.32, .08, .1))))
     dej("batoh", BATOH_L)
     if vzal > .02:
         q = K.M @ K.bod("chest", (0, -.15, .45))
-        B1 = T(q) @ R4(float(-40 + 44 * vzal + 16 * ohl))
+        B1 = T(q) @ R4(float(-40 + 26 * vzal + 8 * ohl))
         dej("batoh", T(BATOH_L.translation.lerp(B1.translation, vzal)) @ BATOH_L.to_quaternion().slerp(B1.to_quaternion(), vzal).to_matrix().to_4x4())
     deda_na_lavicce(t, hlava=(float(k(s, (.2, 40.), (1.0, -20.))), 0))
     kamera((-5.58 + .05 * s, -1.50, 1.06), (-3.70, 3.5, 1.10), 53, 0, .006, t)
