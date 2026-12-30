@@ -149,12 +149,12 @@ def zatres(t, t0, G):
     n.foreach_set("co", (np.array(G) + e * np.minimum(1, .077 / np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-6))).ravel()), SNIH_V.me.update()
 
 
-def dopad_(q, x, y, yaw, t, t0, dop, z0=0., **kw):
-    """Pád shora: přiletí s rukama nahoře, ve sněhu podklesne a zvedne se."""
+def dopad_(q, x, y, yaw, t, t0, dop, z0=0., drep=.27, **kw):
+    """Pád shora: přiletí s rukama nahoře, ve sněhu podklesne a zvedne se. V sukni jen malý drep, ať kolena neprorazí látku."""
     u = t - t0
     z, v = max(0, dop - u) * 8.5, RODINA[q.druh][0] / .942
     s = kk(u - dop, (-.01, 0.), (.07, 1.), (.42, 0.))
-    d = stuj(q, x, y, yaw, z + z0, boky=(0, .06 * s, -.27 * s * v), **{**dict(bend=6 + 30 * s, kolena=(0, -1, .1)), **kw})
+    d = stuj(q, x, y, yaw, z + z0, boky=(0, .06 * s, -drep * s * v), **{**dict(bend=6 + 30 * s, kolena=(0, -1, .1)), **kw})
     if z > 0 or s > .02:
         n = 1 if z > 0 else s
         b, _ = prostor(x, y, yaw, z + z0)

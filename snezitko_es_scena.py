@@ -310,7 +310,7 @@ def b1(t):
         z = max(0, dopad[q] - od("b1", t)) * 8.5
         s = float(k(od("b1", t) - dopad[q], (-.01, 0.), (.07, 1.), (.42, 0.)))
         v = RODINA[q.druh][0] / .942
-        d = stuj(q, x, y, yaw, z, boky=(0, .06 * s, -.27 * s * v), **{**dict(bend=6 + 30 * s, kolena=(0, -1, .1)), **kw})
+        d = stuj(q, x, y, yaw, z, boky=(0, .06 * s, -(.07 if q is M else .27) * s * v), **{**dict(bend=6 + 30 * s, kolena=(0, -1, .1)), **kw})      # v dlouhé sukni jen malý podřep, ať kolena neprorazí látku
         if z > 0 or s > .02:
             n = 1 if z > 0 else s
             b, _ = prostor(x, y, yaw, z)
@@ -710,7 +710,7 @@ def c12(t):
     srdicka()
     if t < 52.31:
         kul(11, smer(ZK, usta_bod(J), float(k(t, (52.08, 0.), (52.31, 1.)))), 2.1, 200 * v)
-    zahraj(M, lambda t: {**leti(M, t * 1.1, 3.), **tvar(t, None, .3, Udiv=.6, OboNahoru=1., tvare=1.2)}, t, T(-.62 - .05 * v, -4.3, 1.72 + .2 * v) @ R4(30, -20 + 20 * v, 38 - 30 * v) @ T(0, 0, -.95))
+    zahraj(M, lambda t: {**leti(M, t * 1.1, 3.), "fL": (.105, -.01, .10, 9, 14), "fR": (-.105, -.01, .10, -9, 14), **tvar(t, None, .3, Udiv=.6, OboNahoru=1., tvare=1.2)}, t, T(-.62 - .05 * v, -4.3, 1.72 + .2 * v) @ R4(30, -20 + 20 * v, 38 - 30 * v) @ T(0, 0, -.95))
     zahraj(K, lambda t: {**leti(K, t * 1.4, 5.), **tvar(t, None, .9, Udiv=.7, OboNahoru=1., tvare=1.6)}, t, T(.10 + .15 * v, -5.3, 1.36 - .05 * v) @ R4(-20, 120 * v - 60, 30 + 60 * v) @ T(0, 0, -.6))
     for i, q in enumerate("JMK"):
         dej("miska" + q, T(-.6 + .62 * i, -4.6 + .2 * i, 2.95 - .5 * (i % 2) + .15 * v) @ R4(40 * i, 160 * v + 90 * i, 80 * v) @ Z4(1.2))

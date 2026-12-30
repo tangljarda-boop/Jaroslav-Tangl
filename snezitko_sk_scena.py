@@ -207,9 +207,9 @@ def b1(t):
     P = kam_(((0, -8.7, 1.9), (0, 1.0, 3.3), 64), ((.16, -5.55, 1.02), (.05, -3.3, 1.03), 50), naj)
     skot(t, (), P[0], lide=okoli(t, lambda i: 3 if i % 3 == 0 else 0, w(t, T_PAD, S(6))))
     kou, ven_ = w(t, T_PAD + .22), w(t, S(6) + .55)
-    hraj(J, {**dopad_(J, *RJ, 0, t, t0, dl, L=smer((.30, -.06, .84), (.33, -.20, .84), kou), R=smer((-.30, -.06, .84), (-.33, -.20, .84), kou), Ld=(.1, -.5, -.8), Rd=(-.1, -.5, -.8), pest=(40, 40), hlava=(4 * sin(t, 8.) * (1 - ven_), 34 * kou * (1 - ven_) - 4 * ven_)),
+    hraj(J, {**dopad_(J, *RJ, 0, t, t0, dl, drep=.14, L=smer((.30, -.06, .84), (.33, -.20, .84), kou), R=smer((-.30, -.06, .84), (-.33, -.20, .84), kou), Ld=(.1, -.5, -.8), Rd=(-.1, -.5, -.8), pest=(40, 40), hlava=(4 * sin(t, 8.) * (1 - ven_), 34 * kou * (1 - ven_) - 4 * ven_)),
              **tvar(t, "J", -.2, OboNahoru=1.3, Udiv=max(1.8 * usta(t, "J"), .35 * kou))})
-    zahraj(M, lambda t: {**dopad_(M, -1.12, -3.10, 16, t, t0, dl + .08, R=(-.20, -.30, 1.10), L=(.16, -.32, 1.38), Ld=(-.4, -.4, .8), Rd=(.3, -.7, .3), hlava=(20 * kou, 4)), **tvar(t, None, 1., OboNahoru=.8)}, t)
+    zahraj(M, lambda t: {**dopad_(M, -1.12, -3.10, 16, t, t0, dl + .08, drep=.07, R=(-.20, -.30, 1.10), L=(.16, -.32, 1.38), Ld=(-.4, -.4, .8), Rd=(.3, -.7, .3), hlava=(20 * kou, 4)), **tvar(t, None, 1., OboNahoru=.8)}, t)
     hraj(K, {**dopad_(K, 1.04, -3.42, -14, t, t0, dl - .05, L=(.13, -.24, .74), R=(-.22, -.30, .90 + .02 * sin(t, 11)), Rd=(-.5, -.8, .2), hlava=(-22 * kou, -8)), **tvar(t, None, 1.1, Udiv=.7 * kou, OboNahoru=.9)}, ukaz="R")
     if u > dl:
         PRACH.vybuch(t, t0 + dl, (.0, -3.4, .05), (0, 0, .5), 2.4, 1.3, .02, 2.4)

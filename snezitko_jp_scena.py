@@ -216,7 +216,7 @@ def b1(t):
     else:
         snehulak(t, -3.6, -6.20, kk(t, (T_LAVINA, .55), (T_LAVINA + .12, 1.06, "o"), (T_LAVINA + .22, 1.)))
     ps = w(t, T_PST + .02, 99, .14)
-    zahraj(M, lambda t: {**dopad_(M, -4.62, -6.75, 8 * ps, t, t0, .40, hlava=(26 * ps, 0)), **(dict(R=smer((-4.88, -6.72, .78), (-4.66, -7.02, 1.375), ps), Rd=(.10, .02, 1), Rp=(.3, 1, 0), Rpole=(-.4, .1, -1), pest=(20, 92)) if ps > .05 else {}), **tvar(t, None, .5 - .8 * ps, Udiv=.7 * w(t, t0 + .1, t0 + .8), OboNahoru=.9 - 1.2 * ps)}, t, ukaz="R" if ps > .3 else "")
+    zahraj(M, lambda t: {**dopad_(M, -4.62, -6.75, 8 * ps, t, t0, .40, drep=.05, hlava=(26 * ps, 0)), **(dict(R=smer((-4.88, -6.72, .78), (-4.66, -7.02, 1.375), ps), Rd=(.10, .02, 1), Rp=(.3, 1, 0), Rpole=(-.4, .1, -1), pest=(20, 92)) if ps > .05 else {}), **tvar(t, None, .5 - .8 * ps, Udiv=.7 * w(t, t0 + .1, t0 + .8), OboNahoru=.9 - 1.2 * ps)}, t, ukaz="R" if ps > .3 else "")
     zahraj(K, lambda t: {**dopad_(K, -2.62, -6.95, -10, t, t0, .46, hlava=(-30 * ps, -8 * ps)), **(dict(L=smer((-2.50, -6.95, .5), (-2.60, -7.10, .895), ps), R=smer((-2.74, -6.95, .5), (-2.68, -7.10, .895), ps), Ld=(-.7, .1, .7), Rd=(.7, .1, .7), Lp=(0, 1, 0), Rp=(0, 1, 0), pest=(6, 6)) if ps > .05 else {}), **tvar(t, None, .8, Udiv=.7 * w(t, t0 + .1, t0 + .9), OboNahoru=1.)}, t)
     if u > .62:                                                # Arny přistane měkce jako poslední
         z = max(0, .84 - u) * 6
@@ -397,7 +397,9 @@ KUBA_P = V((7.78, 6.30, 1.24))
 def u_stolu(q, t, zved=0., **kw):
     """Klečí u topného stolku, nohy schované pod dekou; zved = 1 už stojí."""
     v, x = RODINA[q.druh][0] / .942, SEDI[q]
-    return stuj(q, x, 6.50, 0, ZP, **{**dict(boky=(0, .02, -.56 * v * (1 - zved)), kolena=(0, -1, 0), bend=5 + .6 * math.sin(t * 2 + x), L=(.20 * v, -.42 * v, .51), R=(-.20 * v, -.42 * v, .51), Ld=(-.4, -.9, -.1), Rd=(.4, -.9, -.1), Lp=(0, 0, -1), Rp=(0, 0, -1), Lpole=(.9, .2, -.5), Rpole=(-.9, .2, -.5), pest=(16, 16)), **kw})
+    dolu = .56 * v * (1 - zved)
+    rovne = {"f" + s: (x + sg * SIRE[q], 6.50, ZP + MIRY[q][1] - dolu, sg * 9, 0) for s, sg in (("L", 1), ("R", -1))} if q is M else {}      # v kimonu nohy rovně dolů pod podlahu (zakrývá je stolek), jinak prorazí látku
+    return stuj(q, x, 6.50, 0, ZP, **{**rovne, **dict(boky=(0, .02, -dolu), kolena=(0, -1, 0), bend=5 + .6 * math.sin(t * 2 + x), L=(.20 * v, -.42 * v, .51), R=(-.20 * v, -.42 * v, .51), Ld=(-.4, -.9, -.1), Rd=(.4, -.9, -.1), Lp=(0, 0, -1), Rp=(0, 0, -1), Lpole=(.9, .2, -.5), Rpole=(-.9, .2, -.5), pest=(16, 16)), **kw})
 
 
 def prostri(t, bez=()):
