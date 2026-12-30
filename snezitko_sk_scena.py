@@ -373,7 +373,7 @@ def vrtulnik(t, spin):
     z, x, y = vyska_v(t), *JV
     X = T(x, y, z) @ R4(spin)
     v = min(1, z / .5)
-    ze = stuj(J, 0, 0, 0, L=(.10, -.06, 2.04), Ld=(0, 0, 1), Lp=(-1, 0, 0), R=smer((-.36, -.20, 1.02), (-.46, -.10, 1.50), v), Rd=smer((-.5, -.6, .2), (-.7, 0, .6), v), pest=(90, 10), hlava=(0, -10), bend=-3)
+    ze = stuj(J, 0, 0, 0, L=(.10, -.06, 2.04), Ld=(0, 0, 1), Lp=(-1, 0, 0), R=smer((-.36, -.20, 1.02), (-.46, -.10, 1.50), v), Rd=smer((-.75, -.35, .45), (-.7, 0, .6), v), Rp=(0, -1, .15), pest=(90, 10), hlava=(0, -10), bend=-3)
     if v > .02:
         for s, sg in (("L", 1), ("R", -1)):
             ze["f" + s] = (sg * .16 + .05 * sin(t, 9, sg), .10 * sin(t, 13, sg), .10 + .10 * v * abs(sin(t, 10, sg)), sg * 14, 34 * v)
@@ -665,6 +665,7 @@ A_TR = TRUN + V((0, -.10, .485))
 
 def trun(t, P, konz=0.):
     chalupa_(t, P, 0., True)
+    MESTO["snih"][0].hide_render = True                         # uvnitř nesněží (scena() ho v dalším záběru zase zapne)
     dej("usak", T(*TRUN))
 
 
@@ -693,11 +694,10 @@ def g1(t):
 
 
 def kleka(t, x, y, yaw, nab):
-    """Kuba klečí u trůnu; nab = zvedá podnos s konzervou."""
+    """Kuba se u trůnu uklání (v kleku mu koleno prorazilo kilt); nab = zvedá podnos s konzervou."""
     b, n_ = prostor(x, y, yaw, .06)
     tac = b(0, -.36, .50 + .22 * nab)
-    d = stuj(K, x, y, yaw, .06, L=(.17, -.34, .48 + .22 * nab), R=(-.17, -.34, .48 + .22 * nab), Ld=(-.2, -.9, .1), Rd=(.2, -.9, .1), Lp=(0, 0, 1), Rp=(0, 0, 1), pest=(10, 10), boky=(0, .10, -.25), bend=16 - 8 * nab, hlava=(0, 4 - 14 * nab), kolena=(0, -1, -.3))
-    d["fL"], d["fR"] = (*b(.08, -.13, .045), yaw, 0), (*b(-.08, .22, .13), yaw, 62)
+    d = stuj(K, x, y, yaw, .06, L=(.17, -.34, .48 + .22 * nab), R=(-.17, -.34, .48 + .22 * nab), Ld=(-.2, -.9, .1), Rd=(.2, -.9, .1), Lp=(0, 0, 1), Rp=(0, 0, 1), pest=(10, 10), boky=(0, .07, -.08), bend=26 - 12 * nab, hlava=(0, 2 - 12 * nab), kolena=(0, -1, -.3))
     hraj(K, {**d, **tvar(t, "K", .9, OboNahoru=.9)})
     M_ = T(*tac) @ R4(yaw)
     dej("podnos" if nab > 0 or t > Z["g2"][0] else "nic_", M_ @ Z4(.92)) if t > Z["g2"][0] else None

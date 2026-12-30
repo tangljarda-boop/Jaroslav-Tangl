@@ -754,7 +754,13 @@ def zare():
         ad = nt.nodes.new("ShaderNodeMapRange")
         ad.inputs[3].default_value, ad.inputs[4].default_value = .45, 1.
         L_(no.outputs[1], ad.inputs[0]), L_(ad.outputs[0], mu.inputs[1])
-        L_(mu.outputs[0], x.inputs[0]), L_(t_.outputs[0], x.inputs[1]), L_(e.outputs[0], x.inputs[2]), L_(x.outputs[0], o_.inputs[0])
+        kraj = mu.outputs[0]
+        for a_, b_ in ((0, 3.4), (16.1, 12.7)):                 # oba konce závěsu se ztrácejí do ztracena, jinak je v obloze useknutá hrana
+            mr, kr = nt.nodes.new("ShaderNodeMapRange"), nt.nodes.new("ShaderNodeMath")
+            mr.interpolation_type, mr.inputs[1].default_value, mr.inputs[2].default_value, kr.operation = "SMOOTHSTEP", a_, b_, "MULTIPLY"
+            L_(sx.outputs["X"], mr.inputs[0]), L_(kraj, kr.inputs[0]), L_(mr.outputs[0], kr.inputs[1])
+            kraj = kr.outputs[0]
+        L_(kraj, x.inputs[0]), L_(t_.outputs[0], x.inputs[1]), L_(e.outputs[0], x.inputs[2]), L_(x.outputs[0], o_.inputs[0])
         m.cycles.emission_sampling = "NONE"
         n, me = 46, bpy.data.meshes.new("Zare")
         VR_, F, UV_ = [], [], []
@@ -782,8 +788,8 @@ for d_ in DOMY:
 lampy(), hrad(), pristav(), chalupa(), pokoj(), hory(), zare()
 KUZEL, DVERE = paprsek(), dvere()
 brana()
-for txt_, v_, z_, m_ in (("HAPPY", .64, 5.05, N_CER), ("HOGMANAY", .50, 4.25, N_ZLT)):      # neon na boku palírny nad přístavem
-    neon_text("dum4", txt_, v_, osy(V((5.45, -4.17, z_)), V((1, 0, 0)), V((0, -1, 0))), m_, .020).data.space_character = 1.24
+for txt_, v_, z_, m_ in (("HAPPY", .64, 5.05, N_CER), ("HOGMANAY", .46, 4.25, N_ZLT)):      # neon na boku palírny nad přístavem
+    neon_text("dum4", txt_, v_, osy(V((5.45, -4.17, z_)), V((1, 0, 0)), V((0, -1, 0))), m_, .018).data.space_character = 1.24 if txt_ == "HAPPY" else 1.38
 for s_ in (-1, 1):
     neon("dum4", [(5.45 + s_ * x_, -4.17, 3.05 + z_) for x_, z_ in ((.02, -.55), (.03, -.10), (.20, .0), (.26, .16), (.16, .30), (.0, .33))], N_ZEL, .022)      # bodlák
     neon("dum4", [(5.45 + s_ * .02, -4.17, 2.62), (5.45 + s_ * .26, -4.17, 2.86), (5.45 + s_ * .46, -4.17, 2.80), (5.45 + s_ * .30, -4.17, 2.68), (5.45 + s_ * .02, -4.17, 2.50)], N_ZEL, .020)

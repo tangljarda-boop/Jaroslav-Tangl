@@ -73,8 +73,10 @@ def predsin():
     hot("predsin", g, .006, 2)
     # venku: modrý večer, domky, stromky, lampa
     g, q = Obj("Predsin_venku"), random.Random(3)
-    for z0, z1, c, e in ((-.5, 1.6, "#7C86CE", .75), (1.6, 2.8, "#4E67B8", .70), (2.8, 4.6, "#2F4A9E", .62), (4.6, 8., "#1D3380", .55)):
-        g.poly([(XP - 9, 9.5, z0), (XP + 9, 9.5, z0), (XP + 9, 9.5, z1), (XP - 9, 9.5, z1)], ma("pr_nebe" + c[1:3], c, 1., em=e))
+    for i in range(64):                                        # obloha plynule tmavne vzhůru
+        z, u = -.5 + .135 * i, lambda *v: float(np.interp(-.5 + .135 * i, (-.5, 1.5, 2.6, 4.2, 7.), v))
+        c = "#%02X%02X%02X" % tuple(round(u(*(int(h[k:k + 2], 16) for h in ("#8A92D8", "#6F80CC", "#4660B2", "#2C4798", "#182C70")))) for k in (1, 3, 5))
+        g.poly([(XP - 9, 9.5, z), (XP + 9, 9.5, z), (XP + 9, 9.5, z + .136), (XP - 9, 9.5, z + .136)], ma(f"pr_nebe{i}", c, 1., em=u(.76, .74, .70, .62, .52)))
     for i in range(60):
         x, z, s = q.uniform(-6, 6), q.uniform(1.9, 6.5), q.uniform(.012, .03)
         g.poly([(XP + x, 9.45, z - s), (XP + x + s, 9.45, z), (XP + x, 9.45, z + s), (XP + x - s, 9.45, z)], ma("pr_hvezda", "#FFF3CF", 1., em=2.2))

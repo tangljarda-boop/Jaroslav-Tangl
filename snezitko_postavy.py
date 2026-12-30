@@ -605,7 +605,7 @@ def Kubmod_sk():
     def navic(b, f, pr):
         ucesat(b, f, pr, N=n, boty="#6B3A22")
         nalady(f)
-        KO, SRST, ST, BI, CER, TMA_, KA, KUZ = tartan(n + "_tartan", T_MOD), mat(n + "_srst", "#8A5A34", .9), mat(n + "_stribro", "#D5DAE4", .28, metal=.6), mat(n + "_bila", "#F8F2E4", .9), mat(n + "_cervena", "#D01A22", .8), mat(n + "_tmava", "#1C2433", .6), kachnicky(n + "_trenky", "#F6B7C6"), M_["muz_kuze"]
+        KO, SRST, ST, BI, CER, TMA_, KA, KUZ = tartan(n + "_tartan", T_MOD), mat(n + "_srst", "#8A5A34", .9), mat(n + "_stribro", "#D5DAE4", .28, metal=.6), mat(n + "_bila", "#F8F2E4", .9), mat(n + "_cervena", "#D01A22", .8), mat(n + "_tmava", "#1C2433", .6), mat(n + "_kratasy", "#1D2F66", .9), M_["muz_kuze"]
         BOT = mat(n + "_boty2", "#6B3A22", .45)
         s = Kroj(b, [KO, SRST, ST, BI, CER, TMA_, KA, KUZ, BOT])
         podkolenky(s, n + "_kalhoty", BI, CER, KUZ, KA, BOT, .52, 1.12)
