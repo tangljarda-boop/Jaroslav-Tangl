@@ -6,7 +6,7 @@ import os
 import sys
 
 import snezitko_jp_cas as c
-from snezitko_jp_cas import E, GEJZIR, KONEC, S, T_108, T_DOPAD, T_KOUS, T_LAVINA, T_NARAZ, T_PAD, T_PLESK, T_PST, UDER, Z, ZAC, pocet, slovo
+from snezitko_jp_cas import E, GEJZIR, KONEC, S, T_108, T_DOPAD, T_KOUS, T_LAVINA, T_NARAZ, T_PAD, T_PLESK, T_PST, T_TLAPA, UDER, Z, ZAC, pocet, slovo
 from snezitko_zvuk import *            # noqa: F401,F403
 
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "japonsko_out"))
@@ -156,7 +156,7 @@ def zvuky():
     lup(g + .14, .24, 260, 820), latka(g + .08, .34, .14, 1800, 9000), noty(g + .25, .36, posun(SAKURA[6:14], -12), .11, koto, b["b5"])
     for u in (g + .7, g + 1.3, g + 2.2):
         latka(u, .30, .025, 2500, 9000)
-    t = E(11)
+    t = T_TLAPA + .05
     svist(S(11) - .5, .30, .10), cinkot(t - .02, .06, (2093, 2637, 3136, 3951)), rana(t + .02, .05, 3300), lup(t + .14, .22, 520, 1500), cinkot(t + .26, .05, (1760, 2217))
     kocour(t + .02, b["b5"], .10, .24)
     # C1: nudle bez konce
@@ -268,7 +268,7 @@ def zvuky():
         add(hudba, a["g2"] + .04 + .17 * i, pizz(nota(n), .5), .22)
     # G3: strčí do Skotska – dudy
     g = a["g3"]
-    tp = min(58.86, S(28) - .10) if S(28) - .10 > g + .9 else g + .9
+    tp = min(g + .66, S(28) - .10) if S(28) - .10 > g + .9 else g + .9
     for u, d in ((g + .10, .18), (g + .42, .16), (tp - .24, .24)):
         vrz(u, d, .09, 420, 300), latka(u, d, .09, 200, 1600)
     for n, q in ((36, .9), (43, .6), (48, .8)):

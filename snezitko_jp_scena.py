@@ -378,9 +378,9 @@ def b5(t):
     zahraj(M, lambda t: {**stuj(M, 11.25, 3.50, -60 + 14 * h, ZP, L=smer((.20, -.18, .88), (.36, -.16, 1.04), g), Ld=smer((-.5, -.6, .3), (.95, -.1, .2), g), Lp=(0, -.3, 1), Lpole=(.6, .4, -.8), R=smer((-.17, -.22, .98), (-.24, -.30, 1.38 + .03 * sin(t, 6)), h), Rd=smer((.6, -.6, .3), (0, -.2, 1), h), Rp=smer((.3, .3, .8), (0, -1, 0), h), Rpole=(-.8, .3, -.6), pest=(8, 12), hlava=(-20 * g * (1 - h), 0), tilt=4 * sin(t, 2.2)), **tvar(t, "M", .8, OboNahoru=.5)}, t)
     if t > S(11) - .55:
         pk = kk(t, (S(11) - .55, 0.), (S(11) - .15, 1., "o"))
-        zahraj(K, lambda t: {**stuj(K, 11.36 - .5 * (1 - pk), 2.50, -140 + 36 * w(t, E(11) + .1), ZP, L=(.08, -.15, .72), R=(-.10, -.34, 1.04 + .012 * sin(t, 10)), Rd=(0, -.95, .25), Rp=(0, .1, 1), Rpole=(-.8, .3, -.6), pest=(30, 4), hlava=(kk(t, (E(11), 0.), (E(11) + .25, -8.)), -22 + 14 * w(t, E(11) + .1)), bend=3), **tvar(t, "K", .8, OboNahoru=.7)}, t)
-    if t > E(11) - .05:                                        # a z kočičí dírky se natáhne ještě tlapka
-        n = kk(t, (E(11) - .05, 0.), (E(11) + .30, 1., "o"))
+        zahraj(K, lambda t: {**stuj(K, 11.36 - .5 * (1 - pk), 2.50, -140 + 36 * w(t, T_TLAPA + .10), ZP, L=(.08, -.15, .72), R=(-.10, -.34, 1.04 + .012 * sin(t, 10)), Rd=(0, -.95, .25), Rp=(0, .1, 1), Rpole=(-.8, .3, -.6), pest=(30, 4), hlava=(kk(t, (E(11), 0.), (E(11) + .25, -8.)), -22 + 14 * w(t, E(11) + .1)), bend=3), **tvar(t, "K", .8, OboNahoru=.7)}, t)
+    if t > T_TLAPA:                                        # a z kočičí dírky se natáhne ještě tlapka
+        n = kk(t, (T_TLAPA, 0.), (T_TLAPA + .35, 1., "o"))
         arny(t, V((12.46 - .10 * n, 2.70, ZP + .72)), -90, ("Sed", 60), hl=(0, 0, 6 * sin(t, 2)), Privrene=.35, Usmev=.6, tlapky={"P.L": (.03, -.20 - .13 * n, .20, -70)}), obojek()
     kamera(*P), svetla(1.8, 1.4)
 
@@ -894,7 +894,7 @@ def g1(t):
         v = kk(t, (T_ZPET, 0.), (T_ZPET + .34, 1., "o"))
         r_ = na_kost(J, "chest", (-.225, .03, 1.42)).to_translation()
         zlo("lenoch0", hod(V((2.02, 1.72, .50)), r_, .30, v), 12 * v, t, 0, naklon=14 * v + 4 * math.sin(t * 5), vel=.80)
-    P = kam_(((1.92, -1.72, 1.10), (1.92, 1.2, 1.12), 51), ((2.00, -1.12, 1.18), (2.02, 1.2, 1.20), 50), kk(t, (T_DOPAD, 0.), (57., 1.)))
+    P = kam_(((1.92, -1.72, 1.10), (1.92, 1.2, 1.12), 51), ((2.00, -1.12, 1.18), (2.02, 1.2, 1.20), 50), kk(t, (T_DOPAD, 0.), (Z["g1"][1], 1.)))
     kamera((P[0][0], P[0][1], P[0][2] + otr(t, T_DOPAD + .10, .06)), P[1], P[2]), svetla(1.7, 1.4)
 
 
@@ -916,7 +916,7 @@ def g3(t):
     scena("byt", ("hostina", "balonky"))
     palba(t, OHNOSTROJ, (1.5, 2.3, 1.9), 2.5, (0, 2.3, .8))
     a = Z["g3"][0]
-    tp = min(58.86, S(28) - .10) if S(28) - .10 > a + .9 else a + .9      # kdy přepadne přes hranu
+    tp = min(a + .66, S(28) - .10) if S(28) - .10 > a + .9 else a + .9      # kdy přepadne přes hranu
     KROK = ((a + .10, 0.), (a + .28, .30, "o"), (a + .42, .32), (a + .56, .66, "o"), (tp - .24, .68), (tp - .02, 1.05, "i"))
     ps = kk(t, *KROK)
     pd = .322 * (1 - math.exp(-max(0, t - tp) / .40))          # pád se zpomaluje, až sněžítko visí těsně nad podlahou

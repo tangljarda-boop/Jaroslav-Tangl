@@ -7,19 +7,20 @@ HLASY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snezitko_hlas"
 SLOVA = json.load(open(f"{HLASY}/slova.json"))["1"]
 VETY = [(v["kdo"], v["text"]) for v in SLOVA]
 DEL = [v["dl"] for v in SLOVA]
-ZAC = [.12, 2.20, 4.40, 6.55, 7.40, 11.00, 13.20, 16.35, 19.25, 20.60, 22.70, 25.30, 27.05, 29.50, 32.90, 34.05, 37.30, 41.30, 43.00, 44.50, 46.00, 49.20, 50.40, 53.25, 53.60, 55.70, 57.05, 58.25, 59.35]
+ZAC = [.12, 1.84, 4.22, 6.54, 7.74, 11.00, 13.16, 16.14, 19.46, 20.80, 22.64, 25.48, 27.24, 29.74, 32.95, 34.02, 37.20, 41.33, 43.02, 44.71, 46.10, 49.12, 50.14, 52.96, 53.34, 55.35, 57.22, 58.28, 59.36]
 S = lambda i: ZAC[i]
-E = lambda i: ZAC[i] + DEL[i]
+E = lambda i: ZAC[i] + min(DEL[i], SLOVA[i]["slova"][-1][1] + .06)      # konec řeči bez dozvuku
 slovo = lambda i, n: ZAC[i] + SLOVA[i]["slova"][n][0]          # kdy začne n-té slovo věty i
 TLUMENE = {}
-T_PAD, T_PST, T_LAVINA, T_NARAZ = 10.42, 11.92, 12.55, 21.95      # dopad do sněhu, „pšššt“, sníh z brány, průlet papírovou stěnou
-T_KOUS, T_PLESK = 34.95, 36.05                                 # překousnutí nudle, konec nudle plácne tátu
-UDER = [37.10, 40.70, 42.60, 44.20, 47.30]                     # první údery; pak už to jde ráz na ráz
-GEJZIR = (47.62, 49.30)                                        # z Arnyho tryskají zlozvyky, počítadlo letí ke 107
-T_108 = 54.30                                                  # poslední úder, přesně po půlnoci
-T_DOPAD = 55.10                                                # zpátky na gauči
-STRIHY = [("a1", 0.), ("a2", 2.10), ("a3", 4.30), ("a4", 7.30), ("b1", 10.10), ("b2", 13.10), ("b3", 16.30), ("b4", 19.20), ("b5", 22.50), ("c1", 27.00), ("c2", 29.40), ("c3", 30.80), ("c4", 34.00),
-          ("e1", 36.90), ("e2", 41.00), ("e3", 42.60), ("e4", 44.20), ("e5", 45.90), ("f1", 50.30), ("f2", 53.20), ("g1", T_DOPAD), ("g2", 57.00), ("g3", 58.20)]
+T_PAD, T_PST, T_LAVINA, T_NARAZ = 10.47, 11.90, 12.55, 22.06      # dopad do sněhu, „pšššt“, sníh z brány, průlet papírovou stěnou
+T_TLAPA = slovo(11, 3) - .05                                   # kocour se taky hlásí o stovku
+T_KOUS, T_PLESK = 34.88, 35.98                                 # překousnutí nudle, konec nudle plácne tátu
+UDER = [37.05, 40.78, 42.58, 44.16, 47.25]                     # první údery; pak už to jde ráz na ráz
+GEJZIR = (47.57, 49.20)                                        # z Arnyho tryskají zlozvyky, počítadlo letí ke 107
+T_108 = 54.02                                                  # poslední úder, přesně po půlnoci
+T_DOPAD = 54.97                                                # zpátky na gauči
+STRIHY = [("a1", 0.), ("a2", 1.80), ("a3", 4.15), ("a4", 7.66), ("b1", 10.15), ("b2", 13.10), ("b3", 16.10), ("b4", 19.42), ("b5", 22.56), ("c1", 27.20), ("c2", 29.70), ("c3", 31.00), ("c4", 33.98),
+          ("e1", 36.85), ("e2", 41.05), ("e3", 42.58), ("e4", 44.16), ("e5", 46.00), ("f1", 50.08), ("f2", 52.90), ("g1", T_DOPAD), ("g2", 57.18), ("g3", 58.24)]
 ZABERY = [(n, a, b) for (n, a), b in zip(STRIHY, [c for _, c in STRIHY[1:]] + [KONEC])]
 Z = {n: (a, b) for n, a, b in ZABERY}
 

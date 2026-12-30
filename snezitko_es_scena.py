@@ -623,11 +623,13 @@ def krik(t):
     zahraj(M, lambda t: {**stuj(M, -.20, -2.95, 4, L=(.25, -.32, 1.60 + .07 * sin(t, 15)), Ld=(-.05, -.25, 1), Lp=(0, -1, 0), Lpole=(.9, .2, -.4), R=(-.24, -.14, 1.04), Rd=(.5, -.6, -.4), pest=(92, 30), side=6 * ot, bend=9, hlava=(-3, -21), tilt=4 * sin(t, 9)), **tvar(t, "M", OboNahoru=-1.2, Usmev=1.1 * usta(t, "M") - .35, Udiv=1.6 * usta(t, "M"), tvare=.35)}, t)
     zahraj(J, lambda t: {**stuj(J, .52, -2.40, -12, L=(.46, -.12, 1.30 + .10 * sin(t, 9)), R=(-.44, -.12, 1.30 - .10 * sin(t, 9)), Ld=(.8, -.2, .3), Rd=(-.8, -.2, .3), side=9 * ot + 4 * sin(t, 5), bend=8, boky=(0, 0, -.05 * s), hlava=(4, -22)), **tvar(t, None, -.3, Udiv=.55, OboNahoru=1., tvare=1.4)}, t)
     zahraj(K, lambda t: {**stuj(K, -.80, -2.45, 12, L=(.13, -.10, 1.10), R=(-.13, -.10, 1.10), Ld=(-.5, .3, .8), Rd=(.5, .3, .8), side=-8 * ot, bend=6, hlava=(-4, -24)), **tvar(t, None, -.4, Udiv=.7, OboNahoru=1., tvare=1.5)}, t)
+    srdicka()
     kamera((P[0][0] + .05 * ot, P[0][1], P[0][2] + .05 * ot), P[1], P[2], 2 * ot), svetla(1.9, 1.5)
 
 
 def c10(t):
     """Říjen: obří dráp ťuká na sklo, náměstí se třese."""
+    trenky(True)
     if 45.12 <= t < 46.50:
         return krik(t)
     KDE, YW, VEL = (-4.5, -44., -25.), 176, 112
@@ -651,6 +653,7 @@ def c10(t):
         v = RODINA[q.druh][0] / .942
         pest = q is M and t > 46
         zahraj(q, lambda t, q=q, x=x, y=y, od_=od_, do=do, h=h, tv=tv, v=v, pest=pest: {**stuj(q, x, y, od_ + (do - od_) * ob, L=(.42 * v, -.10 * v, (1.32 + .1 * sin(t, 9) * s) * v) if not pest else (.24, -.24, 1.66 + .06 * sin(t, 15)), R=(-.42 * v, -.10 * v, (1.32 - .1 * sin(t, 9) * s) * v), Ld=(.8, -.2, .3) if not pest else (0, -.2, 1), Rd=(-.8, -.2, .3), Lp=(0, -.3, -1) if not pest else (0, -1, 0), pest=(92 if pest else 10, 10), side=9 * ot * (-1 if q is M else 1), bend=8 + 5 * s, boky=(0, 0, -.05 * s * v), hlava=h), **tvar(t, "M" if q is M else None, -.35, Udiv=.8 * s, OboNahoru=1., tvare=tv)}, t)
+    srdicka()
     PRACH.vybuch(t, TUK[0] if t < 46.3 else TUK[2], (0, -5, 5.4), (0, 0, -1), 2.2, 1.6, 0, 3.0)
     kamera((P[0][0] + .06 * ot, P[0][1], P[0][2] + .05 * ot + otres(t, .03)), (P[1][0], P[1][1], P[1][2] - .10 * ot), P[2], 2.2 * ot), svetla(1.9, 1.5)
 
@@ -805,7 +808,7 @@ def _bez_trenek(f):
     return g
 
 
-nastav = zabery([(a, b, _f[n] if n in ("c7", "c8", "c11", "c12", "d1", "d2") else _bez_trenek(_f[n])) for n, a, b in ZABERY])
+nastav = zabery([(a, b, _f[n] if n in ("c7", "c8", "c10", "c11", "c12", "d1", "d2") else _bez_trenek(_f[n])) for n, a, b in ZABERY])
 if __name__ == "__main__":
     a_ = [int(x) for x in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else [0, 1]
     renderuj(nastav, *a_)
