@@ -290,7 +290,7 @@ class Auto:
     """Auto s kostrou: kola, řízení, náklon, světla, sníh od zadních kol. Matice karoserie zůstává v self.K."""
     def __init__(self, z, N, volant, sed, podlaha, kab, kabina_, mer):
         oo = kolekce(N)
-        self.z, self.arm, self.dily = z, next(o for o in oo if o.type == "ARMATURE"), [o for o in oo if o.type == "MESH"]
+        self.z, self.arm, self.dily = z, next(o for o in oo if o.type == "ARMATURE"), [o for o in oo if o.type in ("MESH", "FONT")]
         self.P, self.R, self.L = self.arm.pose.bones, self.arm["polomer"], self.arm["delka"]
         self.vol, self.sed, self.pod, self.mer = V(volant), sed, podlaha, mer
         self.sx, self.sy, self.sz = self.arm["svetlo"]
