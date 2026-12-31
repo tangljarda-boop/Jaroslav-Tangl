@@ -479,7 +479,7 @@ def obloha():
         e = cr.elements[0] if p == 0 else cr.elements[-1] if p == 1 else cr.elements.new(p)
         e.color = srgb(c)
     dt.inputs[1].default_value = MESIC
-    m2.inputs[1].default_value, m2.inputs[2].default_value, m2.inputs[4].default_value = math.cos(rad(24)), math.cos(rad(3)), .5
+    m2.inputs[1].default_value, m2.inputs[2].default_value, m2.inputs[4].default_value = math.cos(rad(42)), math.cos(rad(3)), .34
     vo.inputs["Scale"].default_value = 70.
     hv.inputs[1].default_value, hv.inputs[2].default_value, hv.inputs[3].default_value, hv.inputs[4].default_value = .03, .09, 1.2, 0.
     L_(dt.outputs["Value"], m2.inputs[0]), L_(vo.outputs["Distance"], hv.inputs[0])

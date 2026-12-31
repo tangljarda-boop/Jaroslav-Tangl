@@ -246,9 +246,10 @@ class Auto:
         self.vol, self.sed, self.pod, self.mer = V(volant), sed, podlaha, mer
         self.sx, self.sy, self.sz = self.arm["svetlo"]
         self.kola = {j: self.arm.data.bones["kolo_" + j].head_local.copy() for j in ("PL", "PP", "ZL", "ZP")}
-        self.spot = lampa(f"Svetlo_{z}", "SPOT", (0, self.sy - .15, self.sz + .05), (0, self.sy - 9, -.2), 2600, {"E": "#FFE6B0", "M": "#FFE2F2", "T": "#FFDFA0"}[z], spot_size=rad(74), spot_blend=.9, shadow_soft_size=.12)
+        self.spot = lampa(f"Svetlo_{z}", "SPOT", (0, self.sy - .15, self.sz + .05), (0, self.sy - 9, .30), 1100, {"E": "#FFE6B0", "M": "#FFE2F2", "T": "#FFDFA0"}[z], spot_size=rad(74), spot_blend=.9, shadow_soft_size=.12)
         self.zad = lampa(f"Zadni_{z}", "POINT", (0, self.L / 2 + .35, .62), (0, 9, .6), 0, "#FF2A2A", shadow_soft_size=.2)
-        self.kab = lampa(f"Kabina_{z}", "AREA", kab, V(kab) + V((0, .9, -.5)), 0, kabina_, size=.5)
+        self.kab = lampa(f"Kabina_{z}", "AREA", kab, V(kab) + V((0, .9, .12)), 0, kabina_, size=.42)
+        self.kab.visible_glossy = False
         self.sv = [self.spot, self.zad, self.kab]
         if z == "M":                                           # růžové podsvícení
             self.neon = lampa("Podsviceni", "AREA", (0, 0, .30), (0, 0, 0), 0, "#FF3FA8", size=1.5)
@@ -275,6 +276,7 @@ class Auto:
             o.hide_render = o.hide_viewport = not on
         if not on:
             self.dym.set([], []), self.hr.set([], [])
+            self.mrak = [], []
 
     def toc(self, j, R_):
         if j in self.P:
@@ -302,7 +304,7 @@ class Auto:
         self.P["karoserie"].location = self.arm.data.bones["karoserie"].matrix_local.to_3x3().transposed() @ V((0, 0, nahore))
         self.K = self.W @ T(*h) @ Q.to_4x4() @ T(-h.x, -h.y, -(h.z - nahore))
         ot = sum(o_) / 2 if self.z == "M" else 1.
-        self.spot.data.energy, self.zad.data.energy, self.kab.data.energy = 2600 * sviti * ot, 26 * brzda, kabina
+        self.spot.data.energy, self.zad.data.energy, self.kab.data.energy = 1100 * sviti * ot, 26 * brzda, kabina
         for c, x in zip(self.kuz, (o_[1], o_[0]) if self.z == "M" else (1, 1)):
             c.hide_render = not (kuzel and sviti * x > .5)
         if self.z == "M":
@@ -335,7 +337,16 @@ class Auto:
                 else:
                     p = p + vv * (1 - math.exp(-2.4 * tt)) / 2.4 + V((0, 0, .10 + (.55 + .75 * B[i, 3]) * tt))
                     PP.append(p), RR_.append(kour * (.16 + .74 * u ** .6) * (.6 + .6 * B[i, 4]) * min(1, u / .06) * (1 - max(0, (u - .55) / .45) ** 1.5))
+        self.mrak = PP, RR_
         self.dym.set([tuple(p) for p in PP], RR_), self.hr.set([tuple(p) for p in HP], HR)
+
+    def ustup(self, blizko=2.2, daleko=6.):
+        """Obláčky těsně před kamerou se zmenší, aby nezakryly záběr (volat, až stojí kamera)."""
+        PP, RR_ = getattr(self, "mrak", ([], []))
+        if PP and not self.dily[0].hide_render:
+            P_ = np.array([tuple(p) for p in PP])
+            d = np.linalg.norm(P_ - np.array(kam.location), axis=1)
+            self.dym.set(P_, np.array(RR_) * np.clip((d - blizko) / (daleko - blizko), 0, 1))
 
     def _st(self, f, t):
         kl = (id(f), round(t * 60))
@@ -346,9 +357,9 @@ class Auto:
         return self._c[kl]
 
 
-Auto("E", "Auto_e36", (.35, -.331, .825), (.35, .0635, .36), .20, (0, -.55, 1.12), "#D8FFE4", .77)
-Auto("M", "Auto_miata", (.33, -.172, .80), (.33, .2325, .33), .20, (0, -.42, 1.06), "#FFB0DC", .78)
-Auto("T", "Taxi_drift", (.42, -.60, .91), (.42, .02, .50), .30, (0, -.80, 1.42), "#FFC070", .90)
+Auto("E", "Auto_e36", (.35, -.331, .825), (.35, .0635, .36), .20, (0, -.52, .90), "#E4FFE9", .77)
+Auto("M", "Auto_miata", (.33, -.172, .80), (.33, .2325, .33), .20, (0, -.40, .84), "#FFC8E6", .78)
+Auto("T", "Taxi_drift", (.42, -.60, .91), (.42, .02, .50), .30, (0, -.80, 1.20), "#FFD090", .90)
 
 
 # ============================================================================ sezení v autě
