@@ -293,6 +293,7 @@ def hlasy():
             os.remove(cil)
         os.symlink(zdroj, cil)
         a = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", cil, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
+        assert np.abs(a).max() > .05, f"věta {i} je v nahrávce potichu: {zdroj}"
         zisky[i] = float(np.clip(.12 / efektivni(a), .4, 6))
         slova.append([[a_, b_, f"{{\\pos(540,{VYS.get(zaber(z + a_), 1440)}){'' if not VELKA.get((i, j)) else chr(92) + 'fs' + str(VELKA[i, j])}{BARVY[v['kdo']]}}}{s}"] for j, (a_, b_, s) in enumerate(v["slova"])])
     json.dump(slova, open(os.path.join(ven, "slova.json"), "w"))
