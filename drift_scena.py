@@ -93,7 +93,7 @@ def stitek(jm, t, t0, t1, y=.30, vel=.052, barva="zl", deska=True, x=0., sklon=-
     n.data.materials[0] = _cr[barva]
     u, v = min(1, (t - t0) / .20), min(1, max(0, (t - t0 - .06) / .18))
     u, v, z = 1 - (1 - u) ** 4, 1 + .55 * (1 - v) ** 2, max(0, (t1 - t) / .10)
-    D = .12                                                    # těsně před kamerou, aby se nezabořil do scény
+    D = max(.12, kam.data.clip_start * 1.1)                                                    # těsně před kamerou, aby se nezabořil do scény
     h = 2 * D * math.tan(kam.data.angle_y / 2)
     M_ = kam.matrix_basis.normalized() @ T(x * h, y * h, -D) @ R4(sklon, "Z") @ Matrix.Scale(vel * h, 4)
     u *= min(1, z)
@@ -107,7 +107,8 @@ VYB2 = U.Roj("Vybuch_prach", 90, DYM, hruby=False)
 _bv = np.random.default_rng(12).random((420, 6))
 
 
-def vybuch_snehu(t, t0, p, sila=1., smer=(0, 0, 0)):
+def vybuch_snehu(t, t0, p, sila=1., smer=(0, 0, 0), vel=1., zivot=1.5):
+    """vel = velikost obláčků, zivot = za kolik sekund se oblak plynule rozplyne."""
     u = t - t0
     if not 0 <= u < 1.6:
         VYB.set([], []), VYB2.set([], [])
@@ -115,9 +116,9 @@ def vybuch_snehu(t, t0, p, sila=1., smer=(0, 0, 0)):
     a, b = _bv[:, 0] * 2 * np.pi, .4 + _bv[:, 1]
     v = np.stack([np.cos(a) * b * 3.0, np.sin(a) * b * 3.0, 1.5 + 5.2 * _bv[:, 2]], 1) * sila + np.array(smer) * _bv[:, 3:4]
     P_ = np.array(p) + v * u - np.array([0, 0, 4.9]) * u * u
-    VYB.set(P_, (.03 + .11 * _bv[:, 4] ** 2) * (P_[:, 2] > p[2] - .6))
+    VYB.set(P_, (.03 + .11 * _bv[:, 4] ** 2) * (P_[:, 2] > p[2] - .6) * min(1, max(0, zivot + .1 - u) / .3))
     q = 1 - math.exp(-3 * u)
-    VYB2.set(np.array(p) + v[:90] * .34 * q, (.25 + .95 * q) * (.5 + .7 * _bv[:90, 4]) * max(0, 1 - u / 1.5))
+    VYB2.set(np.array(p) + v[:90] * .34 * q, (.25 + .95 * q) * (.5 + .7 * _bv[:90, 4]) * max(0, 1 - u / zivot) * vel)
 
 
 S_ZAP, B_ZAP = 344.5, -5.5                                     # kde BMW uvázne: zadkem v závěji u pravé krajnice
@@ -286,6 +287,7 @@ def c1(t):                                                     # taxík jako hrd
     a, u = taxik(t), dil("c1", t)
     p = R4(-36 + 40 * u) @ V((0, -6.4, .60))
     kam_(a.W @ p, a.W @ V((0, 0, .82)), 45, -4, .008, t), nasvit(a.W @ p, a.W.translation, 950)
+    kam.data.clip_start = .9                                   # tyčka u krajnice by na jeden snímek přejela přes objektiv
     stitek("DRIFT TAXI V8", t, 13.10, 14.42, .27, .062)
 
 
@@ -519,7 +521,7 @@ def e5(t):                                                     # náraz do záv�
     hvezdy(a, t)
     posadka("E", t, ja=dict(Mrk=w(t, T_NARAZ, 42.1, .05, .1), Udiv=.8), on=dict(Mrk=w(t, T_NARAZ, 42.1, .05, .1), Usmev=0))
     zad = a.W @ V((0, 1.7, .5))
-    vybuch_snehu(t, T_NARAZ, zad, 1.15) if t < 42.6 else vybuch_snehu(t, 42.62, a.K @ V((0, .3, 1.45)), .42)
+    vybuch_snehu(t, T_NARAZ, zad, 1.15, zivot=42.56 - T_NARAZ) if t < 42.6 else vybuch_snehu(t, 42.62, a.K @ V((0, .3, 1.45)), .62, vel=.34, zivot=.52)
     p = PZ(3.6, -4.6 - .4 * dil("e5", t), 1.25)
     kam_(p, a.W @ V((0, .1, .85)), 45, k(t, (41.4, 6), (41.9, 0)), .012 + .12 * (w(t, T_NARAZ, T_NARAZ + .05, .03, .35) + .5 * w(t, 42.62, 42.66, .03, .25)), t * 7), nasvit(p, a.W.translation, 900)
 
