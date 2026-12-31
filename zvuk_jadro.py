@@ -497,7 +497,7 @@ def sloz(D, HLAS, ZAC, vystup, ef=.75, ztis=.55, navic="", zisky={}, filtr="", c
     slova = json.load(open(os.path.join(HLAS, "slova.json"))) if os.path.exists(os.path.join(HLAS, "slova.json")) else []
     cs = lambda t: f"0:{int(t // 60):02d}:{t % 60:05.2f}"
     ass = ASS
-    vse = [(ZAC[i] + a, ZAC[i] + b, s) for i, v in enumerate(slova) for a, b, s in v]
+    vse = sorted((ZAC[i] + a, ZAC[i] + b, s) for i, v in enumerate(slova) for a, b, s in v)      # věty nemusí být zapsané v pořadí filmu
     for j, (a, b, s) in enumerate(vse):
         konec = min(b + .35, vse[j + 1][0] if j + 1 < len(vse) else DUR)
         ass += f"Dialogue: 0,{cs(a)},{cs(konec)},S,{{\\fscx86\\fscy86\\t(0,80,\\fscx100\\fscy100)}}{s}\n"
