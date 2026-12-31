@@ -344,6 +344,7 @@ BEZ, REF = mat("auto_vanicka", "#14171D", .25, metal=.4), mat("auto_odrazka", "#
 OKN = sklo_vozu("auto_okno", "#A9B6C6")
 KRY, CKR = sklo_vozu("auto_kryt", "#F4F8FF", "#AFC6EE", .10), sklo_vozu("auto_kryt_cerveny", "#F0372E", "#7A0B10", .30)
 XEN, HAL, ANG = svit("auto_xenon", "#F1F6FF", 16, "#9CC2FF"), svit("auto_halogen", "#FFE9BE", 13, "#FFB860"), svit("auto_prsten", "#FFF3DC", 9)
+ANGZ = svit("auto_prsten_zluty", "#FFC21A", 11, "#FFA200")
 BLK, LED_ = mat("auto_oranz", "#F28A1E", .25, em=.35), svit("auto_led", "#EEF5FF", 11)
 ZLED, ZCER, ZBI = svit("auto_zadled", "#FF4A34", 9, "#FF1E14"), mat("auto_zadodraz", "#8E1015", .22, em=.25), mat("auto_couvacka", "#EDE6E2", .2, em=.12)
 PLET, MLHO, NADZ = mat("auto_pletivo", "#6E7681", .38, metal=.55), svit("auto_mlhovka", "#FFF0CF", 5, "#FFC46A"), mat("auto_nadznackou", "#FFF1D8", em=5)
@@ -365,7 +366,7 @@ def rafek(N, R, sir, S):
         a = math.pi * i / n_
         for x in (-.52, .52):
             o.box(((R - .0015) * math.cos(a), (R - .0015) * math.sin(a), w * x), (.006, .007, w * .40), DEZ, rz=math.degrees(a))
-    rot(o, [(rr + .001, w * .90), (rr - .006, w * .93), (rr - .015, w * .88), (rr - .024, w * .62), (rr - .040, w * .30), (rr - .040, -w * .70), (rr - .003, -w * .86)], [m, m, m, tm, tm, tm], n_)
+    rot(o, [(rr + .001, w * .90), (rr - .006, w * .93), (rr - .015, w * .88), (rr - .024, w * .62), (rr - .040, w * .30), (rr - .040, -w * .70), (rr - .003, -w * .86)], [S.get("lem", m)] * 3 + [tm, tm, tm], n_)
     x1, x0, pr = w * .74, w * .74 - S.get("x", .030), S.get("prohnuti", .012)
     r0, r1 = R * .13, rr - .018
 
@@ -423,12 +424,12 @@ def cocka(o, k, x, z, r_, druh, hl=.030, q="P"):
     c, e, uzka = k.bod(q, x, z, -hl), V((0, sg, 0)), druh in ("xenon", "prsten")
     o.cyl(c + e * .040, c - e * .006, r_ * .70, r_, BEZ if uzka else REF, 18)
     c = c - e * .0070
-    if druh == "prsten":
-        prstenec(o, c - e * .002, r_ * .80, r_, ANG, 20)
+    if druh in ("prsten", "prsten_z"):                            # „angel eyes“, i žluté
+        prstenec(o, c - e * .002, r_ * (.80 if druh == "prsten" else .74), r_, ANG if druh == "prsten" else ANGZ, 20)
     else:
         prstenec(o, c, r_ * .84, r_, CHR_, 18, .005 * sg)
     s_ = .60 if uzka else .82
-    o.ball(c + e * .004, (r_ * s_, r_ * .30, r_ * s_), {"xenon": XEN, "prsten": XEN, "halogen": HAL, "mlhovka": MLHO, "blinkr": BLK, "zadled": ZLED, "zadodraz": ZCER, "couvacka": ZBI}[druh], 2)
+    o.ball(c + e * .004, (r_ * s_, r_ * .30, r_ * s_), {"xenon": XEN, "prsten": XEN, "prsten_z": HAL, "halogen": HAL, "mlhovka": MLHO, "blinkr": BLK, "zadled": ZLED, "zadodraz": ZCER, "couvacka": ZBI}[druh], 2)
 
 
 def mrizka(o, k, P, krok, m, hl, uhly, tl=.004, rov=None):
@@ -725,7 +726,8 @@ def auto(N):
         k.vyrez("B", zuz(P(jm), -.013), "ram")
     for jm in skla:
         k.vyrez("B", P(jm), "okno")
-    k.posun(["okno"], (-.007, 0, 0), "guma")
+    if skla:
+        k.posun(["okno"], (-.007, 0, 0), "guma")
     for jm, sg in (("celni", 1), ("zadni", -1)):
         if jm in F:
             k.posun([jm], (0, .003 * sg, -.006), "guma")
@@ -795,10 +797,12 @@ def auto(N):
             z = z0 + (z1 - z0) * (i + .5) / A["zebra"]
             for a, b in pruseky(Pz, (0, z), (1, 0)):
                 o.cyl(k.bod("B", a + .004, z, -.004), k.bod("B", b - .004, z, -.004), .0045, .0045, STR, 4)
+    for f_ in A.get("rez", ()):                                   # vlastní výřezy: kokpit, kruh pro číslo, víka světel
+        f_(k, L)
     k.lem(cf, Rf, cr, Rr)
     M = {"lak": LAK, "strecha": CER, "spara": SPA, "ram": CER, "ram_chrom": CHR_, "guma": SPA, "okno": OKN, "celni": OKN, "zadni": OKN, "svetlo": BEZ, "blinkr": A.get("blinkr", REF), "led": LED_, "predek_chrom": REF, "vanicka": BEZ, "kryt": KRY,
          "kryt_c": CKR, "zad": ZCER, "zad_b": ZBI, "zad2": ZCER, "zled": ZLED, "zled2": ZLED, "zoranz": BLK, "zbi2": ZBI, "zad_stena": BEZ, "maska_ram": A.get("maska_ram", CHR_), "maska": SPA, "cerna": SPA, "mriz": SPA, "vstup": SPA, "plast": PLA_, "nika": LAK,
-         "klika": A.get("klika", LAK), "lista": A.get("lista", LAK), "zabra": SPA, "podbeh": SPA, "spodek": SPA, "vyfuk": SPA, "lista_c": PLA_, "zadodraz": ZCER, "zdobeni": A.get("zdobeni")}
+         "klika": A.get("klika", LAK), "lista": A.get("lista", LAK), "zabra": SPA, "podbeh": SPA, "spodek": SPA, "vyfuk": SPA, "lista_c": PLA_, "zadodraz": ZCER, "zdobeni": A.get("zdobeni"), **A.get("dalsi", {})}
     K, O = k.hotovo(N, M)
     # ---- souměrné díly, pak zrcadlo
     for q, x, z, r_, druh in A["lampy"]:
@@ -819,8 +823,8 @@ def auto(N):
         o.box((x, c.y, c.z), (.045, .014, .010), NADZ)
     zm = mat("auto_znak_" + A["znak_m"][1:], A["znak_m"], .3)
     znak(o, k, A.get("znak_q", "S"), A["znak"][0], A.get("znak_r", .037), zm), znak(o, k, "Z", A["znak"][1], A.get("znak_r", .037), zm)
-    s0 = min(p[1] for p in P("celni") if p[0] < .3)
-    for xa, xb, dl in ((.46, -.12, .30), (-.10, -.60, .22)):       # stěrače leží u spodní hrany skla
+    s0 = min(p[1] for p in P("celni") if p[0] < .3) if "celni" in F else 0
+    for xa, xb, dl in ((.46, -.12, .30), (-.10, -.60, .22)) if s0 else ():       # stěrače leží u spodní hrany skla
         a, b = k.bod("S", abs(xa), s0 + .015, .008), k.bod("S", abs(xb), s0 + .06 + dl * .25, .010)
         a.x, b.x = xa, xb
         o.cyl(a, b, .010, .006, CER, 5), o.cyl(b + (a - b) * .55, b + V((-.10, -.012, 0)), .006, .004, SPA, 4)
@@ -840,18 +844,19 @@ def auto(N):
     for f_ in A.get("navic", ()):
         f_(o, k, L)
     n0 = len(o.bm.verts)
-    vnitrek(o, A, L)
+    A.get("vnitrek", vnitrek)(o, A, L)
     for v in list(o.bm.verts)[n0:]:                               # vnitřek se vejde pod plech a sklo: co by prorazilo ven, zatlačí se 2 cm pod povrch
         q = V((abs(v.co.x), v.co.y, v.co.z))
         h = k.strom.find_nearest(q)
-        if (q - h[0]).dot(h[1]) > -.02 and v.co.z > .30:
+        if not A.get("otevrene") and (q - h[0]).dot(h[1]) > -.02 and v.co.z > .30:
             q = h[0] - h[1] * .02
             v.co = (math.copysign(q.x, v.co.x), q.y, q.z)
     xs, (s0, z0) = A.get("sed_x", .36), A["palubka"]
     sh = A["sedadla"][0] + .04
-    strop = min(k.bod("S", x, s).z for x in (xs - .1, xs + .1) for s in (sh - .15, sh + .25)) - .045
-    R1, R2, krk = ridic(N, A["ridic"], (xs, Y(sh), A.get("sed_z", .47) + .09), (xs, Y(s0 + .185), z0 - .035), strop)
-    o.box((0, 0, .235), (1.34, L * .88, .05), SPA)
+    if A["ridic"]:
+        strop = min(k.bod("S", x, s).z for x in (xs - .1, xs + .1) for s in (sh - .15, sh + .25)) - .045
+        R1, R2, krk = ridic(N, A["ridic"], (xs, Y(sh), A.get("sed_z", .47) + .09), (xs, Y(s0 + .185), z0 - .035), strop)
+    o.box((0, 0, .235), (1.34, L * A.get("spodek", .88), .05), SPA)
     for c, Rk in ((cf, Rf), (cr, Rr)):
         o.box((0, Y(c), .46), (.82, 2 * Rk + .05, .50), SPA)
     T = o.done()
@@ -862,24 +867,25 @@ def auto(N):
         w = w0 if i == 0 else w0.copy()
         if i:
             sc.collection.objects.link(w)
-        b = brzda(f"{N}_brzda_{j}", R, A["sir"], A["trmen"], i > 1)
+        b = brzda(f"{N}_brzda_{j}", R, A.get("brzda_sir", A["sir"]), A["trmen"], i > 1)
         for q in (w, b):
             q.location, q.rotation_euler = (sg * xk, Y(c), R), (0, 0, 0 if sg > 0 else math.pi)
         w.name = f"{N}_kolo_{j}"
         kola[j], brz[j] = w, b
     bpy.context.view_layer.update()
     ven = lambda j: tuple(kola[j].location)
-    kosti = {"koren": ((0, 0, 0), (0, 0, .3), None), "karoserie": ((0, 0, .32), (0, .4, 0), "koren"), "ridic_hlava": (tuple(krk), (0, 0, .15), "karoserie"), "natoc_L": (ven("PL"), (0, 0, .2), "koren"), "natoc_P": (ven("PP"), (0, 0, .2), "koren"),
+    zive = {} if A["ridic"] else {j: d["kost"] for j, d in A.get("pohyblive", {}).items()}            # další pohyblivé díly: volant, vyklápěcí světla
+    kosti = {"koren": ((0, 0, 0), (0, 0, .3), None), "karoserie": ((0, 0, .32), (0, .4, 0), "koren"), **({"ridic_hlava": (tuple(krk), (0, 0, .15), "karoserie")} if A["ridic"] else {}), **zive, "natoc_L": (ven("PL"), (0, 0, .2), "koren"), "natoc_P": (ven("PP"), (0, 0, .2), "koren"),
              **{"kolo_" + j: (ven(j), (sg * .2, 0, 0), r_) for j, sg, r_ in (("PL", 1, "natoc_L"), ("PP", -1, "natoc_P"), ("ZL", 1, "koren"), ("ZP", -1, "koren"))}}
-    ob = kostra(N, kosti, {"karoserie": [K, T, O, R1], "ridic_hlava": [R2], "natoc_L": [brz["PL"]], "natoc_P": [brz["PP"]], "koren": [brz["ZL"], brz["ZP"]], **{"kolo_" + j: [w] for j, w in kola.items()}})
+    ob = kostra(N, kosti, {"karoserie": [K, T, O] + ([R1] if A["ridic"] else []), **({"ridic_hlava": [R2]} if A["ridic"] else {j: [d["stavba"](N + "_" + j, k, L, M)] for j, d in A.get("pohyblive", {}).items()}), "natoc_L": [brz["PL"]], "natoc_P": [brz["PP"]], "koren": [brz["ZL"], brz["ZP"]], **{"kolo_" + j: [w] for j, w in kola.items()}})
     ob[0]["polomer"], ob[0]["delka"], ob[0]["sirka"] = R, L, 2 * max(p[0] for r_ in D["sit"] for p in r_)
     ob[0]["svetlo"] = list(k.bod("P", A["lampy"][-1 if len(A["lampy"]) < 2 else 1][1], A["lampy"][-1 if len(A["lampy"]) < 2 else 1][2]))
-    for jm, X, uhly in (("tělo", R1, (0,)), ("hlava", R2, (-55, -30, 0, 30, 55))):     # řidič nikde neprochází karoserií ani sklem, ani když otočí hlavu
+    for jm, X, uhly in (("tělo", R1, (0,)), ("hlava", R2, (-55, -30, 0, 30, 55))) if A["ridic"] else ():     # řidič nikde neprochází karoserií ani sklem, ani když otočí hlavu
         for u in uhly:
             M_ = Matrix.Translation(krk) @ Rz(u).to_4x4() @ Matrix.Translation(-krk)
             d, kde = precuhuje(k, [M_ @ v.co for v in X.data.vertices])
             assert d < 0, (N, "řidič přečuhuje z auta", jm, u, kde)
-    zkontroluj(N, ob, ven, krk)
+    zkontroluj(N, ob, ven, A["ridic"])
     print(N, "trojúhelníků", sum(len(p.vertices) - 2 for q in ob if q.type == "MESH" for p in q.data.polygons), flush=True)
     uloz(N, ob)
 
@@ -896,7 +902,7 @@ def precuhuje(k, body, rezerva=.012):
     return nej, kde
 
 
-def zkontroluj(N, ob, ven, krk):
+def zkontroluj(N, ob, ven, ridic_):
     """Kostra opravdu hýbe tím, čím má: kolo se točí kolem svého středu, řízení natočí obě přední kola, karoserie zvedne řidiče, a kola zůstanou stát."""
     P, X = ob[0].pose.bones, {o.name[len(N) + 1:]: o for o in ob}
     stred = lambda jm: X[jm].matrix_world @ (sum((V(v.co) for v in X[jm].data.vertices), V((0, 0, 0))) / len(X[jm].data.vertices))
@@ -917,6 +923,10 @@ def zkontroluj(N, ob, ven, krk):
         assert (X["kolo_P" + j].matrix_world @ X["kolo_P" + j].data.vertices[0].co - bod0["kolo_P" + j]).length > .02, (N, "řízení nenatočí kolo", j)
         zkus("natoc_" + j)
     zkus("karoserie", posun=(0, 0, .10))
+    assert abs(stred("detaily").z - pred["detaily"].z - .10) < .001, (N, "odpružení")
+    if not ridic_:
+        zkus("karoserie")
+        return
     assert abs(stred("ridic_hlava").z - pred["ridic_hlava"].z - .10) < .001 and abs(stred("ridic_telo").z - pred["ridic_telo"].z - .10) < .001 and abs(stred("kolo_ZL").z - pred["kolo_ZL"].z) < .001, (N, "odpružení")
     zkus("karoserie")
     zkus("ridic_hlava", Rz(50))
