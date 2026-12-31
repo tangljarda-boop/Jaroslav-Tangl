@@ -43,4 +43,4 @@ if __name__ == "__main__":
         text(FOTO, VEN, (("BOKEM", 70, "#FFFFFF"), ("NA JEŠTĚD", 300, "#FFD23F")))
         if len(sys.argv) > 2:
             from zvuk_jadro import obrazek_na_zacatek
-            obrazek_na_zacatek(sys.argv[1], VEN, sys.argv[2], 60.03, 20)
+            obrazek_na_zacatek(sys.argv[1], VEN, sys.argv[2], 67.03, 20)

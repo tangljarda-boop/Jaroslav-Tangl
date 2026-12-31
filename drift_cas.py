@@ -26,9 +26,36 @@ STRIHY = [("a1", 0.), ("a2", 1.02), ("a3", 3.0), ("a4", 5.40), ("a5", 6.72), ("b
           ("d1", 22.82), ("d2", 24.32), ("d3", T_JEDEM), ("m1", 27.70), ("m2", 28.95), ("p1", 30.10), ("e1", 33.10), ("e2", 36.55), ("e3", 39.26), ("e4", 40.30), ("e5", 41.40), ("e6", 43.22), ("e7", 44.75), ("e8", 45.95),
           ("f1", 47.35), ("f2", 48.60), ("g1", 49.75), ("g2", T_PULNOC), ("g3", 54.84), ("g4", 56.03), ("g5", 57.50)]
 ZABERY = [(n, a, b) for (n, a), b in zip(STRIHY, [c for _, c in STRIHY[1:]] + [KONEC])]
-Z = {n: (a, b) for n, a, b in ZABERY}
+# delší jízdy: záběr n poběží o tolik sekund déle, další věty a zvuky se posunou; v1 je vložený pohled z BMW na Miatu (vnitřní čas si půjčuje z tiché části)
+PRODL = dict(a3=.5, a5=.5, b1=.6, d3=.5, m1=.6, m2=.6, e3=.35, e4=.35, f1=.6, f2=.6)
+Z = {n: (a, b + PRODL.get(n, 0)) for n, a, b in ZABERY}
+Z["v1"] = (27.90, 29.70)
+_poradi = [n for n, _, _ in ZABERY]
+_poradi.insert(_poradi.index("m1") + 1, "v1")
+FILM, KONEC_F = [], 0.                                         # (záběr, začátek a konec ve filmu, vnitřní začátek)
+for _n in _poradi:
+    FILM.append((_n, KONEC_F, KONEC_F + Z[_n][1] - Z[_n][0], Z[_n][0]))
+    KONEC_F = FILM[-1][2]
+KONEC_F = round(KONEC_F, 4)
+F0 = {n: a for n, a, _, _ in FILM}
+
+
+def vnitrni(T):
+    """Čas filmu → (záběr, jeho vnitřní čas)."""
+    n, a, _, t0 = next(q for q in reversed(FILM) if T >= q[1] - 1e-6)
+    return n, T - a + t0
+
+
+def film(t):
+    """Vnitřní čas → čas filmu."""
+    return t + F0[zaber(t)] - Z[zaber(t)][0]
+
+
 assert all(b - a > .6 for _, a, b in ZABERY), [(n, b - a) for n, a, b in ZABERY if b - a <= .6]
 zaber = lambda t: next(n for n, a, b in reversed(ZABERY) if t >= a - 1e-6)
+# věta, která přechází přes střih, se řídí záběrem, kde končí (tam jsou vidět ústa)
+ZAC_F = [S(i) + film(E(i) - .10) - (E(i) - .10) for i in range(len(VETY))]
+assert KONEC_F == 67. and all(ZAC_F[i] + DEL[i] <= ZAC_F[i + 1] + .06 for i in range(len(VETY) - 1)), KONEC_F
 
 # ============================================================================ trať: (délka, o kolik stupňů se stočí doleva)
 USEKY = [(40, 0), (34, -70), (40, 0), (34.2, 140), (50, 0), (34.2, -140), (50, 0), (34.2, 140), (45, 0), (29, -70), (40, 0)]
@@ -88,6 +115,7 @@ JIZDY = {
     "b1": {"E": (100, 13.5, 11, .2, 1.05, 0)}, "b2": {"E": (120, 11.5, 11, .2, 1.05, 0)},
     "d3": {"M": (151, 1, 13, 1.7, 1., _vln(9, 1.6)), "E": (149, .8, 13.5, -1.7, 1., _vln(-11, 1.4)), "T": (143, .3, 12, 0, 1., _vln(14, 1.2))},
     "m1": {"M": (189, 12.5, 12, .9, 1., 0), "E": (182.5, 12.5, 12, -.3, 1.05, 0), "T": (174.5, 12.5, 12, .4, .92, 0)},
+    "v1": {"M": (196, 12, 12.5, .5, 1., 0), "E": (187.5, 12, 12.5, -.3, 1., 0)},
     "m2": {"M": (242, 13, 14, 1.5, 1., _vln(24, .8, .5)), "E": (237.4, 13, 14, -1.1, 1., _vln(26, .8, .1)), "T": (229.5, 13, 14, .3, 1., _vln(24, .8, -.4))},
     "p1": {"M": (234.2, 17, 17, .4, 1., _vln(24, .8, .9)), "E": (228.7, 17, 17, -.6, 1., _vln(24, .8, .5)), "T": (222.8, 17, 17, .1, 1., _vln(24, .8, .1))},
     "e1": {"M": (320, 9, 9, 0, 1., _vln(30, .55, .4))}, "e2": {"E": (318, 11, 12, 0, 1., _vln(34, .75, .2))}, "e3": {"E": (330, 12, 12, 0, 1., lambda u: 20 + 40 * u)}, "e4": {"E": (338, 12, 11, .5, 1., lambda u: 58 + 14 * u)},
@@ -152,5 +180,8 @@ if __name__ == "__main__":
     for s_ in range(0, int(DELKA), 12):
         a_ = auto(s_, 12)
         print(s_, "xy", round(a_["x"]), round(a_["y"]), "z", round(a_["z"], 1), "směr", round(a_["smer"]), "úhel", round(a_["uhel"]), "řízení", round(a_["rizeni"]), "náklon", round(a_["naklon"], 1), "klop", round(a_["klop"], 1))
+    for i in range(len(VETY)):
+        if zaber(S(i)) != zaber(E(i) - .10):
+            print("přes střih:", i, VETY[i], zaber(S(i)), "→", zaber(E(i) - .10), "posun", round(ZAC_F[i] - film(S(i)), 2))
     for n, a, b in ZABERY:
         print(f"{n} {a:6.2f}–{b:5.2f} ({b - a:4.2f})", "; ".join(f"{VETY[i][0]}: {VETY[i][1][:40]}" for i in range(len(VETY)) if S(i) < b and E(i) > a), {c: [round(jizda(n, c, q)["s"]) for q in (a, b)] for c in JIZDY.get(n, {})})

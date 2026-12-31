@@ -7,6 +7,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jadro3d                       # noqa: E402
 from drift_herci import *            # noqa: E402,F403
 from drift_cas import *             # noqa: E402,F403 – časy slov a střihů
 
@@ -183,9 +184,15 @@ def a1(t):                                                     # podhled: tma, M
     vypln(a.W @ V((3.2, 2.5, 3)), a.W @ V((0, 0, .7)), 260, "#5F7CFF", 2.2), vypln(a.W @ V((-3.4, -3.5, 2.2)), a.W @ V((0, -1.6, .5)), 60, "#FF8AD0", 1.6, 1)
 
 
+def palubka(a, barva):
+    """Slabé světlo zvenku na kapotu a palubní desku, ať spodek záběru z kabiny není černá díra."""
+    vypln(a.K @ V((.5, -2.3, 2.3)), a.K @ V((0, -1.1, .85)), 95, barva, .7)
+
+
 def a2(t):                                                     # Arny a Marmodl přes čelní sklo
     a = AUTA["M"]
     a.poza(stoji(8, 0, 0), kabina=34, neon=1.2, houpe=.12 * sin(t, 60))
+    palubka(AUTA["M"], "#FF9AD0")
     posadka("M", t, on=dict(hl=(-6 + 10 * w(t, 2.35, 3.0, .15), 2, 0)), pj=dict(hlava=(-22 * w(t, 1.9, 9), 2)))
     kam_(a.K @ V((-.05 + .08 * dil("a2", t), -.95, 1.10)), a.K @ V((-.01, .10, .98)), 84 - 5 * dil("a2", t), ruka=.004, t=t)
 
@@ -204,6 +211,7 @@ def a3(t):                                                     # epický odjezd:
 def a4(t):                                                     # detail: ruční brzda, Arny se drží
     jede("a4", t, kabina=34, lidi=False)
     a, b = AUTA["M"], w(t, 5.95, 99, .10)
+    palubka(AUTA["M"], "#FF9AD0")
     posadka("M", t, b, on=dict(usi=30 * b, hl=(24 * b, 0, -8 * b), Mrk=0, Privrene=.42 - .42 * b))
     kam_(a.K @ V((-.04 + .05 * b, -.95, 1.10)), a.K @ V((-.03, .10, .97)), 84 - 6 * b, 3 * sin(t, 7), .010, t)
 
@@ -227,6 +235,7 @@ def b1(t):                                                     # whip pan: BMW p
 def b2(t):
     jede("b2", t, kabina=36, lidi=False)
     a = AUTA["E"]
+    palubka(AUTA["E"], "#BFE8D0")
     posadka("E", t, .4 * w(t, 10.2, 99), on=dict(Usmev=1.3), pn=dict(R=(-.62, -.20, .98 + .05 * sin(t, 13)), Rd=(0, -.1, 1), bend=4))
     kam_(a.K @ V((.10, -1.66, 1.28)), a.K @ V((.0, .0, 1.02)), 56, 5 * sin(t, 5), .012, t)
 
@@ -328,6 +337,7 @@ def c7(t):                                                     # „První testo
 def d1(t):                                                     # „První?!“
     a = AUTA["E"]
     a.poza(stoji(149, -1.7), kabina=36)
+    palubka(AUTA["E"], "#BFE8D0")
     posadka("E", t, ja=dict(Udiv=1.5 * w(t, 22.9, 99, .08), OboNahoru=1.4, Usmev=0), on=dict(Usmev=1.4), pj=dict(hlava=(-26 * (1 - w(t, 23.75, 99, .15)), -3)), pn=dict(hlava=(28 * w(t, 23.6, 99, .15), -6)))
     kam_(a.K @ V((.06, -1.66, 1.27)), a.K @ V((.0, .0, 1.02)), 57 - 8 * w(t, 22.95, 99, .10), 0, .003, t)
 
@@ -352,6 +362,27 @@ def d3(t):                                                     # FPV mezi auty p
     stitek("JEDEM!", t, T_JEDEM, T_JEDEM + .85, .27, .10, "ru", False, 0, -6, True)
 
 
+SKLO_E = [q for o in AUTA["E"].dily for q in o.material_slots if q.material and q.material.name == "auto_okno"]
+CIRE = bpy.data.materials.new("dr_cire")                       # bez odlesku: pod ostrým úhlem zevnitř by čelní sklo zčernalo
+CIRE.use_nodes = True
+CIRE.node_tree.links.new(CIRE.node_tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0], next(n for n in CIRE.node_tree.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+for q_ in SKLO_E:
+    m_ = q_.material
+    q_.link = "OBJECT"
+    q_.material = m_
+OKNO_E = SKLO_E[0].material
+
+
+def z_volantu(t):
+    """Kamera sedí Jardovi za očima: schová jeho hlavu a helmu, odlesk skla a obrys kapoty."""
+    for q in SKLO_E:
+        q.material = CIRE
+    bpy.data.objects["Auto_e36_obrys"].hide_render = True
+    for o in (*LIDE[J], *[o for o, _ in PRIL[J]]):
+        if o.name.startswith("J_"):
+            o.hide_render = True
+
+
 def m1(t):                                                     # dron nad vracečkou: tři auta v jednom oblouku
     jede("m1", t)
     a, u = AUTA["E"].a, dil("m1", t)
@@ -359,6 +390,13 @@ def m1(t):                                                     # dron nad vrace�
     p = F @ V((3.5 - 7 * u, 9.0 - 5 * u, 15.5 - 2 * u))
     c = F @ V((0, -1.5, 0))
     kam_(p, c, 58, -16 + 30 * u, .02, t), nasvit(p, c, 1500, d=11, v=9)
+
+
+def v1(t):                                                     # pohled Jardovýma očima: vracečka bokem, před kapotou driftuje Miata
+    jede("v1", t, kabina=45, lidi=False, sila=.8)
+    a, u = AUTA["E"], dil("v1", t)
+    posadka("E", t), z_volantu(t)
+    kam_(a.K @ V((.30, -.24, 1.10)), (a.K @ V((.10, -4, 1.02))).lerp(AUTA["M"].W @ V((0, 0, .75)), .75), 78, 6 * sin(t, 4), .018, t * 2)
 
 
 def m2(t):                                                     # pohled z taxíku: růžová a zelená před kapotou jedou bokem
@@ -385,52 +423,40 @@ def e1(t):                                                     # Miata: „Kam t
     jede("e1", t, kabina=34, lidi=False, sila=.8)
     a, n = AUTA["M"], w(t, S(9) - .15, S(11) + .75, .16, .16)
     be = a.a["uhel"]
+    palubka(AUTA["M"], "#FF9AD0")
     posadka("M", t, pj=dict(hlava=(-.3 * be * (1 - n) - 46 * n, 2)), ja=dict(Usmev=1.1), on=dict(hl=((-.3 * be) * (1 - w(t, S(8) - .1, S(9))) + 36 * w(t, 34.15, 35.45, .15), 0, 0), usi=4))
     kam_(a.K @ V((-.02, -.95, 1.10)), a.K @ V((0, .10, .98)), 85 - 4 * dil("e1", t), 3 * sin(t, 3), .008, t)
-
-
-SKLO_E = [q for o in AUTA["E"].dily for q in o.material_slots if q.material and q.material.name == "auto_okno"]
-CIRE = bpy.data.materials.new("dr_cire")                       # bez odlesku: pod ostrým úhlem zevnitř by čelní sklo zčernalo
-CIRE.use_nodes = True
-CIRE.node_tree.links.new(CIRE.node_tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0], next(n for n in CIRE.node_tree.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
-for q_ in SKLO_E:
-    m_ = q_.material
-    q_.link = "OBJECT"
-    q_.material = m_
-OKNO_E = SKLO_E[0].material
 
 
 def e2(t):                                                     # pohled řidiče, pak „Pozoooor! Toč! Volantem toč!“
     jede("e2", t, kabina=36, lidi=False)
     a = AUTA["E"]
     lek = w(t, 36.60, 99, .1)
+    palubka(AUTA["E"], "#BFE8D0")
     posadka("E", t, ja=dict(Udiv=.9, OboNahoru=1.3, Usmev=0), on=dict(Usmev=0, OboNahoru=1.5), pj=dict(hlava=(-10 + 8 * sin(t, 4), 0)),
             pn=dict(L=(-.10, -.40, .82 + .04 * sin(t, 12)), Ld=(.3, -1, .1), hlava=(22 * w(t, 38.1, 99, .15), 0)))
-    bpy.data.objects["Auto_e36_obrys"].hide_render = t < 37.45       # zevnitř by obrys kapoty zakryl silnici
-    for q in SKLO_E:
-        q.material = CIRE if t < 37.45 else OKNO_E
     if t < 37.45:
-        for o in (*LIDE[J], *[o for o, _ in PRIL[J]]):
-            if t < 37.45 and o.name.startswith(("J_",)):
-                o.hide_render = True
+        z_volantu(t)
         kam_(a.K @ V((.30, -.24, 1.09)), a.K @ V((.14, -1.2, 1.02)), 86, 6 * sin(t, 5), .02, t * 2)
     else:
         kam_(a.K @ V((.08, -1.66, 1.28)), a.K @ V((.0, .0, 1.02)), 56 - 5 * w(t, 38.2, 99, .3), 7 * sin(t, 6), .016, t)
 
 
-def _smyk(t, sila=1.3, kabina=8):
-    a = AUTA["E"]
-    a.poza(smyk(t), kabina=kabina, brzda=1., sviti=.35)
+def _smyk(t, sila=1.3, kabina=8, n="e5"):
+    a, p = AUTA["E"], PRODL.get(n, 0)
+    q0, r = Z[n][0], (Z[n][1] - Z[n][0] - p) / (Z[n][1] - Z[n][0])
+    f = lambda q: smyk(q0 + (q - q0) * r)                      # delší záběr = táž cesta o třetinu pomaleji, mluví se dál normálně
+    a.poza(f(t), kabina=kabina, brzda=1., sviti=.35)
     for c in a.kuz:
         c.hide_render = False
     a._fn = "smyk"
-    a.sneh(smyk, t, sila, 1.1)
+    a.sneh(f, t, sila, 1.1)
     ZAVEJ.hide_render = False
     return a
 
 
 def e3(t):                                                     # „Já točím!“ – nízko před autem
-    a = _smyk(t)
+    a = _smyk(t, n="e3")
     posadka("E", t, ja=dict(Udiv=1.2), on=dict(Usmev=0, Udiv=1.4))
     F = ram(a.a)
     p = F @ V((2.6, -6.2, .55))
@@ -438,7 +464,7 @@ def e3(t):                                                     # „Já točím!
 
 
 def e4(t):                                                     # „Na druhou stranu!“ – zezadu, zadek předbíhá předek
-    a = _smyk(t)
+    a = _smyk(t, n="e4")
     posadka("E", t, ja=dict(Udiv=1.4), on=dict(Usmev=0, Udiv=1.6))
     p = V(draha(331 + 5 * dil("e4", t), 6.4)[:3]) + V((0, 0, 1.3))
     kam_(p, a.W @ V((0, 0, .7)), 60, 8 * dil("e4", t), .03, t * 2), nasvit(p, a.W.translation, 900)
@@ -562,7 +588,7 @@ def e8(t):                                                     # škubnutí: BMW
 def f1(t):                                                     # FPV dron: prosviští mezi auty v poslední vracečce
     jede("f1", t, sila=1.2)
     u = dil("f1", t)
-    F, G = ram(DC.auto(k(t, (47.35, 334), (48.6, 361, "l")), 0)), ram(DC.auto(k(t, (47.35, 350), (48.6, 373, "l")), 0))
+    F, G = ram(DC.auto(k(t, (47.35, 334), (49.2, 374, "l")), 0)), ram(DC.auto(k(t, (47.35, 350), (49.2, 384, "l")), 0))
     p = F @ V((-3.0 + 2.6 * u, 0, 2.6 - 1.4 * u))
     kam_(p, G @ V((0, 0, .7)), 60, 26 * math.sin(u * 6.28) * (1 - .3 * u), .02, t), nasvit(p, AUTA["E"].W.translation, 1500, d=9, v=5)
 
@@ -570,7 +596,7 @@ def f1(t):                                                     # FPV dron: prosv
 def f2(t):                                                     # tři auta bokem proti Ještědu
     jede("f2", t, sila=1.1, kour=.5)
     u = dil("f2", t)
-    F = ram(DC.auto(k(t, (48.6, 362), (49.75, 377, "l")), 0))
+    F = ram(DC.auto(k(t, (48.6, 362), (50.35, 384.8, "l")), 0))
     p = F @ V((2.0 - 2.4 * u, -1.5, 4.0 + .8 * u))
     jested_blize(1.12)
     kam_(p, AUTA["E"].W @ V((0, 0, 3.4 + 1.6 * u)), 62, 0, .02, t), nasvit(p, AUTA["E"].W.translation, 1400, d=9, v=5)
@@ -594,7 +620,7 @@ def g1(t):                                                     # dron shora: aut
     KAPR.poza(T(x, y, VYSKA + .05) @ R4(yaw) @ Matrix.Scale(3.1, 4) @ T(0, .1, -.29), telo=2, hlava=(0, 6, 0), ohyb=26, faze=t * 22, pusa=.9, vicko=0., mav=sin(t, 24))
     c = V((*VRCH, VYSKA))
     q = IN(min(1, dil("g1", t) * 1.15))
-    kam_(c + V((1.3, -9 - 6 * (1 - q), 44 + 6 * q)), c + V((1.3, 1.2, 0)), 56, k(t, (49.75, 16), (51.6, 0)), .02, t)
+    kam_(c + V((-.1, -9 - 6 * (1 - q), 44 + 6 * q)), c + V((-.1, 1.2, 0)), 60, k(t, (49.75, 16), (51.6, 0)), .02, t)
     vypln(c + V((-16, -14, 16)), c, 9000, "#FFB0E0", 9), vypln(c + V((17, 15, 15)), c, 9000, "#8FC4FF", 9, 1)
     O["Vypln0"].data.size = 9
 
@@ -659,24 +685,28 @@ def g5(t):                                                     # Arny: „Já jd
         patrik(t, 0, w(t, 58.98, 99, .2), mrk(t, 59.5), (18, 0), M=T(x + .60 - .26 * v, y - .16, VYSKA + .03) @ R4(-10))
 
 
-def nastav(t):
+def nastav(T_):
+    n, t = vnitrni(T_)
     uklid()
     for o in (ZAVEJ, CEPICE, LANO, *HVEZDY):
         o.hide_render = True
     VYB.set([], []), VYB2.set([], [])
-    for n, d in STIT.values():
-        n.hide_render = d.hide_render = True
+    for nap, d in STIT.values():
+        nap.hide_render = d.hide_render = True
     patrik(t, 0, .2)
+    for q in SKLO_E:
+        q.material = OKNO_E
     for i, o in enumerate(OHNE_M):
         o.rotation_euler, o.scale = (0, 0, t * 3 + i), (1, 1, 1 + .18 * sin(t, 17 + i, i))
-    n = zaber(t)
     globals()[n](t)
     vystraha(t)
     for a in AUTA.values():
         a.ustup()
-    SNEZI.set(t)
+    SNEZI.set(T_)
 
 
+jadro3d.KONEC = KONEC_F
+sc.cycles.sampling_pattern = "TABULATED_SOBOL"                # modrý šum si s persistentními daty občas nesl vzorek z minulého snímku a sníh zrnil
 sc.view_settings.view_transform, sc.view_settings.exposure = "ACES 2.0", .75        # měkký náběh světel: reflektory nepřepálí sníh
 
 

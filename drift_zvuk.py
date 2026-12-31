@@ -3,10 +3,23 @@ Zvuk filmu „Bokem na Ještěd“: motory po jednotlivých zážezích (BMW 328
 sníh od kol, kapr, ohňostroj a vlastní phonk. Hlasy jsou vždy nejvýš.
 Spuštění: python3 drift_zvuk.py drift_out [výstup.mp4]
 """
+import os
 import sys
 
-from zvuk_jadro import *          # noqa: F403
 from drift_cas import *           # noqa: F403
+os.environ["DELKA"] = str(KONEC_F)
+import zvuk_jadro                 # noqa: E402
+from zvuk_jadro import *          # noqa: E402,F403
+
+_add = zvuk_jadro.add
+
+
+def add(bus, t, sig, gain):
+    """Efekty se píšou ve vnitřním čase záběrů a tady se posunou na čas filmu; hudba a hlasy už časy filmu mají."""
+    _add(bus, film(t) if bus is efekty else t, sig, gain)
+
+
+zvuk_jadro.add = add
 
 D = os.path.join(HERE, sys.argv[1] if len(sys.argv) > 1 else "drift_out")
 SFX = os.path.join(HERE, "drift_out", "sfx")                    # volná knihovna vidIQ; bez ní se tyto zvuky vynechají
@@ -44,11 +57,14 @@ MOTORY = {                                                      # kdy který vá
 }
 
 
-def motor(z, t0, t1, ot, gain, plyn=1., dal=0.):
-    """ot = [(čas, otáčky)…]; plyn 0–1 nebo klíče; dal = vzdálenost (tlumí výšky a hlasitost)."""
+def motor(z, t0, t1, ot, gain, plyn=1., dal=0., primo=False):
+    """primo = časy už jsou časy filmu; ot = [(čas, otáčky)…]; plyn 0–1 nebo klíče; dal = vzdálenost (tlumí výšky a hlasitost)."""
+    if not primo:
+        t0, t1 = film(t0), film(t1)
+    m = (lambda q: q) if primo else film
     d = t1 - t0
     x = cas(d)
-    kl = lambda q: np.interp(x + t0, [a for a, _ in q], [b for _, b in q]) if isinstance(q, (list, tuple)) else np.full(len(x), float(q))
+    kl = lambda q: np.interp(x + t0, [m(a) for a, _ in q], [b for _, b in q]) if isinstance(q, (list, tuple)) else np.full(len(x), float(q))
     uh, sil, vyf, zkr, sm_, ostr = MOTORY[z]
     o = kl(ot) * (1 + .006 * np.interp(x, np.arange(0, d + .1, .05), rng.normal(size=len(np.arange(0, d + .1, .05)))))
     cy = np.cumsum(o / 60 / 2) / SR                              # cykly po dvou otáčkách
@@ -64,7 +80,7 @@ def motor(z, t0, t1, ot, gain, plyn=1., dal=0.):
     s /= np.sqrt((s ** 2).mean()) + 1e-9
     if dal:
         s = _roz(s, ((150, 160, 1.), (450, 300, .5))) / 1.2
-    add(efekty, t0, s * (.45 + .55 * p) * obal(d, .04, .08) * .16, gain / (1 + dal))
+    _add(efekty, t0, s * (.45 + .55 * p) * obal(d, .04, .08) * .16, gain / (1 + dal))
 
 
 def strel(t, gain, n=3):
@@ -76,19 +92,20 @@ def strel(t, gain, n=3):
 
 def snih(t0, t1, gain):
     """Kola hrabou v ujetém sněhu: hrubé syčení s chvěním."""
+    t0, t1 = film(t0), film(t1)
     d = t1 - t0
     x = cas(d)
-    add(efekty, t0, (sum_(d, 500, 6500) * (.6 + .4 * np.sin(2 * np.pi * 31 * x + 3 * np.sin(x * 13))) + .6 * sum_(d, 120, 700)) * obal(d, .06, .10), gain)
+    _add(efekty, t0, (sum_(d, 500, 6500) * (.6 + .4 * np.sin(2 * np.pi * 31 * x + 3 * np.sin(x * 13))) + .6 * sum_(d, 120, 700)) * obal(d, .06, .10), gain)
 
 
 def drift(z, n, gain=1., lo=4300, hi=6600, dal=0.):
     """Motor auta v záběru driftu: plyn se pumpuje, otáčky skáčou, na konci klapne výfuk."""
-    a, b = Z[n]
+    a, b = next((a, b) for m, a, b, _ in FILM if m == n)
     q = np.arange(a, b + .06, .11)
     f = {"E": 2.1, "M": 2.7, "T": 1.6}[z]
     u = .5 + .5 * np.sin((q - a) * 2 * np.pi * f * .72 + ord(z)) ** 3
     lo, hi = lo * {"E": 1, "M": 1.08, "T": .72}[z], hi * {"E": 1, "M": 1.08, "T": .78}[z]
-    motor(z, a, b, [(t, lo + (hi - lo) * v) for t, v in zip(q, u)], gain, [(t, .35 + .65 * v) for t, v in zip(q, u)], dal)
+    motor(z, a, b, [(t, lo + (hi - lo) * v) for t, v in zip(q, u)], gain, [(t, .35 + .65 * v) for t, v in zip(q, u)], dal, True)
 
 
 # ---------------------------------------------------------------------------- phonk: kopák, klouzavá basa 808, cowbell, hajtka a tlesknutí (vlastní melodie)
@@ -131,25 +148,25 @@ def phonk(t0, t1, sila=1., bici=True, mel=True, posun=0):
 
 
 def hudba_():
-    phonk(3.0, 7.9, .75, True, False)                           # rozjezd: jen basa a bicí pod Arnym
-    phonk(7.9, 12.2, 1.)
-    phonk(12.98, 22.75, .8, True, True, 8)                      # Pepa vyjmenovává
+    phonk(film(3.0), film(7.9), .75, True, False)                           # rozjezd: jen basa a bicí pod Arnym
+    phonk(film(7.9), film(12.2), 1.)
+    phonk(film(12.98), film(22.75), .8, True, True, 8)                      # Pepa vyjmenovává
     for i, t in enumerate(np.arange(24.4, T_JEDEM - .02, DOBA)):
-        b808(t, 33 + i, 33 + i, DOBA * .8, .22)
-    nahani(24.4, T_JEDEM - 24.4, .05, 200, 1700)
-    phonk(T_JEDEM, 30.1, 1.25)
-    phonk(31.0, 31.78, 1.1), phonk(33.1, 36.5, .6, True, False), phonk(36.55, T_NARAZ - .02, 1., True, True, 16)
-    phonk(47.35, 53.1, 1.2)                                     # po nárazu ticho, pak znovu naplno
-    for t, ak in zip(np.arange(T_PULNOC, 59.9, DOBA * 4), ((57, 60, 64, 69), (53, 60, 65, 69), (55, 59, 62, 67), (60, 64, 67, 72))):       # půlnoc: široké akordy
+        b808(film(t), 33 + i, 33 + i, DOBA * .8, .22)
+    nahani(film(24.4), T_JEDEM - 24.4, .05, 200, 1700)
+    phonk(film(T_JEDEM), film(30.1), 1.25)
+    phonk(film(31.0), film(31.78), 1.1), phonk(film(33.1), film(36.5), .6, True, False), phonk(film(36.55), film(T_NARAZ - .02), 1., True, True, 16)
+    phonk(film(47.35), film(53.1), 1.2)                                     # po nárazu ticho, pak znovu naplno
+    for t, ak in zip(np.arange(film(T_PULNOC), KONEC_F - .1, DOBA * 4), ((57, 60, 64, 69), (53, 60, 65, 69), (55, 59, 62, 67), (60, 64, 67, 72))):       # půlnoc: široké akordy
         chor(t, DOBA * 4.2, .05, ak)
     for i, n in enumerate((69, 72, 76, 72, 77, 76, 72, 69, 71, 74, 79, 74, 76, 79, 84, 79)):
-        add(hudba, T_PULNOC + i * DOBA, skrinka(nota(n), 1.6), .10)
-    buben(T_PULNOC, .8, 44, .5)
+        add(hudba, film(T_PULNOC) + i * DOBA, skrinka(nota(n), 1.6), .10)
+    buben(film(T_PULNOC), .8, 44, .5)
 
 
 # ---------------------------------------------------------------------------- efekty podle obrazu
 def zvuky():
-    vitr(0, 60, .018)
+    _add(efekty, 0, sum_(KONEC_F, 180, 950) * (.65 + .35 * np.sin(cas(KONEC_F) * 5)), .018)
     # Miata: startér, mrknutí světel, volnoběh, start do kopce
     lup(.13, .16, 700, 1500), lup(.55, .16, 700, 1500), rana(.16, .05, 2600), rana(.58, .06, 3300)
     vz("start", .0, .16, 0, 1.3)
@@ -183,6 +200,7 @@ def zvuky():
     add(efekty, T_JEDEM, skrinka(nota(81), .9), .22), vz("sub2", T_JEDEM, .5)
     for z, g in (("E", .62), ("M", .52), ("T", .62)):
         drift(z, "d3", g), drift(z, "m1", g * .9, dal=.25), drift(z, "m2", g * .95)
+    drift("E", "v1", .80), drift("M", "v1", .34, dal=.5)        # z kabiny BMW
     snih(T_JEDEM, 30.1, .26), vz("screech1", T_JEDEM + .05, .12), strel(28.95, .30), vz("swipe", 27.66, .14), vz("swipe", 28.90, .14), strel(30.02, .26)
     # Patrik: ticho, cinknutí, průjezd, ticho
     cinkot(30.14, .06), vz("pass", 30.95, .10, .8, 1.4)
@@ -243,20 +261,10 @@ def vyrovnat():
     efekty[:] = np.tanh(efekty / .34) * .34
     q = np.cumsum(np.concatenate(([0.], np.pad(hudba, SR // 2) ** 2)))[:len(hudba) + SR]
     hudba[:] *= np.clip((.10 / np.sqrt((q[SR:] - q[:-SR]) / SR + 1e-9)) ** .4, .5, 1.6)
-    hudba[:] *= np.interp(np.arange(len(hudba)) / SR, (0, 7.6, 7.9), (.62, .62, 1))        # úvodní věty musí být slyšet nejvíc
+    hudba[:] *= np.interp(np.arange(len(hudba)) / SR, (0, film(7.6), film(7.9)), (.62, .62, 1))        # úvodní věty musí být slyšet nejvíc
 
 
 if __name__ == "__main__":
     hudba_(), zvuky(), vyrovnat()
-    if os.environ.get("KUSY"):                                  # ukázka: vystřihne zadané úseky filmu za sebe (snímky už tak jsou), hudba běží souvisle od „jedem“
-        K = [tuple(float(x) for x in q.split("-")) for q in os.environ["KUSY"].split(",")]
-        e = np.concatenate([efekty[round(a * SR):round(b * SR)] for a, b in K])
-        hudba[:] = 0
-        phonk(0, len(e) / SR, 1.)
-        m = np.tanh((e * 1.0 + hudba[:len(e)] * .55) * 1.3)
-        with wave.open(os.path.join(D, "zvuk.wav"), "wb") as w:
-            w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
-            w.writeframes((m / np.abs(m).max() * .9 * 32767).astype("<i2").tobytes())
-        sys.exit()
     HL, ZI = hlasy()
-    sloz(D, HL, ZAC, sys.argv[2] if len(sys.argv) > 2 else "drift_FINAL.mp4", ef=1.0, ztis=.80, zisky=ZI, crf=19)
+    sloz(D, HL, ZAC_F, sys.argv[2] if len(sys.argv) > 2 else "drift_FINAL.mp4", ef=1.0, ztis=.80, zisky=ZI, crf=19)
