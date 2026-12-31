@@ -57,6 +57,30 @@ MOTORY = {                                                      # kdy který vá
 }
 
 
+# skutečné nahrávky motorů pod syntézou: soubor, základní tón na začátku, jeho růst za sekundu, délka, násobek otáčky → Hz, mocnina, podíl
+NAHR = {"E": ("coupe", 158., 12.7, 5.2, 1 / 20, 1., .62), "M": ("compact", 108., 8.9, 5.2, 1 / 30, 1., .55), "T": ("idle1", 62., 0., 2.8, 1 / 15, .68, .45)}
+_smy = {}
+
+
+def smycka(z):
+    """Nahrávka srovnaná na stálý tón a spojená do smyčky."""
+    if z not in _smy:
+        jm, f0, rust, dl, *_ = NAHR[z]
+        a = wav_(jm)
+        if len(a) < SR:
+            return None
+        n = int(dl * SR)
+        f = f0 + rust * np.arange(n) / SR
+        w_ = np.cumsum(f) / SR                                  # uplynulé kmity → čtení po stejných krocích
+        b = np.interp(np.arange(0, w_[-1], f0 / SR), w_, a[:n])
+        k_ = int(.25 * SR)
+        r_ = np.sqrt(np.linspace(0, 1, k_))
+        c = b[k_:].copy()
+        c[-k_:] = c[-k_:] * r_[::-1] + b[:k_] * r_
+        _smy[z] = c / np.sqrt((c ** 2).mean())
+    return _smy[z]
+
+
 def motor(z, t0, t1, ot, gain, plyn=1., dal=0., primo=False):
     """primo = časy už jsou časy filmu; ot = [(čas, otáčky)…]; plyn 0–1 nebo klíče; dal = vzdálenost (tlumí výšky a hlasitost)."""
     if not primo:
@@ -78,6 +102,12 @@ def motor(z, t0, t1, ot, gain, plyn=1., dal=0., primo=False):
     s = s * (.55 + .45 * p) + sm_ * rng.normal(size=len(x)) * np.clip(s, 0, 1) * (.4 + .6 * p)
     s = _roz(np.tanh(s * zkr * (.6 + .5 * p)), vyf)
     s /= np.sqrt((s ** 2).mean()) + 1e-9
+    n = smycka(z)
+    if n is not None:
+        _, f0, _, _, nas, moc, dil_ = NAHR[z]
+        q = np.cumsum((o * nas / f0) ** moc) + rng.uniform(0, len(n))
+        s = s * (1 - dil_ * .55) + dil_ * np.interp(q % len(n), np.arange(len(n)), n)
+        s /= np.sqrt((s ** 2).mean()) + 1e-9
     if dal:
         s = _roz(s, ((150, 160, 1.), (450, 300, .5))) / 1.2
     _add(efekty, t0, s * (.45 + .55 * p) * obal(d, .04, .08) * .16, gain / (1 + dal))
