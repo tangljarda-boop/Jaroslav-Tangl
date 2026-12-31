@@ -75,24 +75,6 @@ def polep(k, q, P, jm):
                 f[k.dil] = i
 
 
-def blatnik(o, k, L, s, z, r0, r1, x1, m, nyty=CHR_, a0=-.04, a1=1.04, n=14):
-    """Rozšířený lem blatníku na nýtech: od plechu (poloměr r1) k hraně nad kolem (r0, x1)."""
-    A_ = [math.pi * (a0 + (a1 - a0) * i / n) for i in range(n + 1)]
-    for sg in (-1, 1):
-        def b(a, r_, x=None):
-            p = (s + r_ * math.cos(a), max(.19, z + r_ * math.sin(a)))
-            q = k.bod("B", *p, .006) if x is None else V((x, p[0] - L / 2, p[1]))
-            return V((sg * q.x, q.y, q.z))
-        for a, c in zip(A_, A_[1:]):
-            H = [[b(w, r1), b(w, (r0 + r1) / 2 + .012, x1 - .010), b(w, r0, x1), b(w, r0 - .004, x1 - .10)] for w in (a, c)]
-            for i in range(3):
-                q = [H[0][i], H[1][i], H[1][i + 1], H[0][i + 1]]
-                o.poly(q[::sg], m if i < 2 else CER)
-        for a in A_[1:-1:2]:
-            p = b(a, r1 - .014)
-            o.cyl(p, p + V((sg * .014, 0, .002)), .010, .007, nyty, 6)
-
-
 def skorepina(o, x, y, z, m, m2, w=.46, sk=14):
     """Závodní sedačka: skořepina s bočnicemi, otvory pro pásy, vložka."""
     M = Matrix.Translation((x, y, z))
@@ -328,7 +310,6 @@ def miata_navic(o, k, L):
             for q in ([A_, B_, Bm, Am], [Am, Bm, C_, D_]):
                 o.poly(q[::sg], LAK)
             o.poly([D_, C_, C_ + dn, D_ + dn][::sg], PLA_), o.poly([D_ + dn, C_ + dn, B_ + V((0, .06, -.02)), A_ + V((0, .06, -.02))][::sg], LAK)
-    blatnik(o, k, L, .815, .30, .318, .405, .905, LAK, a0=.02, a1=.93), blatnik(o, k, L, 3.10, .30, .325, .415, .915, LAK, a0=.05, a1=.98)
     o.cyl((-.42, Y(L - .50), .235), (-.42, Y(L + .035), .285), .050, .064, CHR_, 16).cyl((-.42, Y(L - .06), .278), (-.42, Y(L + .036), .285), .050, .057, SPA, 16)
     c = k.bod("P", .001, .30)
     o.poly([(.44, c.y + .020, .335), (.50, c.y + .032, .335), (.50, c.y + .005, .205), (.44, c.y - .005, .205)], PASC)
@@ -339,7 +320,7 @@ def miata_navic(o, k, L):
 _mz = .690
 AUTA["Auto_miata"] = O_(barva="#F2388F", kov=.30, sul=.30, R=.290, sir=.240, nazev="MŇAU MX5", spz=(.437, .655), spz_ven=.03, ramecek=.016, mriz=(.026, (0,), .040), stena="cerna", hl=.022, otevrene=True,
     lampy=[("P", .415, .551, .020, "blinkr"), ("P", .535, .551, .020, "halogen")], blinkr=mat("drift_blinkr", "#F0A03C", .2, metal=.2), sviti_vzadu=[("zled", "zad", (-.15, .05, .625, .738))], zrcatka=(.795, .925, .825, .915, 1.86, 1.98), vyfuky=[],
-    znak=(.11, .80), znak_r=.026, znak_m="#D9DEE6", spodek=.78, kolo=O_(rafek=.745, n=8, w=(.074, .060), x=.062, prohnuti=.010, m=RAF_B, tm=STR, lem=LEM, stred=PASC), trmen=TRC, zapust=-.058, brzda_sir=.0, sedadla=(2.22, 0), sed_x=.33, sed_z=.335, pal_w=1.22, palubka=(1.63, .835), ridic=None,
+    znak=(.11, .80), znak_r=.026, znak_m="#D9DEE6", spodek=.78, kolo=O_(rafek=.745, n=8, w=(.074, .060), x=.062, prohnuti=.010, m=RAF_B, tm=STR, lem=LEM, stred=PASC), trmen=TRC, zapust=.012, brzda_sir=.0, sedadla=(2.22, 0), sed_x=.33, sed_z=.335, pal_w=1.22, palubka=(1.63, .835), ridic=None,
     rez=[miata_rez], navic=[miata_navic], dalsi={"viko": SPA, "podlaha": PAL, "obloz": SED_C, "folie_b": BILA, "folie_f": mat("drift_folie_f", "#5A2BA8", .3), "folie_t": mat("drift_folie_t", "#38D8E6", .3)}, vnitrek=lambda o, A, L: kabina(o, A, L, SED_C, BILA, NEONR),
     pohyblive={"volant": O_(kost=((.33, 1.815 - 3.975 / 2, .80), (0, 0, .2), "karoserie"), stavba=lambda N, k, L, M: volant_(N, k, L, M, (.33, 1.815 - L / 2, .80))),
                **{"svetlo_" + s: O_(kost=((sg * .505, VIKO[3] - 3.975 / 2, _mz), (0, 0, .2), "karoserie"), stavba=miata_svetlo(sg)) for s, sg in (("L", 1), ("P", -1))}})
