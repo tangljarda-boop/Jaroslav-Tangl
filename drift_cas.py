@@ -9,22 +9,22 @@ import os
 
 import numpy as np
 
-KONEC, FPS = 60., 24
+KONEC, FPS = 66.5, 24
 HLASY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drift_hlas")
 SLOVA = json.load(open(f"{HLASY}/slova.json"))["1"]
 VETY = [(v["kdo"], v["text"]) for v in SLOVA]
 DEL = [v["dl"] for v in SLOVA]
-ZAC = [.25, 5.50, 8.15, 10.92, 12.38, 14.55, 22.92, 24.42, 30.20, 31.80, 33.20, 34.22, 35.46, 36.62, 39.32, 40.34, 43.38, 44.92, 50.95, 53.42, 54.92, 56.10, 57.62]
+ZAC = [.25, 5.50, 8.15, 10.92, 12.38, 14.55, 22.92, 24.42, 30.20, 31.80, 33.20, 34.22, 35.46, 36.62, 39.32, 40.34, 43.38, 44.92, 50.95, 53.42, 54.92, 56.10, 57.62, 60.15, 62.62, 64.16]
 S = lambda i: ZAC[i]
 E = lambda i: ZAC[i] + DEL[i]
 slovo = lambda i, n: ZAC[i] + SLOVA[i]["slova"][n][0]
-assert all(E(i) <= S(i + 1) + .06 for i in range(len(VETY) - 1)) and E(len(VETY) - 1) < 59, [round(S(i + 1) - E(i), 2) for i in range(len(VETY) - 1)]
+assert all(E(i) <= S(i + 1) + .06 for i in range(len(VETY) - 1)) and E(22) < 59 and E(25) < KONEC, [round(S(i + 1) - E(i), 2) for i in range(len(VETY) - 1)]
 # řidič driftu: „Nový podvozek, samosvorný diferenciál, hydraulická ruční brzda a vyztužená karoserie! První testovací…“
 T_POD, T_DIF, T_RUC, T_KAR, T_PRV = (slovo(5, n) - .05 for n in (6, 8, 10, 14, 16))
 T_JEDEM, T_NARAZ, T_LANO, T_PULNOC = slovo(7, 3) - .04, 41.72, 46.35, 53.20
 STRIHY = [("a1", 0.), ("a2", 1.02), ("a3", 3.0), ("a4", 5.40), ("a5", 6.72), ("b1", 7.90), ("b2", 9.42), ("b3", 10.80), ("b4", 12.20), ("c1", 13.02), ("c2", 14.42), ("c3", T_POD), ("c4", T_DIF), ("c5", T_RUC), ("c6", T_KAR), ("c7", T_PRV),
           ("d1", 22.82), ("d2", 24.32), ("d3", T_JEDEM), ("m1", 27.70), ("m2", 28.95), ("p1", 30.10), ("e1", 33.10), ("e2", 36.55), ("e3", 39.26), ("e4", 40.30), ("e5", 41.40), ("e6", 43.22), ("e7", 44.75), ("e8", 45.95),
-          ("f1", 47.35), ("f2", 48.60), ("g1", 49.75), ("g2", T_PULNOC), ("g3", 54.84), ("g4", 56.03), ("g5", 57.50)]
+          ("f1", 47.35), ("f2", 48.60), ("g1", 49.75), ("g2", T_PULNOC), ("g3", 54.84), ("g4", 56.03), ("g5", 57.50), ("h1", 60.), ("h2", 64.10)]              # h1, h2 = nezatažená ručka; ve filmu jsou před g5
 ZABERY = [(n, a, b) for (n, a), b in zip(STRIHY, [c for _, c in STRIHY[1:]] + [KONEC])]
 # delší jízdy: záběr n poběží o tolik sekund déle, další věty a zvuky se posunou; v1 je vložený pohled z BMW na Miatu (vnitřní čas si půjčuje z tiché části)
 PRODL = dict(a3=.5, a5=.5, b1=.6, d3=.5, m1=.6, m2=.6, e3=.35, e4=.35, f1=.6, f2=.6)
@@ -32,6 +32,7 @@ Z = {n: (a, b + PRODL.get(n, 0)) for n, a, b in ZABERY}
 Z["v1"] = (27.90, 29.70)
 _poradi = [n for n, _, _ in ZABERY]
 _poradi.insert(_poradi.index("m1") + 1, "v1")
+_poradi = _poradi[:-3] + ["h1", "h2", "g5"]
 FILM, KONEC_F = [], 0.                                         # (záběr, začátek a konec ve filmu, vnitřní začátek)
 for _n in _poradi:
     FILM.append((_n, KONEC_F, KONEC_F + Z[_n][1] - Z[_n][0], Z[_n][0]))
@@ -55,7 +56,8 @@ assert all(b - a > .6 for _, a, b in ZABERY), [(n, b - a) for n, a, b in ZABERY 
 zaber = lambda t: next(n for n, a, b in reversed(ZABERY) if t >= a - 1e-6)
 # věta, která přechází přes střih, se řídí záběrem, kde končí (tam jsou vidět ústa)
 ZAC_F = [S(i) + film(E(i) - .10) - (E(i) - .10) for i in range(len(VETY))]
-assert KONEC_F == 67. and all(ZAC_F[i] + DEL[i] <= ZAC_F[i + 1] + .06 for i in range(len(VETY) - 1)), KONEC_F
+_f = sorted(zip(ZAC_F, DEL))
+assert KONEC_F == 73.5 and all(a + d <= b + .06 for (a, d), (b, _) in zip(_f, _f[1:])), KONEC_F
 
 # ============================================================================ trať: (délka, o kolik stupňů se stočí doleva)
 USEKY = [(40, 0), (34, -70), (40, 0), (34.2, 140), (50, 0), (34.2, -140), (50, 0), (34.2, 140), (45, 0), (29, -70), (40, 0)]
@@ -168,6 +170,24 @@ def na_roku(a, t):
     i = np.arange(len(P)) / (len(P) - 1)
     b, c = [np.interp([u, min(1, u + .02) if u < .98 else 1., u - .02 if u >= .98 else u], i, P[:, j]) for j in (0, 1)]
     return u, (VRCH[0] + b[0], VRCH[1] + c[0]), math.degrees(math.atan2(c[1] - c[2], b[1] - b[2])) + 90, d
+
+
+T_ROZJ = 61.35                                                 # Kuba se ptá na ručku a BMW se samo rozjede
+_sj = hladce([(VRCH[0] + 3.9, VRCH[1] - 8.9), (VRCH[0] + 4.5, VRCH[1] - 10.3), (VRCH[0] + 3.6, VRCH[1] - 13.6), (VRCH[0] + 2.2, VRCH[1] - 18.), (VRCH[0] + .6, VRCH[1] - 23.), (VRCH[0], VRCH[1] - 27.), (VRCH[0], VRCH[1] - 40.)], 300)
+
+
+def ujizdi(t):
+    """BMW bez řidiče sjíždí z plošiny pod Ještědem zpátky na silnici: pomalu a potichu, pak čím dál rychleji."""
+    u = max(0., t - T_ROZJ)
+    P, d = _sj
+    s = .25 * u + .5 * 1.45 * u * u
+    i = np.arange(len(P)) / (len(P) - 1) * d
+    b = lambda q: np.array([np.interp(q, i, P[:, 0]), np.interp(q, i, P[:, 1])])
+    p, r = b(s), b(s + .4) - b(max(0, s - .4))
+    pod = max(0., VRCH[1] - R_VRCH - p[1])                      # za hranou plošiny kopíruje silnici dolů
+    z, skl = (VYSKA + .04, 0.) if pod <= 0 else (draha(DELKA - pod)[2] + .04, draha(DELKA - pod)[4])
+    yaw = math.degrees(math.atan2(r[1], r[0])) + 90
+    return dict(x=float(p[0]), y=float(p[1]), z=z, yaw=yaw, smer=yaw, uhel=0., klop=skl, pricny=0., naklon=0., rizeni=0., v=.25 + 1.45 * u, s=s, prokluz=1., sprej=0.)
 
 
 def vystraha_sviti(t):

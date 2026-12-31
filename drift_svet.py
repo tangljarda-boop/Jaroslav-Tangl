@@ -483,8 +483,64 @@ def obloha():
     vo.inputs["Scale"].default_value = 70.
     hv.inputs[1].default_value, hv.inputs[2].default_value, hv.inputs[3].default_value, hv.inputs[4].default_value = .03, .09, 1.2, 0.
     L_(dt.outputs["Value"], m2.inputs[0]), L_(vo.outputs["Distance"], hv.inputs[0])
+
+    # ---- velké mihotavé hvězdy a polární záře: dva závěsy ze svislých pruhů (hranaté jako zbytek světa)
+    def F(op, a, b=0., c=0.):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for s, x in zip(n.inputs, (a, b, c)):
+            if isinstance(x, (int, float)):
+                s.default_value = x
+            else:
+                L_(x, s)
+        return n.outputs[0]
+
+    def sum3(x, y, z_, mer):
+        co, n = nt.nodes.new("ShaderNodeCombineXYZ"), nt.nodes.new("ShaderNodeTexNoise")
+        for s, v in zip(co.inputs, (x, y, z_)):
+            L_(v, s) if not isinstance(v, (int, float)) else setattr(s, "default_value", v)
+        L_(co.outputs[0], n.inputs["Vector"])
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = mer, 1.
+        return n.outputs[0]
+    cas = nt.nodes.new("ShaderNodeValue")
+    cas.name = "cas"
+    t_, Zz = cas.outputs[0], sx.outputs["Z"]
+    v2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    v2.inputs["Scale"].default_value = 24.
+    L_(tc.outputs["Generated"], v2.inputs["Vector"])
+    sb = nt.nodes.new("ShaderNodeSeparateColor")
+    L_(v2.outputs["Color"], sb.inputs[0])
+    hvz = F("MULTIPLY", F("LESS_THAN", v2.outputs["Distance"], F("MULTIPLY_ADD", sb.outputs[0], .055, .030)), F("MULTIPLY_ADD", F("SINE", F("MULTIPLY_ADD", t_, 3.2, F("MULTIPLY", sb.outputs[1], 40.))), .35, .85))
+    az = F("SNAP", F("ARCTAN2", sx.outputs["Y"], sx.outputs["X"]), 2 * math.pi / 220)
+    ux, uy, barvy, sila = F("COSINE", az), F("SINE", az), None, None
+    for i, (vyska_, vlna, faze, jas) in enumerate(((.17, 3, 0., 1.), (.33, 2, 2.1, .75))):
+        dolni = F("ADD", F("MULTIPLY_ADD", F("SINE", F("MULTIPLY_ADD", az, vlna, F("MULTIPLY_ADD", t_, .22, faze))), .055, vyska_ - .11), F("MULTIPLY", sum3(ux, uy, F("MULTIPLY_ADD", t_, .05, 5. * i), 2.6), .22))
+        v = F("SUBTRACT", Zz, dolni)
+        paprsek = sum3(ux, uy, F("MULTIPLY_ADD", t_, .16, 9. + 7 * i), 17.)
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.interpolation_type = "SMOOTHSTEP"
+        mr.inputs[1].default_value, mr.inputs[2].default_value = .36, .62
+        L_(sum3(ux, uy, F("MULTIPLY_ADD", t_, .03, 20. + i), 1.7), mr.inputs[0])
+        I = F("MULTIPLY", F("MULTIPLY", F("SMOOTH_MIN", F("MAXIMUM", F("DIVIDE", v, .022), 0.), 1., .3), F("EXPONENT", F("DIVIDE", F("MAXIMUM", v, 0.), F("MULTIPLY_ADD", paprsek, -.36, .02)))), F("MULTIPLY", F("MULTIPLY_ADD", paprsek, 2.2, -.35), F("MULTIPLY_ADD", mr.outputs[0], jas, .12)))
+        cr2 = nt.nodes.new("ShaderNodeValToRGB")
+        for p, c in ((0., "#57FFB4"), (.16, "#2FE8C0"), (.45, "#4E7BFF"), (1., "#D24BFF")):
+            e = cr2.color_ramp.elements[0] if p == 0 else cr2.color_ramp.elements[-1] if p == 1 else cr2.color_ramp.elements.new(p)
+            e.color = srgb(c)
+        L_(F("DIVIDE", v, .34), cr2.inputs[0])
+        mx = nt.nodes.new("ShaderNodeVectorMath")
+        mx.operation = "SCALE"
+        L_(cr2.outputs[0], mx.inputs[0]), L_(F("MULTIPLY", F("MAXIMUM", I, 0.), .85), mx.inputs["Scale"])
+        if barvy:
+            sc_ = nt.nodes.new("ShaderNodeVectorMath")
+            L_(barvy, sc_.inputs[0]), L_(mx.outputs[0], sc_.inputs[1])
+        barvy = sc_.outputs[0] if barvy else mx.outputs[0]
     a2.inputs[7].default_value, a3.inputs[7].default_value = srgb("#8F9CF0"), srgb("#FFF6E0")
-    L_(m2.outputs[0], a2.inputs[0]), L_(ra.outputs[0], a2.inputs[6]), L_(hv.outputs[0], a3.inputs[0]), L_(a2.outputs[2], a3.inputs[6]), L_(a3.outputs[2], bg.inputs[0])
+    L_(m2.outputs[0], a2.inputs[0]), L_(ra.outputs[0], a2.inputs[6]), L_(hv.outputs[0], a3.inputs[0]), L_(a2.outputs[2], a3.inputs[6])
+    hb, slo = nt.nodes.new("ShaderNodeVectorMath"), nt.nodes.new("ShaderNodeVectorMath")
+    hb.operation = "SCALE"
+    hb.inputs[0].default_value = srgb("#FFF3DC")[:3]
+    slo2 = nt.nodes.new("ShaderNodeVectorMath")
+    L_(F("MULTIPLY", hvz, 1.15), hb.inputs["Scale"]), L_(a3.outputs[2], slo.inputs[0]), L_(barvy, slo.inputs[1]), L_(slo.outputs[0], slo2.inputs[0]), L_(hb.outputs[0], slo2.inputs[1]), L_(slo2.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = .9
     b2.inputs[0].default_value, b2.inputs[1].default_value = srgb("#6678D0"), .34
     L_(lp.outputs["Is Camera Ray"], ms.inputs[0]), L_(b2.outputs[0], ms.inputs[1]), L_(bg.outputs[0], ms.inputs[2]), L_(ms.outputs[0], out.inputs[0])
@@ -554,6 +610,8 @@ _b = ("#FF4FA8", "#38E0FF", "#FFD24A", "#9B6CFF", "#5CFF9A", "#FF6A3C")
 _rp = random.Random(27)
 VYBUCHY = [(t_, JESTED[0] + x_, JESTED[1] - 6 + _rp.uniform(-10, 14), JV + z_, R_, _b[i % 6], i % 4 == 3) for i, (t_, x_, z_, R_) in enumerate([(53.10, 0, 84, 26), (53.42, -30, 62, 17), (53.60, 30, 66, 18), (54.05, -14, 92, 20), (54.30, 22, 46, 13), (54.62, -36, 80, 20),
     (54.95, 12, 88, 22), (55.30, -24, 54, 15), (55.62, 34, 82, 20), (56.0, -6, 96, 24), (56.32, 28, 58, 16), (56.60, -32, 70, 19), (57.0, 10, 90, 22), (57.36, -18, 60, 16), (57.62, 30, 78, 20), (58.0, -30, 88, 21), (58.28, 4, 96, 25), (58.62, 24, 62, 17), (58.90, -20, 74, 20), (59.2, 14, 90, 23), (59.5, -34, 60, 17)])]
+
+VYBUCHY += [(t_, JESTED[0] + x_, JESTED[1], JV + z_, R_, _b[i % 6], i % 4 == 3) for i, (t_, x_, z_, R_) in enumerate([(59.9, -12, 84, 22), (60.5, 20, 66, 18), (61.1, -26, 74, 20), (61.8, 8, 92, 24), (62.4, 28, 60, 16), (63.0, -16, 86, 22)])]
 
 
 def palba(t):

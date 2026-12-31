@@ -54,7 +54,7 @@ def jede(n, t, zz=None, kabina=5., lidi=True, sila=1., kour=1., **kw):
         if not hasattr(a, "_f") or a._fn != n:
             a._f, a._fn = f, n
         out[z] = f(t)
-        a.poza(out[z], kabina=kabina, **kw)
+        a.poza(out[z], kabina=max(kabina, 24) if z == "T" else kabina, **kw)      # v taxíku se svítí, ať je vidět kapr
         a.sneh(a._f, t, sila, kour)
         if lidi:
             posadka(z, t)
@@ -267,6 +267,7 @@ def b4(t):                                                     # „Taxi.“
     a = AUTA["M"]
     a.poza(stoji(151, 1.7), kabina=17)
     posadka("M", t, on=dict(hl=(28, 0, 0), usi=4, Privrene=.62), pj=dict(hlava=(8, 0)), ja=dict(Udiv=1.3))
+    vypln(a.K @ V((.20, -1.5, 1.6)), a.K @ V((-.33, .05, .80)), 26, "#FFC9E6", .5)
     kam_(a.K @ V((-.30, -1.18, 1.18)), a.K @ V((-.33, .05, .82)), 27 - 2 * dil("b4", t), 0, .002, t)
 
 
@@ -331,7 +332,7 @@ def c6(t):                                                     # vyztužená kar
 def c7(t):                                                     # „První testovací jízdu mám tu s váma!“: Pepa a kapr
     a = taxik(t, False, kabina=28)
     posadka("T", t, pj=dict(hlava=(-8 + 14 * w(t, 21.9, 99, .2), 0)), on=dict(hlava=(18 * w(t, 21.6, 99, .2), 22, 0), pusa=.4 + .6 * w(t, 22.2, 99, .1)))
-    kam_(a.K @ V((.02, -.98 + .06 * dil("c7", t), 1.36)), a.K @ V((.05, .10, .96)), 88 - 4 * dil("c7", t), 0, .004, t)
+    kam_(a.K @ V((-.03, -1.06 + .06 * dil("c7", t), 1.38)), a.K @ V((-.04, .10, .98)), 93 - 4 * dil("c7", t), 0, .004, t)
 
 
 def d1(t):                                                     # „První?!“
@@ -685,6 +686,35 @@ def g5(t):                                                     # Arny: „Já jd
         patrik(t, 0, w(t, 58.98, 99, .2), mrk(t, 59.5), (18, 0), M=T(x + .60 - .26 * v, y - .16, VYSKA + .03) @ R4(-10))
 
 
+def h1(t):                                                     # „Jardo? Zatáhl jsi ručku?“ – za nimi se tiše rozjede BMW a projede kolem
+    finale(t, "MT", lidi=(P, M))
+    AUTA["E"].poza({**stoji(400), **DC.ujizdi(t)}, kuzel=False, sviti=.35)
+    o = w(t, 60.2, 99, .3)                                     # Kuba kouká na auto, pak na Jardu; Jarda se usmívá do kamery
+    auto_ = w(t, 60.95, 61.75, .25, .25) + w(t, 63.0, 99, .2)
+    hraj(K, stoj(K, CX + FIN[K][0], CY + FIN[K][1], 10), T(0, 0, VYSKA + .03), hlava=(18 * o + 26 * auto_, -14 * o + 12 * auto_), **tvar(t, "K", .2, Udiv=.7 + .5 * auto_))
+    ja = DC.S(24)
+    hraj(J, stoj(J, CX + FIN[J][0], CY + FIN[J][1], -8, L=(CX + 1.42, CY - .24, 1.02), R=(CX + .62, CY - .24, 1.02)), T(0, 0, VYSKA + .03), hlava=(-34 * w(t, ja - .25, 99, .2), 10 * w(t, ja - .25, 99, .2)), **tvar(t, "J", 1.1))
+    q = dil("h1", t)
+    kam_((CX - .10, CY - 4.3 + .3 * q, VYSKA + 1.25), (CX + 1.12 + .12 * q, CY + 1.2, VYSKA + 1.16), 47, 0, .004, t)
+
+
+def h2(t):                                                     # „Nééé! Stůůůj!“ – auto mizí z kopce, Jarda za ním
+    finale(t, "", lidi=(K, A, M, P))
+    a = AUTA["E"]
+    a.poza({**stoji(400), **DC.ujizdi(t)}, kuzel=True, sviti=.8)
+    u = max(0., t - 64.12)
+    d = 4.3 * max(0, u - .18) - .5 * (1 - math.exp(-3 * max(0, u - .18)))
+    P_, _ = DC._sj
+    dr = lambda q: (CX + .98 + 1.0 * IN(min(1, max(0, q) / 4)) - 1.6 * IN(min(1, max(0, q - 4) / 8)), CY + .05 - q, 0)
+    o = jdi(J, max(0., d), dr, 2.0, .36, .28, .03, 0, J.sire * .75, pitch=9, bend=13, hlava=(0, -10))
+    for s, sg in (("L", 1), ("R", -1)):                        # běží s rukama nad hlavou
+        o[s] = tuple(V(o["hip"]) + V((sg * .42, -.30, 1.12 + .10 * sin(t, 15 + sg))))
+        o[s + "d"], o[s + "p"] = (sg * .15, -.2, 1), (sg, 0, 0)
+    hraj(J, o, T(0, 0, VYSKA + .03), **tvar(t, "J", 0., Udiv=1.6))
+    kam_((CX + 1.0, CY + 3.6 - .5 * dil("h2", t), VYSKA + 2.05), (CX + .9, CY - 8, VYSKA + .55), 50, 0, .02, t * 2)
+    vypln((CX + 3.4, CY + 3.0, VYSKA + 3.6), (CX + .8, CY - 5, VYSKA + .8), 900, "#FFE2C0", 2.5)
+
+
 def nastav(T_):
     n, t = vnitrni(T_)
     uklid()
@@ -703,6 +733,7 @@ def nastav(T_):
     for a in AUTA.values():
         a.ustup()
     SNEZI.set(T_)
+    sc.world.node_tree.nodes["cas"].outputs[0].default_value = T_
 
 
 jadro3d.KONEC = KONEC_F

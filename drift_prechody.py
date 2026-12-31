@@ -9,7 +9,7 @@ import numpy as np
 from drift_cas import FILM, FPS, KONEC_F
 
 JIZDA = {"a3", "a4", "a5", "b1", "b2", "b3", "d3", "m1", "v1", "m2", "p1", "e1", "e3", "e4", "f1", "f2"}
-TVRDE = {"b4", "e5", "e8"}                                      # suchá Arnyho pointa, náraz a škubnutí lanem potřebují ostrý střih
+TVRDE = {"b4", "e5", "e8", "h2"}                                    # suchá Arnyho pointa, náraz a škubnutí lanem potřebují ostrý střih
 
 
 def svih(im, posun, sirka):

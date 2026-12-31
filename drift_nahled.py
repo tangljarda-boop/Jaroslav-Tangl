@@ -10,7 +10,7 @@ sys.path.insert(0, HERE)
 def vyfot(proc, vz):
     import drift_scena as R
     globals().update({k: v for k, v in vars(R).items() if k not in globals()})
-    nastav(54.0)
+    nastav(61.0)
     for q in (J, M, K, P):
         ukaz(q, False) if "ukaz" in globals() else [setattr(o, "hide_render", True) for o in (*LIDE[q], *[o for o, _ in PRIL[q]])]
     for n, d in STIT.values():
@@ -43,4 +43,4 @@ if __name__ == "__main__":
         text(FOTO, VEN, (("BOKEM", 70, "#FFFFFF"), ("NA JEŠTĚD", 300, "#FFD23F")))
         if len(sys.argv) > 2:
             from zvuk_jadro import obrazek_na_zacatek
-            obrazek_na_zacatek(sys.argv[1], VEN, sys.argv[2], 67.03, 20)
+            obrazek_na_zacatek(sys.argv[1], VEN, sys.argv[2], 73.53, 20)

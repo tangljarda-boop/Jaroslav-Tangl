@@ -157,11 +157,16 @@ def hudba_():
     phonk(film(T_JEDEM), film(30.1), 1.25)
     phonk(film(31.0), film(31.78), 1.1), phonk(film(33.1), film(36.5), .6, True, False), phonk(film(36.55), film(T_NARAZ - .02), 1., True, True, 16)
     phonk(film(47.35), film(53.1), 1.2)                                     # po nárazu ticho, pak znovu naplno
-    for t, ak in zip(np.arange(film(T_PULNOC), KONEC_F - .1, DOBA * 4), ((57, 60, 64, 69), (53, 60, 65, 69), (55, 59, 62, 67), (60, 64, 67, 72))):       # půlnoc: široké akordy
+    for t, ak in zip(np.arange(film(T_PULNOC), film(Z["h1"][0]), DOBA * 4), ((57, 60, 64, 69), (53, 60, 65, 69), (55, 59, 62, 67), (60, 64, 67, 72))):       # půlnoc: široké akordy
         chor(t, DOBA * 4.2, .05, ak)
     for i, n in enumerate((69, 72, 76, 72, 77, 76, 72, 69, 71, 74, 79, 74, 76, 79, 84, 79)):
         add(hudba, film(T_PULNOC) + i * DOBA, skrinka(nota(n), 1.6), .10)
     buben(film(T_PULNOC), .8, 44, .5)
+    a, b, c = (int(film(q) * SR) for q in (60.10, 60.18, 64.0))              # „Zatáhl jsi ručku?“ – hudba uřízne, honička ji zase pustí
+    hudba[a:b] *= np.linspace(1, 0, b - a)
+    hudba[b:c] = 0
+    phonk(film(64.12), film(66.48), 1.2)
+    chor(film(57.55), 2.3, .05, (60, 64, 67, 72))
 
 
 # ---------------------------------------------------------------------------- efekty podle obrazu
@@ -233,12 +238,19 @@ def zvuky():
     for t0 in (53.10, 53.42, 53.60, 54.05, 54.30, 54.95, 55.62, 56.0, 56.60, 57.0, 57.62, 58.28, 58.90, 59.2):
         vybuch(t0 + .12, .22, True, 5)
     svist(58.68, .30, .10, 500, 3500), lup(59.0, .16, 500, 1000)
+    # nezatažená ručka: cvaknutí, tiché kutálení po sněhu, dusot, za Arnyho větou vzdálené žuchnutí
+    for t in (60.05, 60.65, 61.95, 62.55, 63.15):
+        vybuch(t, .10, True, 5)
+    vrz(T_ROZJ - .12, .30, .20, 170, 330), snih(T_ROZJ, 64.1, .11), snih(64.1, 66.5, .24)
+    for i in range(13):
+        dopad(64.40 + i * .165, .10, 120, .10)
+    dopad(58.95, .34, 58, .6), snih(58.97, 59.5, .16), cinkot(59.05, .03)
 
 
 # ---------------------------------------------------------------------------- hlasy a titulky
 BARVY = dict(K="", J="\\c&H9BE89B&", M="\\c&HD49CFF&", A="\\c&H45C3FF&", P="\\c&H3CE6FF&", R="\\c&HA8F0A8&")
 VELKA = {(2, 1): 118, (4, 0): 140, (6, 0): 140, (7, 3): 0, (13, 0): 126, (13, 1): 130, (18, 2): 118}
-VYS = {"p1": 1330, "g1": 1500, "c5": 1500}
+VYS = {"p1": 1330, "g1": 1500, "c5": 1500, "h2": 1500}
 
 
 def hlasy():

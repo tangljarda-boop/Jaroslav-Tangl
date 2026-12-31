@@ -47,31 +47,38 @@ def prebarvi(oo, barvy, pryc=(), jen_hlava=False):
 
 
 def helma(jm, c, R, bok, celo, barva, pruh, lem, okraj=.0):
-    """Otevřená závodní helma s kšiltem: střed, poloosy, spodní okraj a výška průzoru (z v klidu kostry)."""
-    m0, m1, m2, m3 = mat(jm + "_h0", barva, .22), mat(jm + "_h1", pruh, .25), mat(jm + "_h2", lem, .4), mat("helma_vnitrek", "#16181F", .9)
+    """Otevřená závodní helma s kšiltem: střed, poloosy, spodní okraj a výška průzoru (z v klidu kostry). Velikost se dopočítá, aby hlava seděla těsně a nikde nekoukala."""
+    hl = [v.co for o in LIDE[q_] if "obrys" not in o.name for v in o.data.vertices if v.co.z > c[2] - .25 * R[2] and not (v.co.y < c[1] - .42 * R[1] and v.co.z < celo) and abs(v.co.x) < R[0] * 1.3]
+    tes = max(math.sqrt(sum(((p[i] - c[i]) / R[i]) ** 2 for i in range(3))) for p in hl) + .025
+    R = tuple(r_ * tes for r_ in R)
+    m0, m1, m2, m3 = mat(jm + "_h0", barva, .22), mat(jm + "_h1", pruh, .25), mat(jm + "_h2", lem, .4), mat("helma_vnitrek", "#34384A", .9)
     n, k_, o = 20, 10, Obj(jm + "_helma")
     b = lambda i, j, q=1.: V((c[0] + q * R[0] * math.cos(2 * math.pi * i / n + math.pi / n) * math.sin(math.pi * j / k_), c[1] + q * R[1] * math.sin(2 * math.pi * i / n + math.pi / n) * math.sin(math.pi * j / k_), c[2] + q * R[2] * math.cos(math.pi * j / k_)))
+    st = {(i, j): (b(i, j) + b(i, j + 1) + b(i + 1, j + 1) + b(i + 1, j)) / 4 for i in range(n) for j in range(k_)}
+    je = {ij for ij, s in st.items() if not (s.z < bok or (s.y < c[1] - .42 * R[1] and s.z < celo))}
     for i in range(n):
         for j in range(k_):
-            q = [b(i, j), b(i, j + 1), b(i + 1, j + 1), b(i + 1, j)]
-            s = sum(q, V((0, 0, 0))) / 4
-            if s.z < bok or (s.y < c[1] - .42 * R[1] and s.z < celo):
+            if (i, j) not in je:
                 continue
+            s, q = st[i, j], [b(i, j), b(i, j + 1), b(i + 1, j + 1), b(i + 1, j)]
+            for di, dj, u, v in ((-1, 0, 0, 1), (0, 1, 1, 2), (1, 0, 2, 3)):          # polstrovaný okraj: skořápka má tloušťku a doléhá k obličeji
+                if ((i + di) % n, j + dj) not in je:
+                    o.poly([q[u], q[v], q[v].lerp(V(c), .15), q[u].lerp(V(c), .15)], m3), o.poly([q[u], q[u].lerp(V(c), .15), q[v].lerp(V(c), .15), q[v]], m3)
             q = [V(p) for p in ((q[1], q[2], q[3]) if j == 0 else q[:1] + q[1:])]
             stred = abs(s.x - c[0]) < R[0] * .30
             sach = lem == "sach"
             o.poly(q, m1 if stred else m2 if (not sach and abs(s.x - c[0]) < R[0] * .52) else m0)
-            o.poly([c0 + (V(c) - c0) * .07 for c0 in q][::-1], m3)
+            o.poly([c0 + (V(c) - c0) * .15 for c0 in q][::-1], m3)
     HL = sklo(jm + "_hledi", okraj="#7FD8FF", sila=.35)        # odklopené kouřové hledí na čele a lem průzoru
     p = lambda a, u, q_: V((c[0] + R[0] * q_ * math.sin(a), c[1] - R[1] * q_ * math.cos(a) * math.cos(u), c[2] + R[2] * q_ * math.sin(u)))
     u0 = math.asin(max(-.9, min(.9, (celo - c[2]) / R[2])))
-    for i in range(8):
-        a0, a1 = rad(-76 + 19 * i), rad(-57 + 19 * i)
-        for u, u2, q0, q1 in ((u0 + .02, u0 + .34, 1.10, 1.09), (u0 + .34, u0 + .62, 1.09, 1.07)):
+    for i in range(6):                                         # hledí i kšilt končí u spánků a leží na skořápce
+        a0, a1 = rad(-54 + 18 * i), rad(-36 + 18 * i)
+        for u, u2, q0, q1 in ((u0 + .02, u0 + .30, 1.055, 1.045), (u0 + .30, u0 + .54, 1.045, 1.03)):
             o.poly([p(a0, u, q0), p(a1, u, q0), p(a1, u2, q1), p(a0, u2, q1)], HL)
-        o.poly([p(a0, u0 - .02, 1.12), p(a1, u0 - .02, 1.12), p(a1, u0 + .05, 1.115), p(a0, u0 + .05, 1.115)], m1)
+        o.poly([p(a0, u0 - .03, 1.09), p(a1, u0 - .03, 1.09), p(a1, u0 + .07, 1.045), p(a0, u0 + .07, 1.045)], m1)
     for sg in (-1, 1):                                         # vysílačka na uchu
-        o.cyl((c[0] + sg * R[0] * .96, c[1] + .02, c[2] - R[2] * .30), (c[0] + sg * R[0] * 1.10, c[1] + .02, c[2] - R[2] * .30), .046, .038, m2, 10)
+        o.cyl((c[0] + sg * R[0] * .92, c[1] + .02, c[2] - R[2] * .30), (c[0] + sg * R[0] * 1.03, c[1] + .02, c[2] - R[2] * .30), .046, .038, m2, 10)
     o = o.done()
     obrys(o, .005)
     return o
@@ -146,22 +153,64 @@ KAPR = Kapr()
 for n_ in ("Taska", "Taska_ucha", "Cepicka"):
     O[n_].hide_render = O[n_].hide_viewport = True
 O["Kapr"].visible_shadow = True
-SET = {J: ("J", (0, .010, 1.745), (.185, .212, .225), 1.555, 1.800, ZEL, BRZ, KRE), M: ("M", (0, .012, 1.612), (.172, .190, .200), 1.455, 1.668, RUZ_, TYR, FIA),
-       K: ("K", (0, .004, 1.075), (.186, .208, .230), .915, 1.092, ZEL, BRZ, KRE), P: ("P", (0, .004, 1.690), (.176, .182, .218), 1.515, 1.728, ZLT, CRN, "#F6F3EA")}
-prebarvi([K.body], {}, ("kubmod_bus_vlasy", "kubmod_bus_vlasy_sv"), 1.17)      # rozcuch by koukal skrz helmu, ofina zůstane
+SET = {J: ("J", (0, .012, 1.755), (.180, .200, .205), 1.565, 1.805, ZEL, BRZ, KRE), M: ("M", (0, .022, 1.605), (.172, .185, .185), 1.495, 1.668, RUZ_, TYR, FIA),
+       K: ("K", (0, .006, 1.045), (.175, .200, .185), .915, 1.092, ZEL, BRZ, KRE), P: ("P", (0, .008, 1.700), (.172, .175, .205), 1.535, 1.735, ZLT, CRN, "#F6F3EA")}
+prebarvi([K.body], {}, ("kubmod_bus_vlasy", "kubmod_bus_vlasy_sv"), 1.10)      # rozcuch by koukal skrz helmu, ofina zůstane
 for q_, (jm_, *a_) in SET.items():
     PRIL[q_] = [(helma(jm_, *a_), "head")]
 for q_, a_ in ((J, ("J", CRV_ := "#E23B3B", 1.40, 1.06, .095)), (M, ("M", TYR, 1.30, 1.00, .080)), (K, ("K", CRV_, .80, .60, .055, .028)), (P, ("P", CRV_, 1.36, 1.00, .090))):
     PRIL[q_].append((pasy(q_, *a_), "chest"))
-_h = Obj("A_helma")                                            # kočičí helma: skořápka mezi ušima, mašle zůstává nahoře
-_hc, _hr = V((0, -.128, .372)), V((.106, .108, .112))
-for i in range(16):
-    for j in range(7):
-        f_ = lambda a, b: _hc + V((_hr.x * math.cos(2 * math.pi * a / 16) * math.sin(math.pi * b / 14), _hr.y * math.sin(2 * math.pi * a / 16) * math.sin(math.pi * b / 14), _hr.z * math.cos(math.pi * b / 14)))
-        q_ = [f_(i, j), f_(i, j + 1), f_(i + 1, j + 1), f_(i + 1, j)][(j == 0):]
+# kočičí helma: skořápka vymodelovaná přesně podle hlavy, dva otvory na uši s lemem, mašle zůstává nahoře
+_hc, _me = V((0, -.128, .372)), A.body.data
+_gr = {x.index: x.name for x in A.body.vertex_groups}
+_cast = [max(((e.weight, _gr[e.group]) for e in v.groups), default=(0, ""))[1] for v in _me.vertices]
+_hlv = BVHTree.FromPolygons([v.co[:] for v in _me.vertices], [p.vertices[:] for p in _me.polygons if all(_cast[i][:4] not in ("ucho", "masl") for i in p.vertices)])
+_smer = lambda a, b, n=20, m=16: V((math.cos(2 * math.pi * a / n) * math.sin(math.pi * b / m), math.sin(2 * math.pi * a / n) * math.sin(math.pi * b / m), math.cos(math.pi * b / m)))
+
+
+def _pol(d):
+    """Vzdálenost skořápky od středu hlavy ve směru d."""
+    h = _hlv.ray_cast(_hc + d * .16, -d)
+    return min(.128, max(.100, .16 - h[3] if h[0] else .1))
+
+
+_tab = [[_pol(_smer(i, j)) for i in range(20)] for j in range(11)]
+_tab = [[max(_tab[j][i], sum(_tab[jj][(i + e) % 20] for jj in (max(0, j - 1), j, min(10, j + 1)) for e in (-1, 0, 1)) / 9) + .009 for i in range(20)] for j in range(11)]
+_na = lambda i, j: _hc + _smer(i, j) * _tab[j][i % 20]
+
+
+def _skor(d):
+    """Totéž s vyhlazením: bod přímo na skořápce ve směru d."""
+    b, a = math.acos(max(-1, min(1, d.z))) * 16 / math.pi, math.atan2(d.y, d.x) * 20 / (2 * math.pi) % 20
+    i, j = int(a), min(9, int(b))
+    u, v = a - i, b - j
+    return (_tab[j][i] * (1 - u) + _tab[j][(i + 1) % 20] * u) * (1 - v) + (_tab[j + 1][i] * (1 - u) + _tab[j + 1][(i + 1) % 20] * u) * v
+
+
+_h, _mr, _mt, _mv = Obj("A_helma"), mat("A_h0", RUZ_, .22), mat("A_h1", TYR, .25), mat("helma_vnitrek", "#34384A", .9)
+for i in range(20):
+    for j in range(10):
+        q_ = [_na(i, j), _na(i, j + 1), _na(i + 1, j + 1), _na(i + 1, j)][(j == 0):]
         s_ = sum(q_, V((0, 0, 0))) / len(q_)
-        if not (s_.y < _hc.y - .35 * _hr.y and s_.z < .440):
-            _h.poly(q_, mat("A_h1", TYR, .25) if abs(s_.x) < .026 else mat("A_h0", RUZ_, .22))
+        if not (s_.y < _hc.y - .040 and s_.z < .442) and s_.z > .345:
+            _h.poly(q_, _mt if abs(s_.x) < .026 else _mr)
+for _s in ("L", "R"):                                          # otvor: kde hrany ucha protínají skořápku, o kus větší tmavá díra a vystouplý lem
+    _p = []
+    for e in _me.edges:
+        a, b = (_me.vertices[i].co - _hc for i in e.vertices)
+        if all(_cast[i] == "ucho." + _s for i in e.vertices):
+            f_ = [(a.lerp(b, u / 40), a.lerp(b, u / 40).length - _skor(a.lerp(b, u / 40).normalized())) for u in range(41)]
+            _p += [p for (p, x), (_, y) in zip(f_, f_[1:]) if x * y <= 0]
+    s_ = sum(_p, V((0, 0, 0))) / len(_p)
+    n_ = s_.normalized()
+    ex = (V((1, 0, 0)) - n_ * n_.x).normalized()
+    ey = n_.cross(ex)
+    ru = [max((p - s_).dot(ex * math.cos(f) + ey * math.sin(f)) for p in _p) + .008 for f in (2 * math.pi * i / 14 for i in range(14))]
+    kr = lambda i, k_, v: (lambda d: _hc + d * (_skor(d) + v))((s_ + (ex * math.cos(2 * math.pi * i / 14) + ey * math.sin(2 * math.pi * i / 14)) * (ru[i % 14] + k_)).normalized())
+    for i in range(14):
+        _h.poly([_hc + n_ * (_skor(n_) + .002), kr(i, .002, .002), kr(i + 1, .002, .002)], _mv)
+        for (k0, v0), (k1, v1) in (((0, .001), (.001, .008)), ((.001, .008), (.007, .008)), ((.007, .008), (.010, 0))):
+            _h.poly([kr(i, k0, v0), kr(i, k1, v1), kr(i + 1, k1, v1), kr(i + 1, k0, v0)], _mt)
 _h = _h.done()
 obrys(_h, .003)
 PRIL[A] = [(_h, "head")]
@@ -423,7 +472,9 @@ KBEL = lambda a: a.K @ T(-.42, 0, .445)
 
 
 def kapr(a, t, **kw):
-    KAPR.poza(KBEL(a) @ T(0, 0, -.012), **{**dict(telo=88, hlava=(0, 28, 0), vicko=.12, pusa=.35 + .3 * sin(t, 7), mav=.3 * sin(t, 9)), **kw})
+    """Kapr v kbelíku; v plné jízdě vystrčí hlavu z okénka jako pes."""
+    v = min(1, max(0, (a.a["v"] - 4) / 5))
+    KAPR.poza(KBEL(a) @ T(-.06 * v, 0, .02 + .10 * v) @ R4(-(38 + 3 * sin(t, 11)) * v, "Y") @ Matrix.Scale(1.38, 4), **{**dict(vys=-.02 + .12 * v, telo=88, hlava=(0, 28, 0), vicko=.12, pusa=.35 + .3 * sin(t, 7), mav=.3 * sin(t, 9)), **kw})
 
 
 def bez_lidi():
