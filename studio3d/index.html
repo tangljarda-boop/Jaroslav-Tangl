@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <style>
+      /* Nunito s českou diakritikou (OFL) je uložené lokálně; vestavěná písma HyperFrames ji nemají.
+         Použití: font-family: "Nunito CZ". */
+      @font-face { font-family: "Nunito CZ"; font-weight: 200 1000; src: url("assets/fonts/nunito-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+      @font-face { font-family: "Nunito CZ"; font-weight: 200 1000; src: url("assets/fonts/nunito-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #platno { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "./assets/three/three.module.js", "three/addons/": "./assets/three/addons/" } }
+    </script>
+  </head>
+  <body>
+    <!-- data-duration = součet délek záběrů v scena.js -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="17" data-width="1080" data-height="1920" data-no-timeline>
+      <canvas id="platno" width="1080" height="1920" data-layout-allow-overflow></canvas>
+    </div>
+    <script type="module" src="./scena.js"></script>
+  </body>
+</html>
