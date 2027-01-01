@@ -20,8 +20,8 @@ def svih(im, posun, sirka):
     return cv2.blur(cv2.blur(im, (k, 1), borderType=cv2.BORDER_REFLECT_101), (k // 2 | 1, 1), borderType=cv2.BORDER_REFLECT_101)
 
 
-def prechody(zdroj, cil):
-    n_ = round(KONEC_F * FPS)
+def prechody(zdroj, cil, FILM=FILM, konec=KONEC_F, JIZDA=JIZDA, TVRDE=TVRDE):
+    n_ = round(konec * FPS)
     os.makedirs(cil, exist_ok=True)
     cti = lambda i: cv2.imread(f"{zdroj}/{i:04d}.png").astype(np.float32)
     nove = {}
