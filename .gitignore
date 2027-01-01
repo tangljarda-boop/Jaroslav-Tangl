@@ -10,3 +10,7 @@ stavba_out/
 vanoce_out/
 prani_out/
 salat_out/
+
+# HyperFrames: historie, snímky a rendery
+.hyperframes/
+renders/
