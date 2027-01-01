@@ -75,7 +75,7 @@ def zvuky():
     akord(14.52, (60, 64, 67, 76), .085, .46), add(hudba, 14.52, pizz(nota(36), .46), .26)
 
 
-VYSKY = dict(a=1300, b=1390, c=1330, d=1390, e=1300, f=1330)     # nad popiskem Instagramu a mimo obličeje i texty v bublinách
+VYSKY = dict(a=1490, b=1390, c=1330, d=1065, e=1300, f=1330)     # nad popiskem Instagramu a mimo obličeje i texty v bublinách
 BARVY = dict(K="FFE08A", M="FFFFFF", J="9BE88F", A="45C3FF")     # BGR: každý mluví svou barvou
 FILTR = ("split[a][b];[b]scale=270:480:flags=area,curves=all='0/0 0.74/0 1/1',gblur=sigma=6.5,eq=saturation=1.3,scale=1080:1920:flags=bicubic,format=gbrp[c];[a]format=gbrp[d];[d][c]blend=all_mode=screen:all_opacity=0.50,"
          "curves=all='0/0 0.2/0.168 0.5/0.495 0.8/0.82 1/1',eq=saturation=1.08,format=gbrp,vignette=angle=0.30")

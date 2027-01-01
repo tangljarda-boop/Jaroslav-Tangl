@@ -258,9 +258,9 @@ def f(t):
     q = float(k(t, (STRIHY[5][1], 0.), (T_NOS, 1., "o"), (99, 1.)))
     pm = V((XG + .62, -.2, 1.05)).lerp(nos, q) + V((.16 * s_(q * 9), 0, .12 * s_(q * 13))) * (1 - q)
     mol(T(pm) @ R4(170 * sed_ + 40 * (1 - sed_) + 10, 12 * (1 - sed_) - 8 * sed_, 0) @ Z4(1.5), t, 1., None if t < T_NOS else 48 + 10 * s_((t - T_NOS) * 9))
-    kd = lambda v: (XG - 1.15 + 1.9 * v, .80 - .30 * s_(v * 2), 1.47 + .10 * s_(v * 5))      # kapr proletí nad hlavami
-    kapr_leti(t, STRIHY[5][1] + .25, kd)
-    letici_srdce(t, 13.2, (XG, 1.16, 1.0), n=18, sir=.72, vys=1.0, seme=11, kraj=.35)
+    kd = lambda v: (XG - 1.35 + 2.2 * v, 1.95 - .10 * s_(v * 2), 1.56 + .10 * s_(v * 5))      # kapr proletí nad hlavami
+    kapr_leti(t, STRIHY[5][1] + .25, kd, .8)
+    letici_srdce(t, 13.2, (XG, 2.05, 1.0), n=18, sir=.72, vys=1.0, seme=11, kraj=.35)
     kamera((XG, -2.98 + .09 * u, 1.18), (XG, .6, 1.10), k(u, (0, 46.), (.32, 43.5, "o"), (2, 42.5, "l")))
     svetla(1.4, 1.15)
 
