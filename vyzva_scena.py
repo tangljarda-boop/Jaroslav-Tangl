@@ -1,4 +1,4 @@
-"""Výzva na Instagram „Došly nám příběhy“ (15 s, 9:16): Kuba vysype krabici NÁPADY, vyletí jen mol, a tak si Markéta s Jardou řeknou o příběhy do komentářů. Arny zatím lajkuje sám sebe.
+"""Výzva na Instagram „Vymysli nám příběh!“ (15 s, 9:16): Kuba vyzve diváka, Markéta ukáže, kam psát, a Jarda slíbí rozanimovat komentáře s nejvíc lajky. Arny zatím lajkuje sám sebe.
 Spuštění: POSTEL_OUT=složka [ST=časy] blender -b --factory-startup -P vyzva_scena.py -- <část> <částí>
 """
 import os
@@ -25,6 +25,7 @@ ZALUDNENI = ("lampy",)                                         # lustr by visel 
 def zacni(t, kdo, co=(), bez=()):
     nalada(.55)
     SV_BOX.data.energy = 0
+    A.arm.scale = (1, 1, 1)
     scena(kdo, co, tuple(bez) + ZALUDNENI)
     dym(t)
 
@@ -42,51 +43,49 @@ def zena(t, p, **obl):
     vlasy(lambda t_: {**p(t_), **obl}, t)
 
 
-# ============================================================================ A: pohled ze dna prázdné krabice
+# ============================================================================ A: divák je na dně krabice a rodina ho objevila
 def a(t):
     zacni(t, (J, M, K, A), ("box",), ("stolek", "polstare"))
     x, y = XG, .30
     krabice(T(x, y, .0), [-38 - 6 * s_(t * 3 + i) * math.exp(-t * 2) for i in range(4)])
     C = V((x + .01, y - .100, .050))
-    SV_BOX.location, SV_BOX.data.energy = (x, y - .02, .20), 1.1
-    lek = float(k(t, (.38, 0.), (.52, 1., "o"), (2., 1.)))
+    SV_BOX.location, SV_BOX.data.energy = (x, y - .02, .20), 1.5
+    jo = float(k(t, (.26, 0.), (.40, 1., "o"), (2., 1.)))      # „Hej, ty!“
     dal = float(k(t, (0, 0.), (.35, 1., "o"), (3, 1.)))
-    hraj(K, {**klek(K, x - .03, y + .60, 0, bend=26 + 6 * dal - 7 * lek, L=(.16, -.34, .235), R=(-.16, -.34, .235), look=C, tilt=3 * s_(t * 2), pest=(20, 20)), **tvar(t, "K", .5 * (1 - lek), Udiv=.25 + .75 * lek, OboNahoru=.3 + .7 * lek, Mrk=0)})
-    hraj(J, {**stuj(J, x - .47, y + .80, 22, bend=40 + 5 * dal, look=C, tilt=-5), **tvar(t, None, .4 * (1 - lek), Udiv=.55 * lek, OboNahoru=.3 + .6 * lek)})
-    zena(t, lambda t_: stuj(M, x + .45, y + .86, -22, bend=38 + 5 * dal, look=C, tilt=6), Usmev=.4 * (1 - lek), Udiv=.5 * lek, OboNahoru=.3 + .7 * lek, Mrk=mrkani(t, .9))
-    arny(t, (x + .225, y + .37, .13), -14, krk=(0, 26, 0), hl=(0, 16, 6 * s_(t * 3)), Zornice=.3 + .5 * lek, Usmev=0)
+    hraj(K, {**klek(K, x - .03, y + .60, 0, bend=26 + 6 * dal + 5 * jo, L=(.16, -.34, .235), R=(-.16, -.34, .235), look=C, tilt=5 * s_(t * 4), pest=(20, 20)), **tvar(t, "K", 1., Udiv=.45 * jo, OboNahoru=.4 + .6 * jo, Mrk=0)})
+    hraj(J, {**stuj(J, x - .47, y + .80, 22, bend=40 + 5 * dal, look=C, tilt=-5), **tvar(t, None, .5 + .5 * jo, Udiv=.35 * jo, OboNahoru=.3 + .5 * jo)})
+    zena(t, lambda t_: stuj(M, x + .45, y + .86, -22, bend=38 + 5 * dal, look=C, tilt=6), Usmev=.5 + .5 * jo, Udiv=.3 * jo, OboNahoru=.3 + .5 * jo, Mrk=mrkani(t, .9))
+    arny(t, (x + .225, y + .37, .13), -14, krk=(0, 26, 0), hl=(0, 16, 6 * s_(t * 3)), Zornice=.3 + .5 * jo, Usmev=.5)
     kamera(C, (x + .01, y + .30, 1.02), 88 - 7 * dal, roll=1.5 * s_(t * 2.2))
     svetla(1.35, .8, vyska=-.5)
 
 
-# ============================================================================ B: Kuba krabici obrátí, vyletí jen mol
+# ============================================================================ B: Kuba přistrčí krabici divákovi, vykoukne z ní Arny
 def b(t):
-    zacni(t, (J, M, K, A), ("box", "mol"), ("stolek",))
-    x, y, u = XG - .02, .10, t - STRIHY[1][1]
-    ot = float(k(t, (1.34, 0.), (1.66, 186., "o"), (1.78, 180.), (3.3, 180.), (9, 180.)))
-    tr = w(t, 1.72, 2.75, .05, .25) * s_(2 * math.pi * 5.2 * t)
-    pust = float(k(t, (2.92, 0.), (3.22, 1.), (9, 1.)))        # sklesne
-    z = .62 + .035 * tr - .07 * pust
-    Mb = T(x, y - .25, z) @ R4(2 * tr, 8, ot) @ T(0, 0, -BH / 2)
-    krabice(Mb, [-112 - 14 * tr + (70 if ot > 90 else 0) * float(k(t, (1.5, 0.), (1.75, 1.), (9, 1.))) * (.8 + .2 * s_(i * 2 + t * 9)) for i in range(4)])
-    le = V((x, y - .25, .44))
-    v = max(0., t - T_MOL)                                     # mol: vypadne, zamotá se a zamíří do objektivu
-    draha = lambda v: V((x + .26 * s_(v * 5.2) * min(1, v * 2.2) + .05 * s_(v * 17), y - .28 - .16 * s_(v * 2.6) - 1.02 * max(0, (v - .95) / .6) ** 2.0, .40 + .13 * s_(v * 9) * (1 - v * .4) - .10 * s_(min(1, v * 3) * math.pi) + .62 * min(1, v / 1.0) ** 1.3))
-    p = draha(v)
-    sm = draha(v + .03) - p
-    mol(T(p if t >= T_MOL else le + V((0, 0, .15))) @ R4(math.degrees(math.atan2(sm.x, -sm.y)) * .5, 20 + 12 * s_(t * 13), 18 * s_(t * 11)) @ Z4(1.7), t)
-    VECI["mol"].hide_render = VECI["mol_L"].hide_render = VECI["mol_P"].hide_render = t < T_MOL
-    kam_ = tuple(p) if t > T_MOL + .12 else tuple(le)
-    kuk = (p.x, min(p.y, y - .75), max(p.z, .62)) if t > T_MOL + .12 else (x, y - .95, .60)      # ať je Kubovi vidět do tváře
-    q = 1 if t > T_MOL else 0
-    sir = BW / 2 + .012
-    hraj(K, {**stuj(K, x, y, 0, bend=6 + 4 * pust + 3 * abs(tr), look=kuk if t < 2.95 else (x, -2.2, 1.0), ramena=6 * abs(tr)),
-             "L": (x + sir, y - .24, z), "R": (x - sir, y - .24, z), "Ld": (-.10, -.9, -.3), "Rd": (.10, -.9, -.3), "Lp": (-1, 0, 0), "Rp": (1, 0, 0), "Lpole": (.9, .3, -.5), "Rpole": (-.9, .3, -.5), "pest": (6, 6),
-             **tvar(t, "K", 0., Mrk=mrkani(t, .2) * (1 - q), OboNahoru=.9)})
-    hraj(J, {**sedi(J, XG - .56, t, look=kam_), **tvar(t, None, .1, Udiv=.45 * q, OboNahoru=.4 + .5 * q, Mrk=mrkani(t, .35))})
-    zena(t, lambda t_: sedi(M, XG + .56, t_, look=kam_), Usmev=.1, Udiv=.4 * q, OboNahoru=.4 + .5 * q, Mrk=mrkani(t, .9))
-    arny(t, (x + .36, y - .10, 0), 18, krk=(0, -6, 0), hl=((p.x - x - .36) * -60 if q else -18, -14 * q, 0), Zornice=.35 + .55 * q, usi=-4 * q, Usmev=.2)
-    kamera((x + .05 * s_(u), -2.25 + .10 * u, .98), (x, .4, .86), k(u, (0, 47.), (2.5, 43., "l")), roll=.5 * tr)
+    je = t > T_ARNY - .05
+    zacni(t, (J, M, K) + ((A,) if je else ()), ("box", "srd"))
+    for o in SVET["stolek"]:
+        o.hide_render = o.name.startswith("Casopisy")
+    x, u = XG - .01, t - STRIHY[1][1]
+    pos = float(k(t, (1.45, 0.), (1.80, 1., "o"), (9, 1.)))    # krabice se přisune k divákovi
+    bum = float(k(t, (T_ARNY - .05, 0.), (T_ARNY + .08, 1., "o"), (9, 1.)))
+    tr = w(t, 1.90, T_ARNY, .10, .05) * s_(2 * math.pi * 9 * t)      # něco se v ní vrtí
+    kb = V((x, .50 - .16 * pos, .385 + .035 * puls(t, T_ARNY, .05, .02, .20)))
+    Mb = T(kb) @ R4(-4 + 2.5 * tr, 0, 1.5 * tr)
+    krabice(Mb, [-6 - 4 * tr - b_ * bum for b_ in (108, 122, 104, 122)])
+    hraj(K, {**stuj(K, x, .94 - .05 * pos, 0, bend=14 * (1 - bum) + 3, look=(x, -2.6, 1.15), tilt=4 * s_(t * 4.5), ramena=8 * bum),
+             "L": tuple(V(tuple(Mb @ V((BW / 2 + .012, .06, .17)))).lerp(V((x + .31, .74, 1.02 + .03 * s_(t * 9))), bum)), "R": tuple(V(tuple(Mb @ V((-BW / 2 - .012, .06, .17)))).lerp(V((x - .31, .74, 1.02 - .03 * s_(t * 9))), bum)),
+             "Ld": tuple(V((-.10, -.9, -.2)).lerp(V((.3, -.25, 1)), bum)), "Rd": tuple(V((.10, -.9, -.2)).lerp(V((-.3, -.25, 1)), bum)), "Lp": tuple(V((-1, 0, 0)).lerp(V((0, -1, .2)), bum)), "Rp": tuple(V((1, 0, 0)).lerp(V((0, -1, .2)), bum)),
+             "Lpole": (.9, .3, -.5), "Rpole": (-.9, .3, -.5), "pest": (5, 5), **tvar(t, "K", 1., Udiv=.3 + .4 * bum, OboNahoru=.6 + .4 * bum, Mrk=mrkani(t, 1.5))})
+    kam_ = (x, .30, .75) if t < T_ARNY + .55 else (x, -2.4, 1.1)
+    hraj(J, {**sedi(J, XG + .54, t, look=kam_, tilt=-4), **tvar(t, None, .5 + .5 * bum, Udiv=.5 * bum, OboNahoru=.4 + .5 * bum, Mrk=mrkani(t, .35))})
+    zena(t, lambda t_: sedi(M, XG - .54, t_, look=kam_, tilt=5), Usmev=.5 + .5 * bum, Udiv=.45 * bum, OboNahoru=.4 + .5 * bum, Mrk=mrkani(t, .9))
+    if je:                                                     # Arny vyskočí jako čertík: natáhne se a dopruží
+        arny(t, kb + V((0, 0, -.035)), -3, krk=(0, -2, 0), hl=(0, 2, 7 * s_(t * 3)), Zornice=.75, Usmev=.8, Mrk=mrkani(t, .6), usi=8 * bum)
+        v = float(k(t, (T_ARNY - .05, .30), (T_ARNY + .07, 1.16, "o"), (T_ARNY + .19, .94), (T_ARNY + .30, 1.), (9, 1.)))
+        A.arm.scale = (1 / math.sqrt(v) if v > .8 else 1, 1 / math.sqrt(v) if v > .8 else 1, v)
+    letici_srdce(t, T_ARNY, (x, 2.05, .95), n=16, sir=.72, vys=1.0, seme=6, v=1.3, kraj=.3)
+    kamera((x + .04 * s_(u), -2.10 - .22 * bum, 1.02), (x, .4, .84), k(u, (0, 44.), (.5, 40., "o"), (2.5, 38.5, "l")), roll=.5 * tr)
     svetla(1.45, 1.1)
 
 
@@ -131,7 +130,7 @@ def c(t):
         g = float(k(t, (t0, 0.), (t0 + .34, 1., "o"), (99, 1.)))
         pos = mb.lerp(o, g) + V((0, -.16 * s_(math.pi * g), .05 * s_(math.pi * g) + .010 * s_(t * 3 + i * 2) * g))
         bublina(i, T(pos) @ R4(-7 * s_(i * 2.1), 0, 5 * s_(t * 2.2 + i) + 30 * (1 - g)) @ Z4(max(1e-4, .62 * float(k(t, (t0, 0.), (t0 + .30, 1.10), (t0 + .42, 1.), (99, 1.))))), KOMENTY[i][1])
-    letici_srdce(t, T_BUB, mb + V((0, -.02, .05)), sir=.38, vys=.9, kraj=.5)
+    letici_srdce(t, T_BUB, mb + V((0, -.02, .05)), sir=.40, vys=.9, kraj=.85)
     hraj(J, {**sedi(J, XG + .46, t, look=(XC_, .3, 1.3)), **tvar(t, None, .8, OboNahoru=.5 + .4 * bum, Udiv=.5 * bum)})
     hraj(K, {**sed_gauc(K, XG - .50, t, look=(XC_, .3, 1.3)), **tvar(t, None, .9, OboNahoru=.5 + .4 * bum, Udiv=.7 * bum)})
     arny(t, (XG - .02, 1.60, .895), 0, hl=(0, 5, 0))
@@ -232,13 +231,13 @@ def e(t):
     svetla(1.4, 1.15)
 
 
-# ============================================================================ F: všichni zvou k psaní, mol přistane Arnymu na čumáku
+# ============================================================================ F: všichni zvou k psaní, srdíčko přistane Arnymu na čumáku
 TEXT = "Tvůj příběh…"
 
 
 def f(t):
     u = t - STRIHY[5][1]
-    zacni(t, (J, M, K, A, KAPR), ("velka", "mol", "srd", "rak", "helma", "obl"))
+    zacni(t, (J, M, K, A, KAPR), ("velka", "srd", "rak", "helma", "obl"))
     for o in SVET["stolek"]:
         o.hide_render = o.name.startswith("Casopisy")
     n = int(np.clip((t - 13.28) / .062, 0, len(TEXT)))
@@ -257,10 +256,11 @@ def f(t):
     nos = (A.arm.matrix_world @ A.P["head"].matrix @ A.arm.data.bones["head"].matrix_local.inverted()) @ V((0, -.232, .395))
     q = float(k(t, (STRIHY[5][1], 0.), (T_NOS, 1., "o"), (99, 1.)))
     pm = V((XG + .62, -.2, 1.05)).lerp(nos, q) + V((.16 * s_(q * 9), 0, .12 * s_(q * 13))) * (1 - q)
-    mol(T(pm) @ R4(170 * sed_ + 40 * (1 - sed_) + 10, 12 * (1 - sed_) - 8 * sed_, 0) @ Z4(1.5), t, 1., None if t < T_NOS else 48 + 10 * s_((t - T_NOS) * 9))
     kd = lambda v: (XG - 1.35 + 2.2 * v, 1.95 - .10 * s_(v * 2), 1.56 + .10 * s_(v * 5))      # kapr proletí nad hlavami
     kapr_leti(t, STRIHY[5][1] + .25, kd, .8)
-    letici_srdce(t, 13.2, (XG, 2.05, 1.0), n=18, sir=.72, vys=1.0, seme=11, kraj=.35)
+    letici_srdce(t, 13.2, (XG, 2.05, 1.0), n=17, sir=.72, vys=1.0, seme=11, kraj=.35)
+    SRDCE[17].hide_render = False                              # jedno srdíčko přistane Arnymu na čumáku
+    SRDCE[17].matrix_world = T(pm + V((0, -.022, -.004))) @ R4(0, 0, 14 * s_(t * 9) * (1 - sed_)) @ Z4(.72 + .25 * puls(t, T_NOS, .04, .02, .18))
     kamera((XG, -2.98 + .09 * u, 1.18), (XG, .6, 1.10), k(u, (0, 46.), (.32, 43.5, "o"), (2, 42.5, "l")))
     svetla(1.4, 1.15)
 

@@ -1,5 +1,5 @@
 """Svět výzvy na Instagram: byt z „Výchovy kočky“ přestěhovaný do Prahy (za oknem zasněžené Hradčany) a rekvizity:
-krabice NÁPADY, mol, mobil, bubliny s komentáři, srdíčka a kapr s raketou. Tvary krabice a mola podle volných předloh (Objaverse), vše vymodelované znovu.
+krabice TVŮJ PŘÍBĚH, mobil, bubliny s komentáři, srdíčka a kapr s raketou. Tvary podle volných předloh (Objaverse), vše vymodelované znovu.
 """
 import os
 import sys
@@ -42,7 +42,7 @@ def dym(t):
         o.matrix_world = MESTO @ o.matrix_world
 
 
-# ============================================================================ krabice NÁPADY
+# ============================================================================ krabice TVŮJ PŘÍBĚH
 BW, BD, BH = .38, .30, .26
 g_ = Obj("box").box((0, 0, .004), (BW, BD, .008), KARTON2)
 for c_, s_ in (((0, -BD / 2, BH / 2), (BW, .008, BH)), ((0, BD / 2, BH / 2), (BW, .008, BH)), ((-BW / 2, 0, BH / 2), (.008, BD, BH)), ((BW / 2, 0, BH / 2), (.008, BD, BH))):
@@ -51,17 +51,11 @@ BOX = vec("box", g_, .002, .004)
 for i_, (p_, rz_, s_) in enumerate((((0, -BD / 2, BH), 0, BW), ((BW / 2, 0, BH), 90, BD), ((0, BD / 2, BH), 180, BW), ((-BW / 2, 0, BH), -90, BD))):
     o_ = vec(f"box_{i_}", Obj(f"box_{i_}").box((0, 0, .066), (s_ - .012, .006, .132), KARTON2 if i_ % 2 else KARTON), .0015, .003)
     o_.parent, o_["zaklad"] = BOX, [x for r_ in (T(p_) @ R4(rz_)) for x in r_]
-VECI["box_t"] = napis("V_box_t", "NÁPADY", .074, (0, -BD / 2 - .0055, .118), CRN, parent=BOX)
-g_ = Obj("pavucina")                                           # na zadní stěně už jen pavučina
-NIT_P = mat("pavuk", "#FFFFFF", .6, .55)
-C_ = V((-.045, BD / 2 - .007, .150))
-R_ = [C_ + V((.085 * (1 + .25 * (i_ % 2)) * math.cos(i_ * .785 + .2), 0, .085 * (1 + .25 * (i_ % 2)) * math.sin(i_ * .785 + .2))) for i_ in range(8)]
-for i_ in range(8):
-    g_.cyl(C_, R_[i_], .0008, .0008, NIT_P, 3)
-    for u_ in (.3, .55, .8):
-        g_.cyl(C_.lerp(R_[i_], u_), C_.lerp(R_[(i_ + 1) % 8], u_), .0006, .0006, NIT_P, 3)
-o_ = vec("box_p", g_, 0, 0)
+VECI["box_t"] = napis("V_box_t", "TVŮJ PŘÍBĚH", .068, (0, -BD / 2 - .0055, .118), CRN, parent=BOX)
+g_ = Obj("list").box((0, BD / 2 - .0055, .166), (.250, .0015, .150), ma("papir_l", "#FFFDF4", .8, em=.10))      # uvnitř visí rozepsaná první stránka
+o_ = vec("box_p", g_, .002, .002)
 o_.parent = BOX
+VECI["box_pt"] = napis("V_box_pt", "Byl jednou…", .034, (0, BD / 2 - .0070, .192), CRN, parent=BOX)
 
 
 def krabice(M, uhly=(-125, -125, -125, -125)):
@@ -70,39 +64,6 @@ def krabice(M, uhly=(-125, -125, -125, -125)):
     for i, a in enumerate(uhly):
         z = list(VECI[f"box_{i}"]["zaklad"])
         VECI[f"box_{i}"].matrix_local = Matrix([z[j:j + 4] for j in (0, 4, 8, 12)]) @ R4(0, -a)
-
-
-# ============================================================================ mol: chlupaté tělíčko, hřebenitá tykadla, vykulené oči
-MO1, MO2, MO3, MOB = ma("mol1", "#EDE8FA", .95, em=.12), ma("mol2", "#7E63B8", .95), ma("mol3", "#FFFFFF", .95, em=.12), mat("mol_oko", "#FFFFFF", .25, .25)
-g_ = Obj("mol").ball((0, .020, 0), (.011, .030, .011), MO2, 1).ball((0, -.006, .002), (.016, .017, .015), MO3, 1).ball((0, -.028, .006), (.014, .013, .013), MO1, 1)
-for i_ in range(9):
-    a_ = i_ * 2.4
-    g_.cyl((.010 * math.cos(a_), -.008 + .003 * (i_ % 3), .002 + .010 * math.sin(a_)), (.021 * math.cos(a_), -.004, .002 + .021 * math.sin(a_)), .004, .0005, MO3, 4)
-for s_ in (-1, 1):
-    g_.ball((s_ * .0085, -.038, .011), (.0080, .0060, .0090), MOB, 2).ball((s_ * .0075, -.0438, .0105), (.0036, .0022, .0045), CRN, 1)
-    P0_, P1_ = V((s_ * .005, -.034, .018)), V((s_ * .030, -.050, .044))
-    g_.cyl(P0_, P1_, .0012, .0007, MO2, 4)
-    for j_ in range(1, 6):
-        q_ = P0_.lerp(P1_, j_ / 5)
-        for e_ in (-1, 1):
-            g_.cyl(q_, q_ + V((s_ * .004, .002, .003)) + V((e_ * .006, 0, -e_ * .006)), .0007, .0003, MO2, 3)
-MOL = vec("mol", g_, 0, .0015)
-for s_, n_ in ((1, "L"), (-1, "P")):
-    g_ = Obj("mol_" + n_)
-    for P_, m_, z_ in (([(0, -.012), (.030, -.030), (.074, -.034), (.088, -.014), (.066, .012), (.026, .016), (0, .010)], MO1, 0), ([(0, .004), (.030, .010), (.056, .020), (.052, .042), (.030, .050), (.008, .030)], MO3, -.0012)):
-        for d_ in (1, -1):
-            g_.poly([(s_ * x_, y_, z_ + .0004 * d_) for x_, y_ in P_][::d_ * s_], m_)
-    for x_, y_, r_ in ((.060, -.014, .0075), (.034, -.008, .005), (.036, .030, .006)):
-        g_.ball((s_ * x_, y_, .0006), (r_, r_, .0014), MO2, 1)
-    vec("mol_" + n_, g_, 0, 0).parent = MOL
-
-
-def mol(M, t, sila=1., zavri=None):
-    """Mol v M (hlava k −Y), třepotá křídly; zavri = pevný úhel složených křídel."""
-    MOL.matrix_world = M
-    a = zavri if zavri is not None else 20 + 52 * math.sin(t * 74) * sila
-    for s, n in ((1, "L"), (-1, "P")):
-        VECI["mol_" + n].matrix_local = R4(0, 0, -s * a)
 
 
 SV_BOX = lampa("Box_sv", "POINT", (0, 0, 1), (0, 0, 0), 0, "#FFE2B4", shadow_soft_size=.05)
